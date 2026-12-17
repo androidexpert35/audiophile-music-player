@@ -833,7 +833,7 @@ static bool frame_to_spill_via_lavfi(Session *s, AVFrame *frame) {
 //
 // The value is exposed to the Kotlin layer via nativeGetReplayGainDb so it
 // can be forwarded to SueBridge.nativeCreate for the Hi-Res Remaster chain.
-// All DSP (compand, alimiter, soxr upsampling) lives in sue_bridge.
+// All DSP (adaptive expansion, alimiter, soxr upsampling) lives in sue_bridge.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Safe conservative gain applied when no TRACK_PEAK tag is present.
@@ -842,8 +842,7 @@ static bool frame_to_spill_via_lavfi(Session *s, AVFrame *frame) {
 static constexpr float REMASTER_DEFAULT_GAIN_DB = -3.0f;
 
 /// Headroom (dB) the Hi-Res Remaster expansion stage needs above the file's
-/// true peak.  Matches the compand curve in sue_bridge's
-/// build_hires_remaster_chain (max boost +2.5 dB, output ceiling −0.5 dBFS).
+/// true peak.  Allows +2.5 dB of adaptive expansion and 0.5 dB of margin.
 static constexpr float REMASTER_EXPANSION_HEADROOM_DB = 3.0f;
 
 /// Never attenuate by more than this, even for files whose TRACK_PEAK reports

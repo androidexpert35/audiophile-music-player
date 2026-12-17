@@ -16,20 +16,24 @@ add_executable(audiophile_native_core_tests
 
 target_include_directories(audiophile_native_core_tests PRIVATE ..)
 target_include_directories(audiophile_native_core_tests PRIVATE include)
-target_compile_options(audiophile_native_core_tests PRIVATE
-    -Wall -Wextra -Werror -pedantic -UNDEBUG
-)
+add_executable(adaptive_restoration_test adaptive_restoration_test.cpp)
 
 option(AUDIPHILE_ENABLE_SANITIZERS "Enable host address/undefined sanitizers" ON)
-if(AUDIPHILE_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(audiophile_native_core_tests PRIVATE
-        -fsanitize=address,undefined
-        -fno-omit-frame-pointer
-    )
-    target_link_options(audiophile_native_core_tests PRIVATE
-        -fsanitize=address,undefined
-    )
-endif()
-
 enable_testing()
-add_test(NAME audiophile_native_core_tests COMMAND audiophile_native_core_tests)
+foreach(test_target IN ITEMS audiophile_native_core_tests adaptive_restoration_test)
+    target_compile_options(${test_target} PRIVATE
+        -Wall -Wextra -Werror -pedantic -UNDEBUG
+    )
+
+    if(AUDIPHILE_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(${test_target} PRIVATE
+            -fsanitize=address,undefined
+            -fno-omit-frame-pointer
+        )
+        target_link_options(${test_target} PRIVATE
+            -fsanitize=address,undefined
+        )
+    endif()
+
+    add_test(NAME ${test_target} COMMAND ${test_target})
+endforeach()

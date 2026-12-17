@@ -41,9 +41,8 @@ object SettingsPreferences {
      * SharedPreferences key for the Hi-Res Dynamic Remaster toggle.
      *
      * When `true` and the active source is lossless (FLAC, WAV, ALAC), the
-     * audiophile engine inserts the Hi-Res Remaster filter graph (96 kHz
-     * oversampling, upward dynamic expansion via `compand`, and triangular HP
-     * dithering) before the output sink. The stage is silently bypassed for
+     * audiophile engine applies linked adaptive transient expansion,
+     * peak-derived headroom, oversampling and limiting before the output sink. The stage is silently bypassed for
      * lossy sources even when this key is `true`.
      */
     const val KEY_HIRES_REMASTER_ENABLED: String = "audiophile_hires_remaster_enabled"
