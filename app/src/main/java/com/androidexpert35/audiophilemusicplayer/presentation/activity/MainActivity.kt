@@ -1,10 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.activity
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -18,7 +15,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.androidexpert35.audiophilemusicplayer.data.playback.AudioTelemetryCollector
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbVolumeController
@@ -332,10 +328,10 @@ class MainActivity : ComponentActivity() {
     /**
      * Resolves which navigation graph [AppNavigator] should enter on this launch.
      *
-     * The media-permission check is synchronous, so a missing permission resolves to
-     * [AppStartDestination.Onboarding] immediately (before the first composition). When
-     * permission is present the persisted indexing flag is read on a coroutine — a fast
-     * single-row Room lookup — and the result flips [startDestination] to either
+     * The optional audio permission does not gate the decision: the library is read through the
+     * persisted folder grants, so a user who denied or revoked "Music and audio" but still has a
+     * valid, indexed folder selection goes straight to the main flow. The persisted indexing flag
+     * is read on a coroutine — a fast single-row Room lookup — and flips [startDestination] to either
      * [AppStartDestination.Main] (skip onboarding) or [AppStartDestination.Onboarding]
      * (run the first scan). The [AppStartDestination.Deciding] window shows only a plain
      * themed background, so nothing flashes during the brief asynchronous read.
@@ -344,16 +340,6 @@ class MainActivity : ComponentActivity() {
      * this gate only avoids re-entering it once there is genuinely nothing to do.
      */
     private fun resolveStartDestination() {
-        val hasMediaPermission = ContextCompat.checkSelfPermission(
-            this,
-            requiredMediaPermission()
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (!hasMediaPermission) {
-            startDestination = AppStartDestination.Onboarding
-            return
-        }
-
         lifecycleScope.launch {
             startDestination = if (isMediaLibraryIndexedUseCase()) {
                 AppStartDestination.Main
@@ -362,17 +348,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    /**
-     * Resolves the runtime permission gating audio-library access for the current
-     * platform: `READ_MEDIA_AUDIO` on Android 13+, `READ_EXTERNAL_STORAGE` below it.
-     */
-    private fun requiredMediaPermission(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
 
     /**
      * Adjusts the active audio path volume by one or more steps and refreshes the overlay.

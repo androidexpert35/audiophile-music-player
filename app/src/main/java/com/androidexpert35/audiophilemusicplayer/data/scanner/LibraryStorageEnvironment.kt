@@ -7,8 +7,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Environment
 import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -65,6 +69,38 @@ class LibraryStorageEnvironment @Inject constructor(
             }
             ?: -1
     }.getOrDefault(-1)
+
+    /**
+     * Live set of the storage volumes that are mounted (read-write or read-only).
+     *
+     * Wraps `StorageManager.registerStorageVolumeCallback` in a `callbackFlow`: the current set
+     * is emitted first, every state change emits a fresh snapshot, and the callback is
+     * unregistered in `awaitClose`. Volume identities stay inside the Data layer and are never
+     * logged. Where the platform refuses the callback the flow still emits the initial state.
+     *
+     * @return Flow of mounted volume identities (`primary` or the volume UUID).
+     */
+    fun observeMountedVolumes(): Flow<Set<String>> = callbackFlow {
+        val storageManager = runCatching { context.getSystemService(StorageManager::class.java) }.getOrNull()
+        fun snapshot(): Set<String> = runCatching {
+            storageManager?.storageVolumes.orEmpty()
+                .filter { volume -> volume.state == Environment.MEDIA_MOUNTED || volume.state == Environment.MEDIA_MOUNTED_READ_ONLY }
+                .mapTo(HashSet()) { volume -> if (volume.isPrimary) PRIMARY_VOLUME_ID else volume.uuid.orEmpty() }
+        }.getOrDefault(emptySet())
+
+        trySend(snapshot())
+        val callback = object : StorageManager.StorageVolumeCallback() {
+            override fun onStateChanged(volume: StorageVolume) {
+                trySend(snapshot())
+            }
+        }
+        val registered = storageManager != null && runCatching {
+            storageManager.registerStorageVolumeCallback(context.mainExecutor, callback)
+        }.isSuccess
+        awaitClose {
+            if (registered) runCatching { storageManager?.unregisterStorageVolumeCallback(callback) }
+        }
+    }
 
     /**
      * Reports whether the optional `READ_MEDIA_AUDIO` permission is currently granted.

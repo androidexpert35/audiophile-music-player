@@ -6,9 +6,11 @@ import com.androidexpert35.audiophilemusicplayer.TestStringResolver
 import com.androidexpert35.audiophilemusicplayer.TestUiErrorMapper
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.HasMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.IsMediaLibraryIndexedUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReportBugUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ScanAndIndexMediaUseCase
 import com.tony.coreui.domain.resource.Resource
@@ -21,6 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -43,6 +46,10 @@ class OnboardingViewModelTest {
     private val hasMusicFoldersUseCase = mockk<HasMusicFoldersUseCase>()
     private val addMusicFolderUseCase = mockk<AddMusicFolderUseCase>()
     private val reportBugUseCase = mockk<ReportBugUseCase>()
+    private val selectedFolders = MutableStateFlow<List<MusicFolder>>(emptyList())
+    private val observeMusicFoldersUseCase = mockk<ObserveMusicFoldersUseCase>().also {
+        every { it.invoke() } returns selectedFolders
+    }
     private val navigationManager = FakeNavigationManager()
 
     @Test
@@ -83,16 +90,55 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `given missing permission when initialized then state requires permission`() = runTest {
+    fun `given missing permission and no folder when initialized then the folder step is shown`() = runTest {
+        // The audio permission is optional: the folder grant is what the library is built from.
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
         val viewModel = createViewModel()
 
         viewModel.onEvent(OnboardingUiEvent.Initialize(hasMediaPermission = false))
         advanceUntilIdle()
 
-        assertEquals(
-            OnboardingState.RequiresPermission,
-            viewModel.uiState.value.data?.state
-        )
+        assertEquals(OnboardingState.RequiresMusicFolder(), viewModel.uiState.value.data?.state)
+        assertEquals(false, viewModel.uiState.value.data?.audioPermissionGranted)
+    }
+
+    @Test
+    fun `given missing permission and a cached library when initialized then onboarding is skipped`() = runTest {
+        coEvery { hasMusicFoldersUseCase.invoke() } returns true
+        coEvery { isMediaLibraryIndexedUseCase.invoke() } returns true
+        val viewModel = createViewModel()
+        val effect = async(start = CoroutineStart.UNDISPATCHED) { viewModel.uiEffect.first() }
+
+        viewModel.onEvent(OnboardingUiEvent.Initialize(hasMediaPermission = false))
+
+        assertEquals(OnboardingUiEffect.NavigateToHome, effect.await())
+    }
+
+    @Test
+    fun `given the permission is denied then the folder step stays usable`() = runTest {
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+        val viewModel = createViewModel()
+        viewModel.onEvent(OnboardingUiEvent.Initialize(hasMediaPermission = false))
+        advanceUntilIdle()
+
+        viewModel.onEvent(OnboardingUiEvent.PermissionResult(granted = false))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingState.RequiresMusicFolder(), viewModel.uiState.value.data?.state)
+    }
+
+    @Test
+    fun `given a folder is selected when a second pick is cancelled then the first folder is kept`() = runTest {
+        selectedFolders.value = listOf(MusicFolder(id = FOLDER_ID, displayPath = "Music", storageLabel = "Internal"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(OnboardingUiEvent.MusicFolderPicked(folderId = null))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingState.RequiresMusicFolder(), viewModel.uiState.value.data?.state)
+        assertEquals(1, viewModel.uiState.value.data?.selectedFolders?.size)
+        coVerify(exactly = 0) { scanAndIndexMediaUseCase.invoke() }
     }
 
     @Test
@@ -154,8 +200,9 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `given folder picked when grant succeeds then indexing runs and onboarding completes`() = runTest {
+    fun `given folder picked when grant succeeds then more folders can be added before continuing`() = runTest {
         coEvery { addMusicFolderUseCase.invoke(FOLDER_ID) } returns Resource.Success(Unit)
+        coEvery { hasMusicFoldersUseCase.invoke() } returns true
         every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
             Resource.Success(
                 MediaIndexingProgress(
@@ -168,17 +215,38 @@ class OnboardingViewModelTest {
         )
 
         val viewModel = createViewModel()
+        viewModel.onEvent(OnboardingUiEvent.MusicFolderPicked(folderId = FOLDER_ID))
+        advanceUntilIdle()
+
+        // No scan yet: the user may add the SD card's folder too.
+        assertEquals(OnboardingState.RequiresMusicFolder(), viewModel.uiState.value.data?.state)
+        coVerify(exactly = 0) { scanAndIndexMediaUseCase.invoke() }
+
         val effectDeferred = async(start = CoroutineStart.UNDISPATCHED) {
             viewModel.uiEffect.first()
         }
-
-        viewModel.onEvent(OnboardingUiEvent.MusicFolderPicked(folderId = FOLDER_ID))
+        viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
 
         assertEquals(OnboardingUiEffect.NavigateToHome, effectDeferred.await())
         advanceUntilIdle()
 
         coVerify(exactly = 1) { addMusicFolderUseCase.invoke(FOLDER_ID) }
         assertEquals(OnboardingState.Completed, viewModel.uiState.value.data?.state)
+    }
+
+    @Test
+    fun `given no folder selected when continue tapped then the folder step asks for one`() = runTest {
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
+        advanceUntilIdle()
+
+        assertEquals(
+            OnboardingState.RequiresMusicFolder(hasFailedAttempt = true),
+            viewModel.uiState.value.data?.state
+        )
+        coVerify(exactly = 0) { scanAndIndexMediaUseCase.invoke() }
     }
 
     @Test
@@ -306,6 +374,7 @@ class OnboardingViewModelTest {
         hasMusicFoldersUseCase = hasMusicFoldersUseCase,
         addMusicFolderUseCase = addMusicFolderUseCase,
         reportBugUseCase = reportBugUseCase,
+        observeMusicFoldersUseCase = observeMusicFoldersUseCase,
         navigationManager = navigationManager,
         stringResolver = TestStringResolver,
         uiErrorMapper = TestUiErrorMapper

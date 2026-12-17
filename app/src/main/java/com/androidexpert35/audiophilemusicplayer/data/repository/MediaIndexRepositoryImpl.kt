@@ -17,10 +17,12 @@ import com.androidexpert35.audiophilemusicplayer.data.mapper.toTrackEntity
 import com.androidexpert35.audiophilemusicplayer.data.repository.MediaIndexRepositoryImpl.Companion.SCAN_PHASE_WEIGHT
 import com.androidexpert35.audiophilemusicplayer.data.scanner.DocumentProviderCategory
 import com.androidexpert35.audiophilemusicplayer.data.scanner.DsdFileScanner
+import com.androidexpert35.audiophilemusicplayer.data.scanner.HybridAudioScanResult
+import com.androidexpert35.audiophilemusicplayer.data.scanner.HybridAudioScanner
 import com.androidexpert35.audiophilemusicplayer.data.scanner.LibraryStorageEnvironment
 import com.androidexpert35.audiophilemusicplayer.data.scanner.M3uFileScanner
-import com.androidexpert35.audiophilemusicplayer.data.scanner.MediaStoreScanner
-import com.androidexpert35.audiophilemusicplayer.data.scanner.ScannedAudioFile
+import com.androidexpert35.audiophilemusicplayer.data.scanner.SafTreeWalker
+import com.androidexpert35.audiophilemusicplayer.data.scanner.SafWalkResult
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
@@ -32,6 +34,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -42,8 +45,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Repository implementation that scans the user's music folders, supplements the result with
- * a document-tree scan, and writes a cached Room index.
+ * Repository implementation that indexes the user's music folders through their document-tree
+ * grants, optionally accelerated by MediaStore, and writes a cached Room index.
  *
  * The scan is scoped to the folders held by [MusicFolderRegistry] — never the whole device.
  * That scope is what keeps unrelated audio (messenger voice notes above all) out of the
@@ -55,21 +58,29 @@ import javax.inject.Singleton
  *   emptied (files on disk are never touched);
  * - a folder lost its grant or cannot be resolved → `SCAN_PERMISSION_DENIED`, catalogue kept;
  * - a folder's volume is unmounted → `STORAGE_UNAVAILABLE`, catalogue kept;
- * - a directory listing is missing, loading or failed, or MediaStore returns no cursor →
- *   `SCAN_READ_FAILED`, catalogue kept;
+ * - a directory listing is missing, loading, failed or unidentifiable → `SCAN_READ_FAILED`,
+ *   catalogue kept;
+ * - every audio candidate failed to open and nothing else was found → `SCAN_READ_FAILED`;
+ * - MediaStore fails but the folder walk is complete → success in SAF mode, recorded in the
+ *   attempt's diagnostics;
  * - the selection changed while files were being enumerated → the result is discarded and the
  *   scan restarts from a fresh snapshot.
  * Tracks, albums, artists, index state and imported playlists are written in one transaction,
  * and 100% progress is emitted once, only after it commits.
  *
- * DSD files (`.dsf`, `.dff`) are discovered by [DsdFileScanner] and merged into the same
- * pipeline because Android's system media scanner does not index these formats. `.m3u`/`.m3u8`
- * playlist files are discovered the same way by [M3uFileScanner], which resolves each entry
- * against the combined result.
+ * **One walk per scan.** [SafTreeWalker] lists every granted folder once and classifies
+ * conventional audio, DSD (`.dsf`, `.dff`) and playlists (`.m3u`, `.m3u8`). [HybridAudioScanner]
+ * turns the audio documents into tracks, borrowing tags from MediaStore only for documents it
+ * describes (and only with the optional audio permission); [DsdFileScanner] parses the DSD
+ * containers; [TrackIdentityReconciler] keeps every track's ID and "added" date stable across
+ * scans and source changes; [M3uFileScanner] then resolves playlists against those final tracks.
+ * Conventional audio therefore indexes and plays from opaque or unmapped folders without
+ * `READ_MEDIA_AUDIO`.
  *
- * @property scanner MediaStore query executor for raw audio metadata.
- * @property dsdFileScanner Document-tree scanner for DSD files invisible to MediaStore.
- * @property m3uFileScanner Document-tree scanner for `.m3u`/`.m3u8` playlists invisible to MediaStore.
+ * @property safTreeWalker Single per-scan traversal of the granted trees.
+ * @property hybridAudioScanner Conventional-audio tracks from walked documents and optional MediaStore tags.
+ * @property dsdFileScanner Reader for DSD containers invisible to MediaStore.
+ * @property m3uFileScanner Reader for `.m3u`/`.m3u8` playlists invisible to MediaStore.
  * @property musicFolderRegistry Source of truth for the folders the scan may read.
  * @property libraryIndexDao DAO used to replace the cached indexed library.
  * @property importedPlaylistDao DAO used to replace the cached discovered-playlist table.
@@ -80,7 +91,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class MediaIndexRepositoryImpl @Inject constructor(
-    private val scanner: MediaStoreScanner,
+    private val safTreeWalker: SafTreeWalker,
+    private val hybridAudioScanner: HybridAudioScanner,
     private val dsdFileScanner: DsdFileScanner,
     private val m3uFileScanner: M3uFileScanner,
     private val musicFolderRegistry: MusicFolderRegistry,
@@ -97,13 +109,13 @@ class MediaIndexRepositoryImpl @Inject constructor(
 
     /**
      * Runs the scan on [ioDispatcher] and pushes progress via [kotlinx.coroutines.channels.ProducerScope.trySend]
-     * so it can report intermediate steps from [MediaStoreScanner]'s per-file callback, which
+     * so it can report intermediate steps from [HybridAudioScanner]'s per-file callback, which
      * `flow {}` cannot safely do across a dispatcher hop without violating context preservation.
      *
-     * Progress is a weighted blend of two phases: the MediaStore scan (including the ID3v2.2
-     * metadata fallback pass) is the dominant real I/O cost and is weighted [SCAN_PHASE_WEIGHT]
-     * of the total bar; the remaining phase (document scan, in-memory entity mapping, and the
-     * Room write) shares what's left. Progress never moves backwards, and an error is never
+     * Progress is a weighted blend of two phases: reading tags (MediaStore rows, their ID3v2.2
+     * repair, document reads and DSD parsing) is the dominant real I/O cost and is weighted
+     * [SCAN_PHASE_WEIGHT] of the total bar; the remaining phase (identity reconciliation, entity
+     * mapping, playlists and the Room write) shares what's left. Progress never moves backwards, and an error is never
      * preceded by a 100% emission.
      */
     override fun scanAndIndexMedia(): Flow<Resource<MediaIndexingProgress>> = callbackFlow {
@@ -174,9 +186,10 @@ class MediaIndexRepositoryImpl @Inject constructor(
     /**
      * Executes one scan pass from a fresh selection snapshot through the guarded commit.
      *
-     * File enumeration and parsing happen outside any lock and outside the database
-     * transaction; only the final validation and the Room writes run in the registry's short
-     * critical section.
+     * The granted folders are walked **once**; that single walk feeds conventional audio, DSD
+     * and playlists. MediaStore, when allowed, only contributes tags for walked documents. File
+     * enumeration and parsing happen outside any lock and outside the database transaction; only
+     * the final validation and the Room writes run in the registry's short critical section.
      */
     private suspend fun runScanPass(
         tracker: ScanTracker,
@@ -206,35 +219,62 @@ class MediaIndexRepositoryImpl @Inject constructor(
         // how removing the last folder stops serving its tracks.
         val folders = selection.availableScopes
 
+        // One walk per pass. An incomplete directory listing throws and aborts here, before
+        // anything could be committed.
+        tracker.phase = LibraryScanPhase.ENUMERATION
+        val walk = safTreeWalker.walk(folders)
+        tracker.recordWalk(walk)
+
+        val previousTracks = libraryIndexDao.getTracks()
+        val candidateCount = walk.audio.size + walk.dsd.size
+
         tracker.phase = LibraryScanPhase.MEDIA_QUERY
-        val mediaStoreFiles = scanner.scanAudioFilesForIndexing(folders) { processed, total, filePath ->
-            if (total > 0) {
-                emitProgress(
-                    MediaIndexingProgress(
-                        progress = (processed / total.toFloat()) * SCAN_PHASE_WEIGHT,
-                        currentFile = filePath,
-                        indexedFiles = processed,
-                        totalFiles = total
-                    )
+        val audio = hybridAudioScanner.scan(
+            documents = walk.audio,
+            folders = folders,
+            mediaStoreAllowed = tracker.audioPermissionGranted,
+            previousTracks = previousTracks,
+        ) { processed, _, filePath ->
+            tracker.phase = LibraryScanPhase.METADATA
+            emitProgress(
+                MediaIndexingProgress(
+                    progress = (processed / candidateCount.toFloat()) * SCAN_PHASE_WEIGHT,
+                    currentFile = filePath,
+                    indexedFiles = processed,
+                    totalFiles = candidateCount
                 )
-            }
+            )
         }
-        tracker.mediaStoreTracks = mediaStoreFiles.size
+        tracker.recordAudio(audio)
 
         // DSD files (.dsf / .dff) are not indexed by Android's system scanner and are not
-        // covered by READ_MEDIA_AUDIO, so DsdFileScanner walks the same granted folders through
-        // their document-tree grants. An incomplete directory listing throws and aborts here.
-        tracker.phase = LibraryScanPhase.ENUMERATION
-        val dsdFiles = dsdFileScanner.scanDsdFiles(folders).withLibraryFirstSeenDates()
-        tracker.documentTracks = dsdFiles.size
-        val scannedFiles = mediaStoreFiles + dsdFiles
-        val totalFiles = scannedFiles.size
-
-        tracker.phase = LibraryScanPhase.PLAYLISTS
-        val importedPlaylists = m3uFileScanner.scanPlaylists(folders, scannedFiles)
-        tracker.playlists = importedPlaylists.size
+        // covered by READ_MEDIA_AUDIO; they come from the same walk through the tree grants.
+        tracker.phase = LibraryScanPhase.METADATA
+        val dsdFiles = dsdFileScanner.scanDsdDocuments(walk.dsd)
+        emitProgress(
+            MediaIndexingProgress(
+                progress = SCAN_PHASE_WEIGHT,
+                currentFile = dsdFiles.lastOrNull()?.filePath.orEmpty(),
+                indexedFiles = candidateCount,
+                totalFiles = candidateCount
+            )
+        )
 
         tracker.phase = LibraryScanPhase.MERGE
+        val reconciled = TrackIdentityReconciler.reconcile(
+            files = audio.files + dsdFiles,
+            previous = previousTracks,
+            nowEpochSeconds = System.currentTimeMillis() / 1_000L,
+        )
+        tracker.recordIdentities(reconciled, dsdTracks = dsdFiles.size)
+        val scannedFiles = reconciled.files
+        if (scannedFiles.isEmpty() && audio.readFailures > 0) {
+            // Every candidate that should have been read failed to open: an empty catalogue
+            // here would be a read failure, not a verified empty library.
+            return ScanPassOutcome.Failed(LibraryResourceError.SCAN_READ_FAILED)
+        }
+        val totalFiles = scannedFiles.size
+
         val trackEntities = ArrayList<TrackEntity>(scannedFiles.size)
         for ((index, file) in scannedFiles.withIndex()) {
             trackEntities += file.toTrackEntity()
@@ -250,13 +290,21 @@ class MediaIndexRepositoryImpl @Inject constructor(
         }
         val albumEntities = scannedFiles.toAlbumEntities()
         val artistEntities = scannedFiles.toArtistEntities()
+
+        // Playlists are resolved against the final, reconciled tracks so every entry points at
+        // the content URI the committed catalogue holds.
+        tracker.phase = LibraryScanPhase.PLAYLISTS
+        val importedPlaylists = m3uFileScanner.scanPlaylists(walk.playlists, scannedFiles)
+        tracker.playlists = importedPlaylists.size
+
         val state = LibraryIndexStateEntity(
             isCompleted = true,
             indexedTrackCount = trackEntities.size,
             lastIndexedAtEpochMs = System.currentTimeMillis(),
             // The signature comes from the snapshot that produced these tracks, never from a
             // later read that might describe a different selection.
-            folderSignature = selection.signature
+            folderSignature = selection.signature,
+            audioPermissionGranted = tracker.audioPermissionGranted,
         )
 
         tracker.phase = LibraryScanPhase.COMMIT
@@ -313,18 +361,47 @@ class MediaIndexRepositoryImpl @Inject constructor(
 
     /**
      * Signals every reason the cached library could now be stale: audio files changing on the
-     * device, and the user changing which folders the library is built from.
+     * device, the user changing which folders the library is built from, a storage volume
+     * becoming available again, and the audio permission changing since the index was built.
      *
-     * Folder edits are merged in because adding or removing a music folder changes the scan
-     * scope exactly as much as copying files onto the device does — without this, a folder
-     * added in Settings would not show up until the next manual refresh. The registry's
-     * initial emission is dropped so only actual edits trigger work; the immediate [Unit]
-     * still comes from the content observer below.
+     * - Folder edits are merged in because adding or removing a music folder changes the scan
+     *   scope exactly as much as copying files onto the device does. The registry's initial
+     *   emission is dropped so only actual edits trigger work; the immediate [Unit] still comes
+     *   from the content observer below.
+     * - A volume transition to mounted emits once per transition while the flow is observed,
+     *   which lets a library on a re-inserted card recover without a manual refresh. Unmount
+     *   events emit nothing: a scan would only fail with "storage unavailable" again.
+     * - A permission change emits once, at subscription, when the stored index was built with a
+     *   different audio-permission state; MediaStore-borrowed artwork depends on it.
+     *
+     * MediaStore notifications do not cover documents on opaque providers; the manual refresh
+     * remains the way to pick up changes there.
      */
     override fun observeMediaStoreChanges(): Flow<Unit> = merge(
         observeAudioContentChanges(),
         musicFolderRegistry.observeScopes().drop(1).map { },
+        storageEnvironment.observeMountedVolumes().newlyMountedTransitions(),
+        audioPermissionChangedSinceIndex(),
     )
+
+    /** Emits once for every snapshot that adds a mounted volume to the previous one. */
+    private fun Flow<Set<String>>.newlyMountedTransitions(): Flow<Unit> = flow {
+        var previous: Set<String>? = null
+        collect { current ->
+            val before = previous
+            previous = current
+            if (before != null && (current - before).isNotEmpty()) emit(Unit)
+        }
+    }
+
+    /** Emits once when the stored index was built under a different audio-permission state. */
+    private fun audioPermissionChangedSinceIndex(): Flow<Unit> = flow {
+        val state = runCatching { libraryIndexDao.getLibraryIndexState() }.getOrNull()
+        if (state != null && state.isCompleted && state.audioPermissionGranted != storageEnvironment.hasAudioPermission()) {
+            emit(Unit)
+        }
+    }
+
 
     /**
      * Wraps [ContentResolver.registerContentObserver] in a [callbackFlow] so that any addition
@@ -333,51 +410,10 @@ class MediaIndexRepositoryImpl @Inject constructor(
      * An initial [Unit] is sent immediately so the first collector receives a value before any
      * change event arrives. [awaitClose] unregisters the observer automatically when the
      * collecting scope is cancelled — no manual lifecycle wiring is required.
+     *
+     * Registration is best-effort: if the platform refuses the observer (no audio permission on
+     * some builds), the flow still provides its initial value and the other change signals.
      */
-    /**
-     * Replaces each DSD file's raw modification time with a library-relative
-     * "added" timestamp, so the Songs tab can sort DSD and MediaStore tracks on
-     * one consistent meaning of "recently added".
-     *
-     * MediaStore reports `DATE_ADDED` — when the file entered the device's index.
-     * A DocumentsProvider can only report an mtime, and often reports nothing at
-     * all (`COLUMN_LAST_MODIFIED` is optional, and a NULL reads back as 0). Both
-     * substitutes break the same way under the default `RECENTLY_ADDED` sort: a
-     * SACD rip copied over today but stamped 2015 — or stamped 0 — sorts below
-     * every other song in the library, which reads to the user as "my DSD files
-     * are missing from Songs" while every other section still lists them (albums
-     * sort by year, artists alphabetically, and the facet lists are short enough
-     * that position does not hide anything).
-     *
-     * The resolution rule needs no schema change and heals the existing index in
-     * place:
-     *
-     * - A stored value **greater than** the file's mtime can only have been
-     *   written by this method (a file is always modified before it is scanned),
-     *   so it is a genuine first-seen stamp and is preserved.
-     * - Anything else — no stored row, or a stored value equal to the mtime, which
-     *   is exactly what earlier builds persisted — is (re)stamped with now.
-     *
-     * So the first index after this change lifts an existing DSD collection to
-     * "added today" once, and every later re-index leaves it alone. A file that is
-     * genuinely rewritten later (retagged) crosses back above its stamp and counts
-     * as newly added, which is the intended reading.
-     */
-    private suspend fun List<ScannedAudioFile>.withLibraryFirstSeenDates(): List<ScannedAudioFile> {
-        if (isEmpty()) return this
-
-        val storedDateAddedById = libraryIndexDao
-            .getTracksByIds(map(ScannedAudioFile::id))
-            .associate { entity -> entity.id to entity.dateAdded }
-        val nowEpochSeconds = System.currentTimeMillis() / 1_000L
-
-        return map { file ->
-            val storedFirstSeen = storedDateAddedById[file.id]
-                ?.takeIf { stored -> stored > file.dateAdded }
-            file.copy(dateAdded = storedFirstSeen ?: nowEpochSeconds)
-        }
-    }
-
     private fun observeAudioContentChanges(): Flow<Unit> = callbackFlow {
         // Emit immediately so the caller has an initial value without waiting for a change event.
         trySend(Unit)
@@ -388,24 +424,26 @@ class MediaIndexRepositoryImpl @Inject constructor(
             }
         }
 
-        contentResolver.registerContentObserver(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            /* notifyForDescendants = */ true,
-            observer
-        )
+        val registered = runCatching {
+            contentResolver.registerContentObserver(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                /* notifyForDescendants = */ true,
+                observer
+            )
+        }.isSuccess
 
         // Unregisters the observer when the collecting coroutine scope is cancelled.
         awaitClose {
-            contentResolver.unregisterContentObserver(observer)
+            if (registered) runCatching { contentResolver.unregisterContentObserver(observer) }
         }
     }
 
     private companion object {
         /**
-         * Share of the onboarding progress bar attributed to the MediaStore scan phase
-         * (cursor read + ID3v2.2 metadata fallback). That phase does real per-file disk I/O
-         * and dominates wall-clock time for real libraries; the remaining phase (DSD scan,
-         * in-memory entity mapping, Room write) is comparatively instant.
+         * Share of the onboarding progress bar attributed to the tag-reading phase (MediaStore
+         * rows, ID3v2.2 repair, document and DSD reads). That phase does real per-file I/O and
+         * dominates wall-clock time for real libraries; the remaining phase (reconciliation,
+         * entity mapping, playlists, Room write) is comparatively quick.
          */
         const val SCAN_PHASE_WEIGHT = 0.7f
 
@@ -432,25 +470,44 @@ private sealed interface ScanPassOutcome {
 /** Mutable per-attempt counters turned into a [LibraryScanAttempt] at the end. */
 private class ScanTracker(
     private val startedAtMs: Long,
-    private val audioPermissionGranted: Boolean,
+    val audioPermissionGranted: Boolean,
     private val mountedVolumes: Int,
 ) {
     var phase: LibraryScanPhase = LibraryScanPhase.SELECTION
     var staleRetries: Int = 0
-    var mediaStoreTracks: Int = 0
-    var documentTracks: Int = 0
     var playlists: Int = 0
     private var selection: MusicFolderSelection? = null
+    private var walk: SafWalkResult? = null
+    private var audio: HybridAudioScanResult? = null
+    private var identities: ReconciledTracks? = null
+    private var dsdTracks: Int = 0
 
+    /** Starts a fresh pass: counters of a discarded stale pass must not leak into the report. */
     fun recordSelection(snapshot: MusicFolderSelection) {
         selection = snapshot
-        mediaStoreTracks = 0
-        documentTracks = 0
+        walk = null
+        audio = null
+        identities = null
+        dsdTracks = 0
         playlists = 0
+    }
+
+    fun recordWalk(result: SafWalkResult) {
+        walk = result
+    }
+
+    fun recordAudio(result: HybridAudioScanResult) {
+        audio = result
+    }
+
+    fun recordIdentities(result: ReconciledTracks, dsdTracks: Int) {
+        identities = result
+        this.dsdTracks = dsdTracks
     }
 
     fun toAttempt(failure: LibraryResourceError?, failureClass: String?): LibraryScanAttempt {
         val entries = selection?.entries.orEmpty()
+        val audio = audio
         return LibraryScanAttempt(
             phase = phase,
             failure = failure,
@@ -469,12 +526,23 @@ private class ScanTracker(
                 .groupingBy { it.scope?.providerCategory ?: DocumentProviderCategory.OTHER }
                 .eachCount(),
             mountedVolumes = mountedVolumes,
-            mediaStoreTracks = mediaStoreTracks,
-            documentTracks = documentTracks,
+            mediaStoreTracks = audio?.mediaStoreMatched ?: 0,
+            documentTracks = (audio?.let { it.files.size - it.mediaStoreMatched } ?: 0) + dsdTracks,
             playlists = playlists,
             staleSelectionRetries = staleRetries,
             durationMs = System.currentTimeMillis() - startedAtMs,
+            mediaStoreMode = audio?.mediaStoreMode,
+            mediaStoreFailureClass = audio?.mediaStoreFailureClass,
+            mediaStoreUnmatched = audio?.mediaStoreUnmatched ?: 0,
+            tagsReused = audio?.reusedFromIndex ?: 0,
+            directoriesVisited = walk?.directoriesVisited ?: 0,
+            excludedByPolicy = walk?.excludedByPolicy ?: 0,
+            excludedShort = audio?.excludedShort ?: 0,
+            unknownDuration = audio?.unknownDuration ?: 0,
+            readFailures = audio?.readFailures ?: 0,
+            idsKept = identities?.keptIds ?: 0,
+            idsNew = identities?.newIds ?: 0,
+            idCollisions = identities?.collisionsResolved ?: 0,
         )
     }
 }
-

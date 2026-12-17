@@ -18,8 +18,20 @@ Real, committed tests already cover representative logic — follow their style:
   take/verify/release, commit failures, selection snapshot, signature),
   `MusicFolderScopeResolverTest` (opaque vs verified MediaStore coordinates),
   `DocumentTreeQueriesTest` (incomplete listings), `MediaIndexRepositoryImplTest` (when a scan
-  may replace the catalogue, transaction, stale selection, monotonic progress),
+  may replace the catalogue, transaction, stale selection, monotonic progress, SAF-mode
+  success when MediaStore fails, all reads failed),
+  `SafTreeWalkerTest` (single walk: null/loading cursors, provider exceptions, missing optional
+  columns, generic MIME types, cycles, depth limit, cancellation, cursors closed),
+  `SafDocumentClassifierTest`, `DocumentAudioFileFactoryTest` (29 999 / 30 000 / 30 001 ms),
+  `HybridAudioScannerTest` (no permission, unmapped folders, partial/stale/ambiguous rows,
+  MediaStore failure, tag reuse), `TrackIdentityReconcilerTest` (MediaStore ↔ SAF identity,
+  collisions, same path on two cards, DSD IDs, stable dates), `Migration13To14Test`,
   `DspInfoBodyParserTest`, `SueProfileResolverTest`.
+- **SAF fakes**: there is no Robolectric. Mock `DocumentsContract` with `mockkStatic` and back
+  `Cursor` with a MockK answer over a row list (see `SafTreeWalkerTest.cursorOf`); inside an
+  `every {}` block call `this@mockk.isNull(...)`, because MockK's own `isNull()` matcher
+  shadows `Cursor.isNull`. `CancellationSignal` constructs on the unit-test classpath, so stub
+  the six-argument `ContentResolver.query` for the walker.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
   `UsbAudioSinkFactoryTest`.

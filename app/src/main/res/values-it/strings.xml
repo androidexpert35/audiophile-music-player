@@ -54,9 +54,12 @@
     <string name="action_close">Chiudi</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_title">Consenti ad Audiophile di leggere la tua libreria locale</string>
-    <string name="onboarding_permission_message">Concedi l’accesso alla libreria audio così l’app potrà analizzare il dispositivo una sola volta, creare un indice locale veloce e rendere fluida la navigazione durante la riproduzione.</string>
-    <string name="onboarding_permission_action">Concedi accesso alla libreria</string>
+    <string name="onboarding_permission_optional_message">Facoltativo: consentire l’accesso a musica e audio permette alle scansioni della memoria interna e delle schede SD di riutilizzare i tag di Android, ed è più veloce. Libreria e riproduzione funzionano anche senza.</string>
+    <string name="onboarding_permission_optional_action">Consenti scansione più veloce</string>
+    <string name="onboarding_folder_picker_hint">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music. Puoi aggiungere altre cartelle.</string>
+    <string name="onboarding_selected_folders_title">Cartelle selezionate</string>
+    <string name="onboarding_continue_action">Continua con le cartelle selezionate</string>
+    <string name="onboarding_add_another_folder_action">Aggiungi un’altra cartella</string>
     <string name="onboarding_folder_title">Indica ad Audiophile dove si trova la tua musica</string>
     <string name="onboarding_folder_message">Scegli la cartella che contiene i tuoi album. Audiophile indicizza solo ciò che selezioni, così note vocali e suoni delle app restano fuori dalla libreria — e i file DSD (.dsf / .dff) diventano leggibili, cosa che Android non consente in nessun altro modo.</string>
     <string name="onboarding_folder_action">Scegli cartella musicale</string>
@@ -251,6 +254,12 @@
     <string name="settings_music_folders_description">Audiophile analizza solo queste cartelle. Solo i brani presenti in queste cartelle saranno indicizzati e aggiunti alla tua libreria.</string>
     <string name="settings_music_folders_empty">Nessuna cartella concessa: la libreria non può essere ricostruita. Aggiungine una qui sotto.</string>
     <string name="settings_music_folders_add_action">Aggiungi cartella musicale</string>
+    <string name="settings_music_folder_status_unavailable">Memoria non disponibile. Collega la scheda SD o l’unità USB, poi riprova.</string>
+    <string name="settings_music_folder_status_reauthorize">L’accesso a questa cartella è stato perso. Selezionala di nuovo per mantenerla nella libreria.</string>
+    <string name="settings_music_folder_retry_action">Riprova</string>
+    <string name="settings_music_folder_select_again_action">Seleziona di nuovo</string>
+    <string name="settings_music_folder_retry_done">Libreria aggiornata</string>
+    <string name="library_catalogue_stale_message">Stai vedendo l’ultima libreria salvata. L’ultimo aggiornamento non è stato completato: %1$s</string>
     <string name="settings_section_general">Generali</string>
     <string name="settings_section_smart_effects">Effetti audio</string>
     <string name="settings_section_usb_settings">Impostazioni audio USB</string>

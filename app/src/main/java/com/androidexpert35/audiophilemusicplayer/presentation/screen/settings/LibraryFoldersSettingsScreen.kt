@@ -65,6 +65,9 @@ fun LibraryFoldersSettingsScreen(viewModel: LibraryFoldersSettingsViewModel = hi
                 is LibraryFoldersSettingsUiEffect.ToggleError ->
                     snackbarHostState.showSnackbar(effect.message)
 
+                is LibraryFoldersSettingsUiEffect.ShowMessage ->
+                    snackbarHostState.showSnackbar(effect.message)
+
                 // No initial URI: the chooser opens where the user last browsed, which
                 // beats a hardcoded Music/ root for anyone keeping albums elsewhere.
                 LibraryFoldersSettingsUiEffect.PickMusicFolder -> try {
@@ -157,6 +160,10 @@ private fun LibraryFoldersSettingsContent(
                     MusicFolderRow(
                         folder = folder,
                         onRemove = { onEvent(LibraryFoldersSettingsUiEvent.RemoveMusicFolder(folder.id)) },
+                        onRetry = { onEvent(LibraryFoldersSettingsUiEvent.RetryMusicFolder(folder.id)) },
+                        onSelectAgain = {
+                            onEvent(LibraryFoldersSettingsUiEvent.SelectMusicFolderAgain(folder.id))
+                        },
                     )
                 }
             }

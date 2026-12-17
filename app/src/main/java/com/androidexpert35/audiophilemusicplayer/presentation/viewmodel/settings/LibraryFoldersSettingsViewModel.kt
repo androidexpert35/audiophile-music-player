@@ -7,6 +7,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessa
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RemoveMusicFolderUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ScanAndIndexMediaUseCase
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.tony.coreui.data.strings.StringResolver
 import com.tony.coreui.domain.resource.Resource
@@ -14,6 +15,7 @@ import com.tony.coreui.presentation.error.UiErrorMapper
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -27,12 +29,15 @@ import javax.inject.Inject
  * @property addMusicFolderUseCase Brings a folder chosen here into the library scan
  *   scope, so the user is not limited to the folder they picked during onboarding.
  * @property removeMusicFolderUseCase Drops a folder from the library scan scope.
+ * @property scanAndIndexMediaUseCase Rescans the library when the user retries a folder on
+ *   storage that was unavailable.
  */
 @HiltViewModel
 class LibraryFoldersSettingsViewModel @Inject constructor(
     observeMusicFoldersUseCase: ObserveMusicFoldersUseCase,
     private val addMusicFolderUseCase: AddMusicFolderUseCase,
     private val removeMusicFolderUseCase: RemoveMusicFolderUseCase,
+    private val scanAndIndexMediaUseCase: ScanAndIndexMediaUseCase,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
     uiErrorMapper: UiErrorMapper
@@ -41,6 +46,8 @@ class LibraryFoldersSettingsViewModel @Inject constructor(
     stringResolver = stringResolver,
     uiErrorMapper = uiErrorMapper
 ) {
+
+    private var retryInFlight = false
 
     init {
         setSuccessState(LibraryFoldersSettingsUiModel())
@@ -60,6 +67,11 @@ class LibraryFoldersSettingsViewModel @Inject constructor(
             LibraryFoldersSettingsUiEvent.MusicFolderPickerUnavailable ->
                 emitError(Resource.Error(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE))
             is LibraryFoldersSettingsUiEvent.RemoveMusicFolder -> handleRemoveMusicFolder(event.folderId)
+            is LibraryFoldersSettingsUiEvent.RetryMusicFolder -> retryScan()
+            // The chooser result arrives as MusicFolderPicked; re-picking the same folder
+            // replaces the stale entry in the registry.
+            is LibraryFoldersSettingsUiEvent.SelectMusicFolderAgain ->
+                emitEffect(LibraryFoldersSettingsUiEffect.PickMusicFolder)
         }
     }
 
@@ -98,6 +110,38 @@ class LibraryFoldersSettingsViewModel @Inject constructor(
             when (val result = removeMusicFolderUseCase(folderId)) {
                 is Resource.Success -> navigateToRoute(AppRoutes.Onboarding.route)
                 is Resource.Error -> emitError(result)
+            }
+        }
+    }
+
+    /**
+     * Rescans the library once for a folder whose storage was unavailable. Folder statuses
+     * update by themselves from the volume events, so the outcome is only confirmed in a
+     * snackbar; a scan already running elsewhere is not blocked by this one.
+     */
+    private fun retryScan() {
+        if (retryInFlight) return
+        retryInFlight = true
+        viewModelScope.launch {
+            try {
+                var failure: Resource.Error? = null
+                scanAndIndexMediaUseCase()
+                    .catch { emit(Resource.Error(LibraryResourceError.SCAN_FAILED)) }
+                    .collect { resource ->
+                    if (resource is Resource.Error && failure == null) failure = resource
+                }
+                val error = failure
+                if (error != null) {
+                    emitError(error)
+                } else {
+                    emitEffect(
+                        LibraryFoldersSettingsUiEffect.ShowMessage(
+                            resolveString(R.string.settings_music_folder_retry_done)
+                        )
+                    )
+                }
+            } finally {
+                retryInFlight = false
             }
         }
     }

@@ -6,6 +6,8 @@ import com.androidexpert35.audiophilemusicplayer.MainDispatcherRule
 import com.androidexpert35.audiophilemusicplayer.TestStringResolver
 import com.androidexpert35.audiophilemusicplayer.TestUiErrorMapper
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
+import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.Playlist
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.PlaylistKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
@@ -537,6 +539,90 @@ class LibraryViewModelTest {
         every { observeMediaStoreChangesUseCase.invoke() } returns kotlinx.coroutines.flow.emptyFlow()
         every { observePlaybackStateUseCase.invoke() } returns flowOf(PlaybackState.IDLE)
         every { observePlaylistsUseCase.invoke() } returns flowOf(emptyList())
+    }
+
+    @Test
+    fun `given a manual refresh fails then the error is shown once and loading always ends`() = runTest {
+        stubInitialLibrary()
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+            Resource.Error(LibraryResourceError.SCAN_READ_FAILED)
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val effect = async(start = CoroutineStart.UNDISPATCHED) {
+            viewModel.uiEffect.first { it is LibraryUiEffect.ScanError }
+        }
+
+        viewModel.onEvent(LibraryUiEvent.RefreshLibrary)
+        advanceUntilIdle()
+
+        assertTrue(effect.await() is LibraryUiEffect.ScanError)
+        val model = viewModel.uiState.value.data
+        assertEquals(false, model?.isRefreshing)
+        assertTrue(model?.catalogueStaleMessage != null)
+        // The last committed catalogue stays visible.
+        assertEquals(tracks, model?.tracks)
+    }
+
+    @Test
+    fun `given a manual refresh throws then loading still ends`() = runTest {
+        stubInitialLibrary()
+        every { scanAndIndexMediaUseCase.invoke() } returns flow { throw IllegalStateException("boom") }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(LibraryUiEvent.RefreshLibrary)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.uiState.value.data?.isRefreshing)
+    }
+
+    @Test
+    fun `given storage stays unavailable in background then the scan is retried after 1, 2 and 4 s without a dialog`() =
+        runTest {
+            stubInitialLibrary()
+            every { observeMediaStoreChangesUseCase.invoke() } returns flowOf(Unit, Unit)
+            every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+                Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE)
+            )
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            verify(exactly = 4) { scanAndIndexMediaUseCase.invoke() }
+            assertEquals(false, viewModel.uiState.value.showErrorDialog)
+            assertTrue(viewModel.uiState.value.data?.catalogueStaleMessage != null)
+        }
+
+    @Test
+    fun `given a revoked grant in background then the scan is not retried automatically`() = runTest {
+        stubInitialLibrary()
+        every { observeMediaStoreChangesUseCase.invoke() } returns flowOf(Unit, Unit)
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+            Resource.Error(LibraryResourceError.SCAN_PERMISSION_DENIED)
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        verify(exactly = 1) { scanAndIndexMediaUseCase.invoke() }
+        assertTrue(viewModel.uiState.value.data?.catalogueStaleMessage != null)
+    }
+
+    @Test
+    fun `given storage returns during the retries then the stale banner clears`() = runTest {
+        stubInitialLibrary()
+        every { observeMediaStoreChangesUseCase.invoke() } returns flowOf(Unit, Unit)
+        every { scanAndIndexMediaUseCase.invoke() } returnsMany listOf(
+            flowOf(Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE)),
+            flowOf(Resource.Success(MediaIndexingProgress(1f, "a.flac", 1, 1))),
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        verify(exactly = 2) { scanAndIndexMediaUseCase.invoke() }
+        assertEquals(null, viewModel.uiState.value.data?.catalogueStaleMessage)
     }
 
     private fun createViewModel(): LibraryViewModel = LibraryViewModel(

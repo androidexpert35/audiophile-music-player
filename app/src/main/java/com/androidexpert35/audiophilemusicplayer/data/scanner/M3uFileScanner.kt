@@ -2,7 +2,6 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
 
 import android.content.ContentResolver
 import android.net.Uri
-import android.provider.DocumentsContract
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.ImportedPlaylistEntity
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,18 +19,19 @@ import kotlin.coroutines.coroutineContext
  * **Why a separate scanner is needed:**
  * Android's system media scanner never registers `.m3u`/`.m3u8` as an audio MIME type, so
  * these files never appear as `MediaStore` rows regardless of folder scope — the same reason
- * [DsdFileScanner] exists for `.dsf`/`.dff`. This scanner walks the same granted document
- * trees directly.
+ * [DsdFileScanner] exists for `.dsf`/`.dff`. The playlist documents come from the single
+ * per-scan [SafTreeWalker] pass; this scanner only reads and resolves them.
  *
  * **Track resolution:**
  * Each non-comment line in a playlist is a path — absolute, or relative to the playlist
  * file's own folder — rather than a `content://` URI. Entries are matched against the
- * [ScannedAudioFile] records already produced by the same scan pass (MediaStore's absolute
- * `DATA` paths and DSD's grant-relative paths) by normalized path comparison, falling back to
- * a suffix match and finally an unambiguous filename match. Unresolved entries are skipped —
- * a playlist referencing one moved or deleted file still shows its other tracks.
+ * [ScannedAudioFile] records of the same scan pass after identities were reconciled (MediaStore
+ * `DATA` paths for MediaStore-matched files, folder-relative display paths otherwise) by
+ * normalized path comparison, falling back to a suffix match and finally an unambiguous
+ * filename match. Unresolved entries are skipped — a playlist referencing one moved or deleted
+ * file still shows its other tracks.
  *
- * @property contentResolver Resolver used to walk granted trees and open documents.
+ * @property contentResolver Resolver used to open playlist documents.
  * @property ioDispatcher Background dispatcher for all blocking I/O operations.
  */
 @Singleton
@@ -41,97 +41,39 @@ class M3uFileScanner @Inject constructor(
 ) {
 
     /**
-     * Scans every granted music folder for `.m3u`/`.m3u8` documents and resolves their
-     * entries against [scannedFiles].
+     * Reads every playlist found by the shared [SafTreeWalker] pass and resolves its entries
+     * against the final track list of the same scan.
      *
-     * @param folders Locations the user authorised as music folders. An empty list yields
-     *   an empty result — there is no whole-device fallback.
-     * @param scannedFiles Audio files already discovered in the same scan pass (MediaStore
-     *   plus DSD), used to resolve each playlist entry's path to a content URI.
-     * @return List of [ImportedPlaylistEntity] records, one per discovered playlist file
-     *   that contains at least one line (empty playlists are still recorded).
+     * The tree is not walked again here. Playlists are resolved only after the audio sources
+     * have been merged and track identities reconciled, so each entry points at the content URI
+     * the committed catalogue will actually hold. User playlist files are only read, never
+     * rewritten.
+     *
+     * @param documents Playlist references from [SafWalkResult.playlists]. An empty list
+     *   yields an empty result — there is no whole-device fallback.
+     * @param scannedFiles Final audio files of the same scan pass (conventional and DSD), used
+     *   to resolve each playlist entry's path to a content URI.
+     * @return List of [ImportedPlaylistEntity] records, one per readable playlist file
+     *   (playlists without resolvable entries are still recorded).
      */
     suspend fun scanPlaylists(
-        folders: List<MusicFolderScope>,
+        documents: List<SafDocument>,
         scannedFiles: List<ScannedAudioFile>,
     ): List<ImportedPlaylistEntity> = withContext(ioDispatcher) {
         val index = TrackPathIndex(scannedFiles)
-        val results = mutableListOf<ImportedPlaylistEntity>()
-        val visitedDocumentIds = mutableSetOf<String>()
-
-        for (folder in folders) {
-            val rootDocumentId = folder.treeDocumentId
-
-            walkForPlaylists(
-                folder = folder,
-                documentId = rootDocumentId,
-                displayPath = folder.displayPath,
-                visitedDocumentIds = visitedDocumentIds,
+        val results = ArrayList<ImportedPlaylistEntity>(documents.size)
+        for (document in documents) {
+            coroutineContext.ensureActive()
+            scanSinglePlaylist(
+                documentUriString = document.documentUri,
+                displayName = document.displayName,
+                parentDisplayPath = document.parentDisplayPath,
+                rootKey = document.folder.rootKey,
+                lastModifiedMs = document.lastModifiedMs,
                 index = index,
-                results = results,
-            )
+            )?.let { results += it }
         }
-
         results
-    }
-
-    /**
-     * Recursively walks the document tree rooted at [documentId], collecting playlist files.
-     *
-     * Mirrors [DsdFileScanner]'s walk: failures on a single document are swallowed so one
-     * unreadable playlist doesn't abort the scan, hidden directories and the `Android` data
-     * tree are skipped, and each document ID is visited once.
-     */
-    private suspend fun walkForPlaylists(
-        folder: MusicFolderScope,
-        documentId: String,
-        displayPath: String,
-        visitedDocumentIds: MutableSet<String>,
-        index: TrackPathIndex,
-        results: MutableList<ImportedPlaylistEntity>,
-    ) {
-        if (!visitedDocumentIds.add(documentId)) return
-        coroutineContext.ensureActive()
-
-        val childDirectories = mutableListOf<Pair<String, String>>()
-
-        // Same rule as DsdFileScanner: an incomplete directory listing fails the scan instead of
-        // reading as empty; a single unreadable playlist is still skipped in isolation.
-        DocumentTreeQueries.queryChildren(contentResolver, folder.treeUri, documentId, CHILD_PROJECTION)
-            .use { cursor ->
-                val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val modifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-
-                while (cursor.moveToNext()) {
-                    val childId = cursor.getString(idIndex) ?: continue
-                    val childName = cursor.getString(nameIndex).orEmpty()
-                    val childMime = cursor.getString(mimeIndex).orEmpty()
-                    val childPath = if (displayPath.isEmpty()) childName else "$displayPath/$childName"
-
-                    if (childMime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if (childName.startsWith(".") || childName == ANDROID_DATA_DIR) continue
-                        childDirectories += childId to childPath
-                        continue
-                    }
-
-                    if (childName.substringAfterLast('.', "").lowercase() !in PLAYLIST_EXTENSIONS) continue
-
-                    val documentUri = DocumentsContract.buildDocumentUriUsingTree(folder.treeUri, childId)
-                    scanSinglePlaylist(
-                        documentUriString = documentUri.toString(),
-                        displayName = childName,
-                        parentDisplayPath = displayPath,
-                        lastModifiedMs = DocumentTreeQueries.optionalLong(cursor, modifiedIndex),
-                        index = index,
-                    )?.let { results += it }
-                }
-            }
-
-        for ((childId, childPath) in childDirectories) {
-            walkForPlaylists(folder, childId, childPath, visitedDocumentIds, index, results)
-        }
     }
 
     /**
@@ -141,6 +83,8 @@ class M3uFileScanner @Inject constructor(
      * @param displayName File name including extension.
      * @param parentDisplayPath Path of the playlist's containing folder, used to resolve
      *   relative entries.
+     * @param rootKey Identity of the granted folder holding the playlist, preferred when an
+     *   entry matches tracks on several folders.
      * @param lastModifiedMs Document modification time reported by the provider.
      * @return Populated [ImportedPlaylistEntity], or `null` if the document can't be read.
      */
@@ -148,6 +92,7 @@ class M3uFileScanner @Inject constructor(
         documentUriString: String,
         displayName: String,
         parentDisplayPath: String,
+        rootKey: String,
         lastModifiedMs: Long,
         index: TrackPathIndex,
     ): ImportedPlaylistEntity? = runCatching {
@@ -164,7 +109,7 @@ class M3uFileScanner @Inject constructor(
 
         val trackUris = lines
             .filter { line -> line.isNotBlank() && !line.startsWith("#") }
-            .mapNotNull { entry -> index.resolve(entry.trim(), parentDisplayPath) }
+            .mapNotNull { entry -> index.resolve(entry.trim(), parentDisplayPath, rootKey) }
 
         ImportedPlaylistEntity(
             documentUri = documentUriString,
@@ -183,10 +128,10 @@ class M3uFileScanner @Inject constructor(
      */
     internal class TrackPathIndex(scannedFiles: List<ScannedAudioFile>) {
 
-        private data class Candidate(val segments: List<String>, val contentUri: String)
+        private data class Candidate(val segments: List<String>, val contentUri: String, val rootKey: String?)
 
         private val candidates: List<Candidate> = scannedFiles.map { file ->
-            Candidate(segments(file.filePath), file.contentUri)
+            Candidate(segments(file.filePath), file.contentUri, file.rootKey)
         }
 
         private val contentUris: Set<String> = scannedFiles.mapTo(mutableSetOf()) { it.contentUri }
@@ -197,9 +142,12 @@ class M3uFileScanner @Inject constructor(
          * @param entry Raw playlist line (a path, or occasionally already a URI).
          * @param parentDisplayPath Directory the playlist file lives in, used to resolve a
          *   relative [entry].
+         * @param rootKey Identity of the granted folder holding the playlist. When an entry
+         *   matches tracks in several folders (the same path on two cards), the track in the
+         *   playlist's own folder wins; without one, the first match is kept as before.
          * @return The matching track's content URI, or `null` if no confident match exists.
          */
-        fun resolve(entry: String, parentDisplayPath: String): String? {
+        fun resolve(entry: String, parentDisplayPath: String, rootKey: String? = null): String? {
             if (entry in contentUris) return entry
 
             val normalizedEntry = entry.replace('\\', '/')
@@ -211,14 +159,15 @@ class M3uFileScanner @Inject constructor(
             if (entrySegments.isEmpty()) return null
 
             // Exact path match (e.g. both sides are absolute MediaStore DATA paths).
-            candidates.firstOrNull { it.segments.equalsIgnoreCase(entrySegments) }
+            candidates.filter { it.segments.equalsIgnoreCase(entrySegments) }
+                .preferRoot(rootKey)
                 ?.let { return it.contentUri }
 
             // Suffix match: one side (typically the relative entry) trails the other
             // (typically an absolute MediaStore path), in either direction.
-            candidates.firstOrNull { candidate ->
+            candidates.filter { candidate ->
                 endsWith(candidate.segments, entrySegments) || endsWith(entrySegments, candidate.segments)
-            }?.let { return it.contentUri }
+            }.preferRoot(rootKey)?.let { return it.contentUri }
 
             // Filename-only fallback, only when it uniquely identifies one candidate —
             // an ambiguous filename is left unresolved rather than risking the wrong track.
@@ -227,6 +176,12 @@ class M3uFileScanner @Inject constructor(
                 candidate.segments.lastOrNull()?.equals(entryFileName, ignoreCase = true) == true
             }
             return filenameMatches.singleOrNull()?.contentUri
+        }
+
+        /** Picks the candidate in the playlist's own folder when several match, else the first. */
+        private fun List<Candidate>.preferRoot(rootKey: String?): Candidate? {
+            if (size <= 1 || rootKey == null) return firstOrNull()
+            return firstOrNull { it.rootKey == rootKey } ?: first()
         }
 
         /**
@@ -257,18 +212,6 @@ class M3uFileScanner @Inject constructor(
     }
 
     private companion object {
-        private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8")
         private const val PLAYLIST_NAME_PREFIX = "#PLAYLIST:"
-
-        /** Directory name of the Android app-data tree, never walked for user media. */
-        private const val ANDROID_DATA_DIR = "Android"
-
-        /** Columns read for every child document while walking a granted tree. */
-        private val CHILD_PROJECTION = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-        )
     }
 }

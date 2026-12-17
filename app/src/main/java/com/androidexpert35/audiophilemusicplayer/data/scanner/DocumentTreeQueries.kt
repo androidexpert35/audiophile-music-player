@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
 import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
+import android.os.CancellationSignal
 import android.provider.DocumentsContract
 
 /**
@@ -29,6 +30,8 @@ internal object DocumentTreeQueries {
      * @param treeUri Persisted document-tree URI holding the grant.
      * @param documentId Directory document ID inside that tree.
      * @param projection Columns to request.
+     * @param cancellationSignal Signal forwarded to providers that support aborting a listing,
+     *   or `null` to issue a plain query.
      * @return Open cursor over a complete listing.
      * @throws IncompleteDocumentListingException When the provider returns no cursor, reports
      *   that the listing is still loading, or reports an error.
@@ -39,10 +42,14 @@ internal object DocumentTreeQueries {
         treeUri: Uri,
         documentId: String,
         projection: Array<String>,
+        cancellationSignal: CancellationSignal? = null,
     ): Cursor {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
-        val cursor = contentResolver.query(childrenUri, projection, null, null, null)
-            ?: throw IncompleteDocumentListingException(IncompleteDocumentListingException.Reason.NO_CURSOR)
+        val cursor = if (cancellationSignal == null) {
+            contentResolver.query(childrenUri, projection, null, null, null)
+        } else {
+            contentResolver.query(childrenUri, projection, null, null, null, cancellationSignal)
+        } ?: throw IncompleteDocumentListingException(IncompleteDocumentListingException.Reason.NO_CURSOR)
         val extras = cursor.extras
         val failure = when {
             extras?.getBoolean(DocumentsContract.EXTRA_LOADING, false) == true ->

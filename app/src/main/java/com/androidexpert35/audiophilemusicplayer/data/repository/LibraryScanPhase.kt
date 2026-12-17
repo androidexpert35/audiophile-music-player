@@ -8,17 +8,20 @@ enum class LibraryScanPhase {
     /** Checking that every selected folder is authorised and mounted. */
     VERIFICATION,
 
+    /** Walking the granted document trees once. */
+    ENUMERATION,
+
     /** Querying MediaStore for folders with verified coordinates. */
     MEDIA_QUERY,
 
-    /** Walking the granted document trees. */
-    ENUMERATION,
+    /** Reading tags of documents MediaStore did not describe, and DSD containers. */
+    METADATA,
 
-    /** Reading and resolving playlist files. */
-    PLAYLISTS,
-
-    /** Building the catalogue entities from the scanned files. */
+    /** Reconciling track identities and building the catalogue entities. */
     MERGE,
+
+    /** Reading playlist files and resolving them against the final tracks. */
+    PLAYLISTS,
 
     /** Validating the selection and writing the catalogue transactionally. */
     COMMIT,

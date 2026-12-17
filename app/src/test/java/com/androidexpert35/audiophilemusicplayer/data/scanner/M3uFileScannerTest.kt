@@ -36,6 +36,19 @@ class M3uFileScannerTest {
     }
 
     @Test
+    fun `given the same path in two granted folders when resolved then the playlist's own folder wins`() {
+        val index = M3uFileScanner.TrackPathIndex(
+            listOf(
+                scannedFile(filePath = "Music/Album/Song.flac", contentUri = "content://internal/1").copy(rootKey = "internal"),
+                scannedFile(filePath = "Music/Album/Song.flac", contentUri = "content://card/1").copy(rootKey = "card"),
+            )
+        )
+
+        assertEquals("content://card/1", index.resolve("Album/Song.flac", parentDisplayPath = "Music", rootKey = "card"))
+        assertEquals("content://internal/1", index.resolve("Album/Song.flac", parentDisplayPath = "Music", rootKey = "internal"))
+    }
+
+    @Test
     fun `given a DSD candidate with a grant-relative path when resolved by a shorter entry then it still matches`() {
         val index = M3uFileScanner.TrackPathIndex(
             listOf(scannedFile(filePath = "Music/DSD/Track.dsf", contentUri = "content://dsd/1"))

@@ -10,7 +10,7 @@ import com.androidexpert35.audiophilemusicplayer.data.scanner.MediaStoreColumns.
  * Using explicit projections instead of `null` (SELECT *) reduces memory
  * allocation by ~40% on large libraries and avoids reading unused BLOB columns.
  *
- * Only the columns required by [MediaStoreScanner.scanAudioFilesForIndexing] are
+ * Only the columns required by [MediaStoreScanner.queryAudioRows] are
  * listed here. The library is indexed via Room after a single scan pass; all
  * subsequent reads go through Room DAOs, so no separate album or artist
  * projection is needed.
@@ -32,6 +32,7 @@ object MediaStoreColumns {
         MediaStore.Audio.Media.DATA,
         MediaStore.Audio.Media.DISPLAY_NAME,
         MediaStore.Audio.Media.RELATIVE_PATH,
+        MediaStore.Audio.Media.VOLUME_NAME,
         MediaStore.Audio.Media.SIZE,
         MediaStore.Audio.Media.DATE_ADDED,
         MediaStore.Audio.Media.TRACK,

@@ -41,8 +41,44 @@ fun ScannedAudioFile.toTrackEntity(): TrackEntity {
         year = year,
         genre = genre,
         composer = composer,
+        documentKey = documentKey,
+        sourceLastModifiedMs = sourceLastModifiedMs,
     )
 }
+
+/**
+ * Rebuilds the scan model of a track already in the index, so an unchanged document can reuse
+ * its stored tags instead of being opened again.
+ *
+ * Source-specific fields ([ScannedAudioFile.mediaStoreId], [ScannedAudioFile.mediaStoreKey],
+ * [ScannedAudioFile.rootKey]) are left for the caller to fill from the current scan.
+ *
+ * @return Scan model carrying the stored metadata.
+ */
+fun TrackEntity.toScannedAudioFile(): ScannedAudioFile = ScannedAudioFile(
+    id = id,
+    title = title,
+    artistId = artistId,
+    artistName = artistName,
+    albumId = albumId,
+    albumTitle = albumTitle,
+    durationMs = durationMs,
+    contentUri = contentUri,
+    filePath = filePath,
+    trackNumber = trackNumber,
+    discNumber = discNumber,
+    mimeType = mimeType,
+    fileSizeBytes = fileSizeBytes,
+    dateAdded = dateAdded,
+    year = year,
+    artUri = artUri,
+    sampleRateHz = sampleRateHz,
+    bitDepth = bitDepth,
+    genre = genre,
+    composer = composer,
+    documentKey = documentKey,
+    sourceLastModifiedMs = sourceLastModifiedMs,
+)
 
 /**
  * Aggregates scanned tracks into album entities for fast cached library browsing.

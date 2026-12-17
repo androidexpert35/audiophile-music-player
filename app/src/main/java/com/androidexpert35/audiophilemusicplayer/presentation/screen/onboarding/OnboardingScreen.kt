@@ -40,8 +40,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.LibraryErrorDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
@@ -143,6 +146,9 @@ fun OnboardingScreen(
             onAddMusicFolder = {
                 viewModel.onEvent(OnboardingUiEvent.AddMusicFolderTapped)
             },
+            onContinue = {
+                viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
+            },
             onRetryIndexing = {
                 viewModel.onEvent(OnboardingUiEvent.RetryIndexing)
             }
@@ -154,8 +160,9 @@ fun OnboardingScreen(
  * Stateless onboarding content driven entirely by [OnboardingUiModel].
  *
  * @param model Current immutable onboarding model.
- * @param onRequestPermission Callback requesting the platform permission prompt.
+ * @param onRequestPermission Callback requesting the optional audio permission prompt.
  * @param onAddMusicFolder Callback requesting the platform folder chooser.
+ * @param onContinue Callback starting the scan of the folders selected so far.
  * @param onRetryIndexing Callback retrying the scan with the saved folders.
  */
 @Composable
@@ -163,6 +170,7 @@ private fun OnboardingContent(
     model: OnboardingUiModel,
     onRequestPermission: () -> Unit,
     onAddMusicFolder: () -> Unit,
+    onContinue: () -> Unit = {},
     onRetryIndexing: () -> Unit = {}
 ) {
     Box(
@@ -198,27 +206,17 @@ private fun OnboardingContent(
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     when (state) {
-                        OnboardingState.RequiresPermission -> {
-                            OnboardingIconBadge(icon = Icons.Filled.FolderSpecial)
+                        OnboardingState.Checking -> {
+                            OnboardingIconBadge(icon = Icons.Filled.GraphicEq, pulsing = true)
                             Text(
-                                text = stringResource(R.string.onboarding_permission_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_permission_message),
+                                text = stringResource(R.string.onboarding_scanning_preparing),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Button(
-                                onClick = onRequestPermission,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(text = stringResource(R.string.onboarding_permission_action))
-                            }
                         }
 
                         is OnboardingState.RequiresMusicFolder -> {
+                            val hasSelection = model.selectedFolders.isNotEmpty()
                             OnboardingIconBadge(icon = Icons.Filled.CreateNewFolder)
                             Text(
                                 text = stringResource(R.string.onboarding_folder_title),
@@ -230,7 +228,12 @@ private fun OnboardingContent(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (state.hasFailedAttempt) {
+                            Text(
+                                text = stringResource(R.string.onboarding_folder_picker_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (state.hasFailedAttempt || state.errorMessage != null) {
                                 Text(
                                     text = state.errorMessage
                                         ?: stringResource(R.string.onboarding_folder_required),
@@ -238,11 +241,64 @@ private fun OnboardingContent(
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
-                            Button(
-                                onClick = onAddMusicFolder,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(text = stringResource(R.string.onboarding_folder_action))
+                            if (hasSelection) {
+                                Text(
+                                    text = stringResource(R.string.onboarding_selected_folders_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                model.selectedFolders.forEach { folder ->
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainer
+                                    ) {
+                                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                            Text(
+                                                text = folder.displayPath,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = folder.storageLabel,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                                Button(
+                                    onClick = onContinue,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(text = stringResource(R.string.onboarding_continue_action))
+                                }
+                                OutlinedButton(
+                                    onClick = onAddMusicFolder,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(text = stringResource(R.string.onboarding_add_another_folder_action))
+                                }
+                            } else {
+                                Button(
+                                    onClick = onAddMusicFolder,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(text = stringResource(R.string.onboarding_folder_action))
+                                }
+                            }
+                            if (!model.audioPermissionGranted) {
+                                Text(
+                                    text = stringResource(R.string.onboarding_permission_optional_message),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                TextButton(onClick = onRequestPermission) {
+                                    Text(text = stringResource(R.string.onboarding_permission_optional_action))
+                                }
                             }
                         }
 
@@ -385,7 +441,8 @@ private fun OnboardingIconBadge(
 }
 
 /**
- * Resolves the runtime permission required for audio-library access.
+ * Resolves the optional runtime permission that lets scans reuse MediaStore tags. The library
+ * itself is built and played through the granted folders, so a denial never blocks onboarding.
  *
  * Android 13+ uses `READ_MEDIA_AUDIO`, while older platform versions fall back to
  * `READ_EXTERNAL_STORAGE` for backward compatibility.
@@ -403,10 +460,16 @@ private fun rememberRequiredMediaPermission(): String = remember {
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun OnboardingPermissionPreview() {
+private fun OnboardingSelectedFoldersPreview() {
     AudiophileMusicPlayerTheme {
         OnboardingContent(
-            model = OnboardingUiModel(OnboardingState.RequiresPermission),
+            model = OnboardingUiModel(
+                state = OnboardingState.RequiresMusicFolder(),
+                selectedFolders = listOf(
+                    MusicFolder(id = "primary", displayPath = "Music", storageLabel = "Internal storage"),
+                    MusicFolder(id = "sd", displayPath = "Music/Hi-Res", storageLabel = "SD card")
+                )
+            ),
             onRequestPermission = {},
             onAddMusicFolder = {}
         )

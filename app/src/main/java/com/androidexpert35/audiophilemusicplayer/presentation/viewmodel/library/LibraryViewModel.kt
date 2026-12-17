@@ -2,6 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library
 
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.LibraryDisplayPreferences
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.LibrarySectionDisplayPreference
@@ -42,8 +43,11 @@ import com.tony.coreui.presentation.error.UiErrorMapper
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -63,9 +67,11 @@ import javax.inject.Inject
  * Also observes the liked-songs collection and recently-played history in real
  * time so heart icons and "Recently Played" sort order always reflect current state.
  *
- * Continuously monitors the device's external audio MediaStore for new or removed
- * files. When a change is detected the library is automatically re-indexed and then
- * reloaded, so newly added audio files appear without requiring a manual refresh.
+ * Continuously monitors library change signals (MediaStore audio changes, folder selection
+ * edits, newly mounted volumes and a changed audio permission). When one arrives the
+ * library is re-indexed in the background and reloaded, so newly added audio files appear
+ * without requiring a manual refresh. Background failures keep the last catalogue and show
+ * a non-modal stale-catalogue banner instead of a dialog.
  *
  * @property getTracksUseCase Retrieves all audio tracks from MediaStore.
  * @property getAlbumsUseCase Retrieves all albums from MediaStore.
@@ -75,8 +81,8 @@ import javax.inject.Inject
  * @property toggleLikeSongUseCase Toggles the liked state of a track.
  * @property observeLikedSongIdsUseCase Live stream of liked track IDs.
  * @property observeRecentlyPlayedUseCase Live stream of recently-played track IDs.
- * @property scanAndIndexMediaUseCase Re-indexes the Room library cache from MediaStore.
- * @property observeMediaStoreChangesUseCase Emits whenever the device audio library changes.
+ * @property scanAndIndexMediaUseCase Re-indexes the Room library cache from the granted folders.
+ * @property observeMediaStoreChangesUseCase Emits whenever the indexed library may have changed.
  * @property observePlaybackStateUseCase Live playback snapshots used to highlight the active row.
  * @property observePlaylistsUseCase Streams the local M3U playlist collection.
  * @property createPlaylistUseCase Persists a newly named empty M3U playlist.
@@ -121,6 +127,9 @@ class LibraryViewModel @Inject constructor(
 
     /** Prevents duplicate visible-row requests while one lookup is already running. */
     private val pendingArtistImageRequests = mutableSetOf<String>()
+
+    /** Background scan in flight, replaced by each newer change trigger. */
+    private var backgroundScanJob: Job? = null
 
     /** Latest full display preference map, retained when writing a sort or layout update. */
     private var latestLibraryDisplayPreferences = LibraryDisplayPreferences()
@@ -509,8 +518,8 @@ class LibraryViewModel @Inject constructor(
     }
 
     /**
-     * Subscribes to MediaStore audio content changes and re-indexes the Room library cache
-     * whenever a new audio file is added or removed from the device.
+     * Subscribes to library change signals and re-indexes the Room library cache whenever
+     * audio may have been added, removed or become reachable again.
      *
      * The initial emission from [ObserveMediaStoreChangesUseCase] is dropped because the
      * library is already loaded by [loadFullLibrary] during init. Subsequent emissions
@@ -531,17 +540,28 @@ class LibraryViewModel @Inject constructor(
     }
 
     /**
-     * Re-runs the full MediaStore scan to refresh the Room index, then reloads the UI catalogue.
+     * Re-runs the library scan in the background to refresh the Room index, then reloads
+     * the UI catalogue.
      *
-     * Silently swallows scan errors so transient storage issues do not surface as hard errors
-     * while the user is browsing; the existing cached data remains visible in the meantime.
+     * A failure never opens a dialog: the last committed catalogue stays visible and
+     * [LibraryUiModel.catalogueStaleMessage] explains, in a non-modal banner, why it may be
+     * out of date. Only a temporarily unavailable volume (an SD card or USB drive still
+     * mounting) is retried, a bounded number of times with [LibraryScanRetryPolicy.delaysMs];
+     * a revoked folder grant or a permission problem is not, because repeating the scan
+     * cannot fix it — the user re-selects the folder in Settings. A newer trigger cancels
+     * the pending attempt so retries never pile up.
      */
     private fun reindexAndReload() {
-        viewModelScope.launch(exceptionHandler) {
-            // Collect the scan flow to completion; errors are swallowed so the cached
-            // library remains visible if a transient storage issue occurs mid-scan.
-            scanAndIndexMediaUseCase().collect { /* progress ignored for background refresh */ }
+        backgroundScanJob?.cancel()
+        backgroundScanJob = viewModelScope.launch(exceptionHandler) {
+            var failure = runLibraryScan()
+            val delays = LibraryScanRetryPolicy.delaysMs.iterator()
+            while (failure != null && LibraryScanRetryPolicy.shouldRetry(failure) && delays.hasNext()) {
+                delay(delays.next())
+                failure = runLibraryScan()
+            }
             loadFullLibrary()
+            updateStaleMessage(failure)
         }
     }
 
@@ -550,9 +570,11 @@ class LibraryViewModel @Inject constructor(
      *
      * Initial indexing belongs to the onboarding flow, which runs before the main navigation
      * graph is entered. Keeping this workflow behind the manual header action prevents merely
-     * returning to the library destination from triggering an expensive full MediaStore scan.
+     * returning to the library destination from triggering an expensive full scan.
      * [LibraryUiModel.isRefreshing] remains `true` for the entire scan and reload cycle so the
-     * header refresh icon visibly rotates until the refreshed Room catalogue is displayed.
+     * header refresh icon visibly rotates until the refreshed Room catalogue is displayed, and
+     * is cleared on every exit path, including failures and cancellation. A failure is shown
+     * once as a [LibraryUiEffect.ScanError] snackbar because the user asked for this refresh.
      */
     private fun scanAndRefreshLibrary() {
         if (uiState.value.data?.isRefreshing == true) return
@@ -561,18 +583,47 @@ class LibraryViewModel @Inject constructor(
             // Mark as refreshing so the header button starts spinning.
             val current = uiState.value.data ?: LibraryUiModel()
             setSuccessState(current.copy(isRefreshing = true))
-
-            runCatching {
-                scanAndIndexMediaUseCase().collect { /* progress ignored for manual refresh */ }
+            try {
+                val failure = runLibraryScan()
+                // Reload from the Room index; a failed scan left the last catalogue intact.
+                loadFullLibrary()
+                updateStaleMessage(failure)
+                failure?.let { emitEffect(LibraryUiEffect.ScanError(it.toUserMessage())) }
+            } finally {
+                val updated = uiState.value.data ?: LibraryUiModel()
+                setSuccessState(updated.copy(isRefreshing = false))
             }
+        }
+    }
 
-            // Reload from the freshly-updated Room index.
-            loadFullLibrary()
+    /**
+     * Collects one scan to completion.
+     *
+     * @return The first failure the scan reported, or `null` when it committed.
+     */
+    private suspend fun runLibraryScan(): LibraryResourceError? {
+        var failure: LibraryResourceError? = null
+        try {
+            scanAndIndexMediaUseCase().collect { resource ->
+                if (resource is Resource.Error && failure == null) {
+                    failure = resource.data as? LibraryResourceError ?: LibraryResourceError.SCAN_FAILED
+                }
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            failure = failure ?: LibraryResourceError.SCAN_FAILED
+        }
+        return failure
+    }
 
-            // Clear the refreshing flag — loadFullLibrary emits a new model so we must
-            // wait for it to settle and then patch the flag in the next frame.
-            val updated = uiState.value.data ?: LibraryUiModel()
-            setSuccessState(updated.copy(isRefreshing = false))
+    private fun updateStaleMessage(failure: LibraryResourceError?) {
+        val message = failure?.let {
+            resolveString(R.string.library_catalogue_stale_message, it.toUserMessage())
+        }
+        val current = uiState.value.data ?: LibraryUiModel()
+        if (current.catalogueStaleMessage != message) {
+            setSuccessState(current.copy(catalogueStaleMessage = message))
         }
     }
 

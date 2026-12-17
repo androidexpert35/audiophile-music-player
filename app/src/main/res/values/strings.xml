@@ -52,9 +52,12 @@
     <string name="action_close">Close</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_title">Let Audiophile read your local library</string>
-    <string name="onboarding_permission_message">Grant audio-library access so the app can scan your device once, build a fast local index, and keep playback browsing smooth afterward.</string>
-    <string name="onboarding_permission_action">Grant library access</string>
+    <string name="onboarding_permission_optional_message">Optional: allowing access to music and audio lets scans of internal storage and SD cards reuse Android’s tags, which is faster. Your library and playback work without it.</string>
+    <string name="onboarding_permission_optional_action">Allow faster scanning</string>
+    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music. You can add more folders.</string>
+    <string name="onboarding_selected_folders_title">Selected folders</string>
+    <string name="onboarding_continue_action">Continue with selected folders</string>
+    <string name="onboarding_add_another_folder_action">Add another folder</string>
     <string name="onboarding_folder_title">Show Audiophile where your music lives</string>
     <string name="onboarding_folder_message">Pick the folder that holds your albums. Audiophile indexes only what you choose, so voice notes and app sounds stay out of your library — and DSD files (.dsf / .dff) become readable, which Android does not allow any other way.</string>
     <string name="onboarding_folder_action">Choose music folder</string>
@@ -231,6 +234,12 @@
     <string name="settings_music_folders_description">Audiophile scans only these folders. Only the music files in these folders are indexed and added to your library.</string>
     <string name="settings_music_folders_empty">No folder is granted yet, so the library cannot be rebuilt. Add one below.</string>
     <string name="settings_music_folders_add_action">Add music folder</string>
+    <string name="settings_music_folder_status_unavailable">Storage not available. Connect the SD card or USB drive, then retry.</string>
+    <string name="settings_music_folder_status_reauthorize">Access to this folder was lost. Select it again to keep it in your library.</string>
+    <string name="settings_music_folder_retry_action">Retry</string>
+    <string name="settings_music_folder_select_again_action">Select again</string>
+    <string name="settings_music_folder_retry_done">Library updated</string>
+    <string name="library_catalogue_stale_message">Showing your last saved library. The latest update could not finish: %1$s</string>
     <string name="settings_section_general">General</string>
     <string name="settings_clear_queue_on_exit_title">Clear queue when closing the app</string>
     <string name="settings_clear_queue_on_exit_description">Keep only the current track when you remove the app from Recents.</string>

@@ -9,6 +9,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolde
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RemoveMusicFolderUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ScanAndIndexMediaUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
+import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.tony.coreui.domain.resource.Resource
 import com.tony.coreui.domain.resource.ResourceError
@@ -16,8 +19,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,6 +39,7 @@ class LibraryFoldersSettingsViewModelTest {
     private val observeMusicFoldersUseCase = mockk<ObserveMusicFoldersUseCase>()
     private val addMusicFolderUseCase = mockk<AddMusicFolderUseCase>()
     private val removeMusicFolderUseCase = mockk<RemoveMusicFolderUseCase>()
+    private val scanAndIndexMediaUseCase = mockk<ScanAndIndexMediaUseCase>()
     private val navigationManager = FakeNavigationManager()
 
     private val musicFoldersFlow = MutableStateFlow(emptyList<MusicFolder>())
@@ -159,6 +165,59 @@ class LibraryFoldersSettingsViewModelTest {
         )
     }
 
+    @Test
+    fun `given an unavailable folder when retry tapped then the library is rescanned and the outcome shown`() = runTest {
+        stubObservationUseCases()
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+            Resource.Success(MediaIndexingProgress(1f, "song.flac", 1, 1))
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiEffect.test {
+            viewModel.onEvent(LibraryFoldersSettingsUiEvent.RetryMusicFolder(FOLDER_ID))
+            advanceUntilIdle()
+
+            assertTrue(awaitItem() is LibraryFoldersSettingsUiEffect.ShowMessage)
+            cancelAndIgnoreRemainingEvents()
+        }
+        verify(exactly = 1) { scanAndIndexMediaUseCase.invoke() }
+    }
+
+    @Test
+    fun `given the retried scan still fails then the failure is shown instead of a success`() = runTest {
+        stubObservationUseCases()
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+            Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE)
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiEffect.test {
+            viewModel.onEvent(LibraryFoldersSettingsUiEvent.RetryMusicFolder(FOLDER_ID))
+            advanceUntilIdle()
+
+            assertTrue(awaitItem() is LibraryFoldersSettingsUiEffect.ToggleError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `given a folder needing re-authorization when select again tapped then the chooser opens`() = runTest {
+        stubObservationUseCases()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiEffect.test {
+            viewModel.onEvent(LibraryFoldersSettingsUiEvent.SelectMusicFolderAgain(FOLDER_ID))
+            advanceUntilIdle()
+
+            assertEquals(LibraryFoldersSettingsUiEffect.PickMusicFolder, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        verify(exactly = 0) { scanAndIndexMediaUseCase.invoke() }
+    }
+
     private fun stubObservationUseCases() {
         every { observeMusicFoldersUseCase.invoke() } returns musicFoldersFlow
     }
@@ -167,6 +226,7 @@ class LibraryFoldersSettingsViewModelTest {
         observeMusicFoldersUseCase = observeMusicFoldersUseCase,
         addMusicFolderUseCase = addMusicFolderUseCase,
         removeMusicFolderUseCase = removeMusicFolderUseCase,
+        scanAndIndexMediaUseCase = scanAndIndexMediaUseCase,
         navigationManager = navigationManager,
         stringResolver = TestStringResolver,
         uiErrorMapper = TestUiErrorMapper,

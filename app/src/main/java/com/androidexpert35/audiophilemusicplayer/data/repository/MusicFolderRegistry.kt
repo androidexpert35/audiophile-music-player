@@ -17,7 +17,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -80,6 +83,27 @@ class MusicFolderRegistry @Inject constructor(
         prefs.registerOnSharedPreferenceChangeListener(listener)
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.flowOn(ioDispatcher)
+
+    /**
+     * Live stream of **every** stored folder with its current status, including folders whose
+     * grant was lost or whose storage is unmounted, so Settings can offer the matching recovery.
+     *
+     * Emits immediately, then on every selection change and on every storage-volume state change
+     * (a card inserted or removed changes [MusicFolderEntryStatus.STORAGE_UNAVAILABLE]). Both
+     * callbacks are removed when the collector's scope cancels. An unreadable selection emits an
+     * empty list: there is nothing actionable to show, and scans treat it as an error separately.
+     */
+    fun observeEntries(): Flow<List<MusicFolderEntry>> = merge(
+        callbackFlow {
+            trySend(Unit)
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == SettingsPreferences.KEY_MUSIC_FOLDER_URIS) trySend(Unit)
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        },
+        environment.observeMountedVolumes().drop(1).map { },
+    ).map { readEntries() }.flowOn(ioDispatcher)
 
     /**
      * Reads the folders whose read grant is still held, whether or not their storage is
@@ -246,11 +270,18 @@ class MusicFolderRegistry @Inject constructor(
             }
 
             // Replace any stored sub-folder of the new grant; its permission is released only
-            // once the new selection is durable.
+            // once the new selection is durable. A folder selected again after its grant was
+            // lost keeps its identity: an older entry for the same provider + tree document
+            // (whose URI string may differ) is replaced instead of blocking every scan with
+            // "access revoked".
+            val sameIdentityUris = storedUris.filter { stored ->
+                stored != uriString && runCatching { scopeResolver.resolve(stored.toUri()) }.getOrNull()
+                    ?.let { it.providerAuthority == addedScope.providerAuthority && it.treeDocumentId == addedScope.treeDocumentId } == true
+            }
             val supersededUris = storedScopes
                 .filter { stored -> addedScope.covers(stored) }
                 .map { it.treeUri.toString() }
-                .toSet()
+                .toSet() + sameIdentityUris
             val updatedUris = storedUris - supersededUris + uriString
             if (writeUriStrings(updatedUris, previous = storedUris)) {
                 generation++
@@ -309,6 +340,14 @@ class MusicFolderRegistry @Inject constructor(
             else -> MusicFolderEntryStatus.AVAILABLE
         }
         return MusicFolderEntry(storedUri = storedUri, scope = scope, status = status)
+    }
+
+    /** Every stored folder with its status, sorted for display; empty when unreadable. */
+    private fun readEntries(): List<MusicFolderEntry> {
+        val storedUris = storedUriStringsOrNull() ?: return emptyList()
+        val grantedUris = persistedReadUris()
+        return storedUris.map { stored -> classify(stored, grantedUris) }
+            .sortedWith(compareBy({ it.scope?.storageLabel.orEmpty() }, { it.scope?.displayPath ?: it.storedUri }))
     }
 
     /**

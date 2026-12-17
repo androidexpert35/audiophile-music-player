@@ -25,5 +25,14 @@ class IncompleteDocumentListingException(
 
         /** The provider reported `EXTRA_ERROR` alongside the cursor. */
         PROVIDER_ERROR,
+
+        /** The listing lacks the document ID or MIME columns needed to classify its rows. */
+        MISSING_COLUMNS,
+
+        /** A row has no document ID, or cannot be told apart from a directory. */
+        UNIDENTIFIED_ENTRY,
+
+        /** The tree is nested deeper than any real music library, which points at a provider loop. */
+        TOO_DEEP,
     }
 }

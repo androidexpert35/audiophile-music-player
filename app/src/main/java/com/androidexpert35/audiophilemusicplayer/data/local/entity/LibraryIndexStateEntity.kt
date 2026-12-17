@@ -19,6 +19,9 @@ import androidx.room.PrimaryKey
  *   indexes written before folder-scoped scanning existed, which forces exactly that rebuild.
  * @property artistNormalizationVersion Version of the artist-credit expansion rules used to
  *   build this index. Older versions are rebuilt so cached compound artist rows are retired.
+ * @property audioPermissionGranted Whether the optional audio permission was held when this index
+ *   was built. MediaStore-borrowed artwork needs it to load, so a change triggers one background
+ *   rebuild instead of leaving rows that depend on a permission the app no longer has.
  */
 @Entity(tableName = "library_index_state")
 data class LibraryIndexStateEntity(
@@ -28,6 +31,7 @@ data class LibraryIndexStateEntity(
     val lastIndexedAtEpochMs: Long,
     val folderSignature: String = "",
     val artistNormalizationVersion: Int = CURRENT_ARTIST_NORMALIZATION_VERSION,
+    val audioPermissionGranted: Boolean = false,
 ) {
     companion object {
         /** Fixed identifier for the singleton row storing index completion metadata. */

@@ -34,6 +34,12 @@ data class MusicFolderScope(
     val storageLabel: String,
 ) {
     /**
+     * Persistent identity of the folder root (provider authority + tree document ID), the same
+     * format as [SafDocument.documentKey]. Used to keep playlist matches inside their own folder.
+     */
+    val rootKey: String get() = SafDocument.documentKeyOf(providerAuthority, treeDocumentId)
+
+    /**
      * Reports whether walking this folder already covers everything inside [other].
      *
      * Containment is only claimed when it can be proven: either both folders have verified

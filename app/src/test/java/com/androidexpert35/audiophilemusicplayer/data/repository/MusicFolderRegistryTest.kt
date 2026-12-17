@@ -199,6 +199,18 @@ class MusicFolderRegistryTest {
     }
 
     @Test
+    fun `given a folder whose grant was lost when it is selected again then it replaces the stale entry`() =
+        runTest {
+            // Same provider and document, different URI string: the user re-picked the folder
+            // from Settings after its access was lost. It must not show up twice.
+            stored = setOf(MUSIC_OTHER_ENCODING)
+
+            assertEquals(Resource.Success(Unit), registry().add(uriFor(MUSIC)))
+
+            assertEquals(setOf(MUSIC), stored)
+        }
+
+    @Test
     fun `given opaque ids sharing a prefix then neither is treated as covering the other`() = runTest {
         stored = setOf(VENDOR)
         persisted += uriFor(VENDOR)
@@ -334,6 +346,7 @@ class MusicFolderRegistryTest {
         val value = uri.toString()
         val (authority, documentId, location) = when (value) {
             MUSIC -> Triple(EXTERNAL, "primary:Music", MediaStoreLocation("external_primary", "Music/"))
+            MUSIC_OTHER_ENCODING -> Triple(EXTERNAL, "primary:Music", MediaStoreLocation("external_primary", "Music/"))
             MUSIC_DSD -> Triple(EXTERNAL, "primary:Music/DSD", MediaStoreLocation("external_primary", "Music/DSD/"))
             SD_MUSIC -> Triple(EXTERNAL, "1A2B-3C4D:Music", MediaStoreLocation("1a2b-3c4d", "Music/"))
             VENDOR -> Triple(VENDOR_AUTHORITY, "vol7", null)
@@ -364,5 +377,6 @@ class MusicFolderRegistryTest {
         const val SD_MUSIC = "content://$EXTERNAL/tree/1A2B-3C4D%3AMusic"
         const val VENDOR = "content://$VENDOR_AUTHORITY/tree/vol7"
         const val VENDOR_CHILD_LOOKALIKE = "content://$VENDOR_AUTHORITY/tree/vol7x"
+        const val MUSIC_OTHER_ENCODING = "content://$EXTERNAL/tree/primary:Music"
     }
 }

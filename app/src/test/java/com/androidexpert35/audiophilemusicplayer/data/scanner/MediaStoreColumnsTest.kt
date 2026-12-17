@@ -105,4 +105,13 @@ class MediaStoreColumnsTest {
         volumeName: String = "external_primary",
         relativePath: String = "Music/DSD/",
     ): MediaStoreLocation = MediaStoreLocation(volumeName = volumeName, relativePath = relativePath)
+
+    @Test
+    fun `given the track projection then it carries the volume so rows can be matched to documents`() {
+        // VOLUME_NAME + RELATIVE_PATH + DISPLAY_NAME is the per-document match key; without the
+        // volume the same path on two cards would be ambiguous.
+        assertTrue(android.provider.MediaStore.Audio.Media.VOLUME_NAME in MediaStoreColumns.TRACK_PROJECTION)
+        assertTrue(android.provider.MediaStore.Audio.Media.RELATIVE_PATH in MediaStoreColumns.TRACK_PROJECTION)
+        assertTrue(android.provider.MediaStore.Audio.Media.DISPLAY_NAME in MediaStoreColumns.TRACK_PROJECTION)
+    }
 }
