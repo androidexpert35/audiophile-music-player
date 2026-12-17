@@ -146,9 +146,21 @@ Key source files:
   expected low-pass cutoff, high-band contouring, stereo widening gated to
   AGGRESSIVE/MODERATE profiles only, soft low-pass, true-peak limiter, anti-alias
   downsample back to the target carrier) for lossy-compressed sources only. The
-  intensity matrix lives both here (`PROFILE_MATRIX`) and in `SueProfileResolver.kt` —
+  sample-smoothed blend applies only the difference between processed and dry
+  PCM before limiting. A second abuffer carries per-frame strength. Feed and
+  flush both sources together. The intensity matrix lives both here (`PROFILE_MATRIX`) and in `SueProfileResolver.kt` —
   keep them in sync. Kotlin counterpart is `SueBridge`/`SueStage` — see
   [`playback.md`](playback.md).
+
+- `adaptive_restoration.h` — per-session PCM analysis before processing. SUE
+  checks one 512-point Hann FFT every 20 ms at 32 kHz and above. Three
+  adjacent occupied bands must support the edge. Below 32 kHz the blend
+  stays dry. The shared limiter and any negotiated rate conversion still run.
+  Remaster uses 400 ms crest estimates and linked fast/slow envelopes. A
+  25 ms peak hold prevents repeated bass triggers before peak attenuation,
+  SoXR and limiting.
+  Confidence rises over 2.4 s and falls over 0.6 s. Reset on seek or track change.
+  Resample-only and bypass routes skip analysis. No library reads or stored state.
 
 The Kotlin counterparts live in `data/playback/native_/` (`FFmpegDecoder`,
 `AudioTrackSink`, `DsdPipelineInfo`, `PipelinePathReport`, …) and

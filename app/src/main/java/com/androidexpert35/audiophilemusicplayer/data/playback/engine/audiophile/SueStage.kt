@@ -290,7 +290,7 @@ class SueStage(
          *
          * −3.0 dB assumes the worst case (peak = 1.0) and creates exactly the
          * room the Hi-Res Remaster upward-expansion stage can add back — peaks
-         * land at −0.5 dBFS after the compand curve. Must match
+         * can reach −0.5 dBFS at maximum expansion. Must match
          * HIRES_REMASTER_DEFAULT_GAIN_DB in `sue_bridge.cpp` and
          * REMASTER_DEFAULT_GAIN_DB in `ffmpeg_bridge.cpp`.
          */

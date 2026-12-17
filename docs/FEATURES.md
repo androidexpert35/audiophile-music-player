@@ -198,6 +198,11 @@ At high enough bitrates, or for codecs whose psychoacoustic model already preser
 applying DSP to an already-transparent source would be a pure deviation from the
 lossless reference, so it doesn't.
 
+During playback SUE looks for a sustained drop across upper frequency bands
+and measures stereo width. It blends the selected profile into the original signal
+gradually before limiting. The estimate is local to the playing track and
+does not identify the original spectrum with certainty.
+
 ---
 
 ## 5. Hi-Res Dynamic Remaster
@@ -225,15 +230,13 @@ app's own explanation dialog:
   96 kHz — staying inside the same clock family as the source (no fractional-ratio
   resampling artifacts). Sources already above 48 kHz pass through at their native rate
   unchanged.
-- **Upward dynamic expansion:** a `compand`-based expander (unity below −30 dB, so the
-  noise floor and ambience stay untouched; ~1:1.09 upward slope from −30 to −3 dB) that
-  gently restores transient punch — never compression — that heavy studio limiting
-  flattened out, adding up to ~2.5 dB to peaks while quiet passages are left alone. The
-  expansion runs at the native rate; the oversampling then gives the limiter clean
-  headroom to catch the inter-sample peaks it produces.
+- **Adaptive transient expansion.** At the source rate, 400 ms windows estimate
+  the peak-to-RMS ratio. Sustained low ratios gradually permit up to 2.5 dB
+  of linked gain on attacks. Quiet or highly dynamic material suppresses the
+  expansion. Low crest factor alone does not prove studio limiting.
 - **Peak-derived headroom (ReplayGain-aware):** reads the file's own
   `REPLAYGAIN_TRACK_PEAK` tag (via
-  `FFmpegDecoder.getReplayGainDb`) to drive the pre-expansion gain stage, clamped to
+  `FFmpegDecoder.getReplayGainDb`) to drive the gain stage before oversampling, clamped to
   [−6, 0] dB, defaulting to −3 dB when no tag is present — enough headroom that the
   expansion curve's peaks land around −0.5 dBFS instead of clipping. Note this uses only
   the ReplayGain *peak* tag: `REPLAYGAIN_TRACK_GAIN` is intentionally ignored, since

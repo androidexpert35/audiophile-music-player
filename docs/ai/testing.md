@@ -28,9 +28,10 @@ Priorities for new code:
 4. ✅ Ship new non-trivial logic **with** tests — don't extend the placeholder-only
    baseline (`ExampleUnitTest`).
 
-Native C++ has no unit harness in-repo; keep native logic verifiable by pushing
-decisions into testable Kotlin resolvers where practical, and verify the rest on real
-USB-DAC hardware.
+The native CTest suite below covers USB primitives and adaptive restoration.
+The restoration test uses synthetic PCM to check buffer partitioning, spectral
+response, gain limits, quiet passages and reset. Verify the complete filter graph
+on Android and direct transport on real USB-DAC hardware.
 
 ---
 

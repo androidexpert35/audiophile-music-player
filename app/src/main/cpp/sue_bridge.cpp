@@ -9,10 +9,9 @@
 //   FFmpeg decode (PCM) → [SUE] → [libsoxr resampler] → AudioTrack output
 //
 // Architecture:
-//   - Only active for lossy-compressed sources (MP3, AAC, OGG, Opus, WMA).
-//   - Bypass is zero-cost: when isLossy=false the Kotlin layer never calls
-//     nativeCreate, so no filter graph is allocated.
-//   - Implements an audiophile DSP pipeline using FFmpeg libavfilter:
+//   - Lossless remaster uses a separate transient detector and output chain.
+//   - Plain playback creates no graph. Resample-only skips both detectors.
+//   - SUE implements an audiophile DSP pipeline using FFmpeg libavfilter:
 //       1. Oversampling to ≥2× the target carrier when target ≤ 48 kHz, so the
 //          exciter's distortion products never fold back across Nyquist
 //       2. Harmonic excitation (aexciter) tuned near the codec's expected
@@ -25,7 +24,7 @@
 //          AAC-HE v2 / Parametric Stereo.
 //       5. Soft apodizing low-pass + true-peak limiter (at the oversampled rate)
 //       6. Downsample back to the target carrier (soxr VHQ) when oversampled
-//       7. Adaptive intensity (resolved via codec tier × bitrate matrix)
+//       7. Codec and bitrate cap the sample-smoothed restoration mix (before limiting)
 //
 //   Loudness normalization (loudnorm / dynaudnorm) was removed — SUE is
 //   strictly an additive harmonic-restoration stage; volume is left to the
@@ -42,6 +41,7 @@
 //   BitPerfectPlaybackEngine's THREAD_PRIORITY_AUDIO HandlerThread.
 // ─────────────────────────────────────────────────────────────────────────────
 
+#include "adaptive_restoration.h"
 #include <jni.h>
 #include <android/log.h>
 #include <cstdint>
@@ -88,14 +88,14 @@ static constexpr int TIER_MID   = 1;   // AAC-LC, OGG Vorbis
 static constexpr int TIER_HIGH  = 2;   // AAC-HE v1/v2 (SBR/PS)
 static constexpr int TIER_ULTRA = 3;   // Opus — near-transparent
 
-// Default pre-expansion headroom applied to lossless tracks when no
+// Default pre-limiter headroom applied to lossless tracks when no
 // REPLAYGAIN_TRACK_PEAK tag is present.  −3.0 dB assumes the worst case
 // (peak = 1.0) and creates exactly the room the Hi-Res Remaster expansion
 // stage can add back (+2.5 dB at full scale, peaks land at −0.5 dBFS).
 static constexpr float HIRES_REMASTER_DEFAULT_GAIN_DB = -3.0f;
 
 // Bounds for the headroom gain accepted from the Kotlin layer.  The gain is a
-// pure pre-expansion attenuation: never positive, and never below −6 dB even
+// pure pre-limiter attenuation: never positive, and never below −6 dB even
 // for files whose TRACK_PEAK reports inter-sample clipping (> 1.0).
 static constexpr float HIRES_REMASTER_MIN_GAIN_DB = -6.0f;
 static constexpr float HIRES_REMASTER_MAX_GAIN_DB = 0.0f;
@@ -230,23 +230,28 @@ static SueDspParams profile_to_dsp_params(SueIntensityProfile profile, int speci
     // distorted spectrum the file still carries intact, colouring the sound away
     // from the lossless reference instead of toward it.
     //
+    // The four amount ceilings preserve the profile ratios at 40% of
+    // the original drive contribution. On band-limited pink test audio
+    // the former aggressive setting raised RMS by nearly 1 dB, which
+    // risks confusing added level with improved detail.
+    //
     // air_gain: the 10.5 kHz band is where lossy quantisation noise / "birdies"
     // are strongest — boosting it makes artifacts MORE audible, so the emphasis
     // is now biased toward the 14.5 kHz near-cutoff band and reduced overall.
     switch (profile) {
         case PROFILE_AGGRESSIVE:
             // ≤96 kbps → cutoff ~15.5-16.4 kHz → 2nd harmonics from 16 kHz.
-            p.exciter_amount = 2.2f; p.exciter_drive = 9.0f; p.exciter_freq = 8000;
+            p.exciter_amount = 0.88f; p.exciter_drive = 9.0f; p.exciter_freq = 8000;
             p.air_gain_10k = 0.50f; p.air_gain_14k = 0.70f;
             break;
         case PROFILE_MODERATE:
             // 97-128 kbps → cutoff ~17.2 kHz → 2nd harmonics from 17 kHz.
-            p.exciter_amount = 1.8f; p.exciter_drive = 8.5f; p.exciter_freq = 8500;
+            p.exciter_amount = 0.72f; p.exciter_drive = 8.5f; p.exciter_freq = 8500;
             p.air_gain_10k = 0.40f; p.air_gain_14k = 0.60f;
             break;
         case PROFILE_LIGHT:
             // 129-192 kbps → cutoff ~18.6 kHz; only the topmost band is missing.
-            p.exciter_amount = 1.0f; p.exciter_drive = 6.5f; p.exciter_freq = 10000;
+            p.exciter_amount = 0.40f; p.exciter_drive = 6.5f; p.exciter_freq = 10000;
             p.air_gain_10k = 0.30f; p.air_gain_14k = 0.35f;
             // M/S joint stereo at this bitrate preserves the image — widening
             // would overshoot the lossless reference.
@@ -254,7 +259,7 @@ static SueDspParams profile_to_dsp_params(SueIntensityProfile profile, int speci
             break;
         case PROFILE_SUBTLE:
             // 193-256 kbps → cutoff ~19.7 kHz; near-transparent source.
-            p.exciter_amount = 0.5f; p.exciter_drive = 5.0f; p.exciter_freq = 12000;
+            p.exciter_amount = 0.20f; p.exciter_drive = 5.0f; p.exciter_freq = 12000;
             p.air_gain_10k = 0.15f; p.air_gain_14k = 0.15f;
             p.enable_stereo_widening = false;
             break;
@@ -294,67 +299,13 @@ static const char *profile_name(SueIntensityProfile profile) {
 //
 // Builds the lavfi filter chain for the lossless Hi-Res Dynamic Remaster path.
 //
-// Design goal: move a CD-quality master toward what its hi-res remaster would
-// sound like.  Real hi-res remasters differ from loudness-war CD masters mainly
-// by having MORE dynamic range, so the dynamics stage below performs a *gentle
-// upward expansion* of the transient region — never compression.  (The previous
-// curve -80/-80|-40/-40|-20/-16|0/-2 had slope 0.7 in the top 20 dB, i.e. a
-// 1.43:1 compressor that squashed crest factor by ~5 dB — the exact opposite
-// of the feature's intent.)
-//
-// DSP stage order — Gain → Expansion → Upsampling → True-Peak Limit → Float
-// ──────────────────────────────────────────────────────────────────────────────
-//   Stage 1 — volume=<headroomGainDb>dB
-//     Peak-derived pre-expansion headroom computed from REPLAYGAIN_TRACK_PEAK
-//     by ffmpeg_bridge's extract_replaygain_db and passed in via nativeCreate.
-//     Formula: gain = clamp(headroom_db − 3.0, −6.0, 0.0)
-//       where headroom_db = −20 × log₁₀(track_peak).
-//     This creates exactly the ~3 dB of room the expansion needs on
-//     hot-mastered files (peak ≈ 1.0 → −3 dB) and applies nothing on files
-//     that already have ≥3 dB of headroom.  Falls back to −3.0 dB (assume
-//     peak = 1.0) when no tag is present.  REPLAYGAIN_TRACK_GAIN is
-//     intentionally not used — it would lower the output by 8–12 dB on
-//     typical hot-mastered CD sources.
-//
-//   Stage 2 — compand (applied at the NATIVE sample rate)
-//     points=-80/-80|-30/-30|-3/-0.5|0/-0.5
-//       Unity below −30 dB (noise floor and ambience untouched); slope ≈1.09
-//       (1:1.09 upward expansion) from −30 to −3 dB, so transients gain up to
-//       ~2.5 dB and full-scale peaks land at −0.5 dBFS after the −3 dB
-//       pre-gain; flat above −3 dB as a safety ceiling.
-//     attacks=0.01 (10 ms) — the detector follows transients quickly enough
-//       for them to receive the expansion boost.
-//     decays=0.3 (300 ms) — slow release; gain moves ≤2.5 dB over ≥300 ms,
-//       which is below the audibility threshold for pumping (the previous
-//       80 ms decay modulated gain at bass-note rate).
-//     soft-knee=4 — rounds the joints so the slope changes are inaudible.
-//
-//   Stage 3 — aresample=osr=<2×source>:resampler=soxr:precision=33  [optional]
-//     Only inserted when inputSampleRateHz ≤ 48 000 Hz.
-//       44 100 Hz  →  88 200 Hz  (44.1 kHz clock family)
-//       48 000 Hz  →  96 000 Hz  (48 kHz clock family)
-//       > 48 000 Hz →  stage omitted (already oversampled)
-//     Placed AFTER compand so the expander operates with native resolution,
-//     and BEFORE alimiter so the limiter sees the inter-sample peaks that
-//     SoXR's sinc reconstruction filter generates during the ×2 step.
-//
-//   Stage 4 — alimiter=limit=0.95:attack=5:release=50  (True-Peak guard)
-//     Placed AFTER aresample so it operates at the oversampled rate and can
-//     catch inter-sample peaks (ISPs) that only materialise between native
-//     samples during SoXR sinc interpolation.  attack/release use FFmpeg's
-//     defaults (5 ms lookahead, 50 ms release): the previous 0.1 ms/10 ms made
-//     the limiter act as a clipper and modulate gain within a single bass
-//     cycle (a 50 Hz period is 20 ms), producing intermodulation distortion.
-//
-//   Stage 5 — aformat=sample_fmts=flt
-//     Packed 32-bit float for zero-copy delivery to the AudioTrack sink.
-//     No dithering: TPDF dither into float32 is a no-op (widening to a
-//     larger format produces no quantisation error to shape).
-//
+// The linked transient expander runs on the original PCM in float, before
+// peak-derived attenuation. Both operations precede oversampling and limiting.
+// Keeping the detector upstream prevents gain feedback and double expansion.
 static bool build_hires_remaster_chain(char *buf, size_t bufSize,
                                        int inputSampleRateHz, float replayGainDb) {
     // Build the optional upsampling stage as a comma-prefixed fragment so it
-    // slots cleanly between compand and alimiter regardless of whether it's
+    // slots cleanly between volume and alimiter regardless of whether it's
     // present.  When the source is already above 48 000 Hz the string is empty.
     char upsample_stage[96] = "";
     if (inputSampleRateHz > 0 && inputSampleRateHz <= 48000) {
@@ -363,14 +314,10 @@ static bool build_hires_remaster_chain(char *buf, size_t bufSize,
                  ",aresample=osr=%d:resampler=soxr:precision=33", targetRate);
     }
 
-    // Correct order: volume → compand(native) → [upsample] → alimiter(True-Peak) → float.
     int written = snprintf(buf, bufSize,
-        "volume=%.2fdB"                                                        // Stage 1: pre-expansion headroom
-        ",compand=attacks=0.01:decays=0.3:soft-knee=4"
-        ":points=-80/-80|-30/-30|-3/-0.5|0/-0.5"                               // Stage 2: gentle upward expansion
-        "%s"                                                                   // Stage 3: optional ×2 upsampling
-        ",alimiter=limit=0.95:attack=5:release=50:level=0"                     // Stage 4: True-Peak guard post-upsample
-        ",aformat=sample_fmts=flt",                                            // Stage 5: packed float32 output
+        "volume=%.2fdB%s"
+        ",alimiter=limit=0.95:attack=5:release=50:level=0"
+        ",aformat=sample_fmts=flt",
         replayGainDb,
         upsample_stage);
     return (written > 0 && static_cast<size_t>(written) < bufSize);
@@ -493,28 +440,24 @@ static bool build_filter_chain(
     //     harmonically-enriched signal.  Placing it before the exciter would
     //     spread the dry signal and receive no benefit from the added harmonics.
     char stage3[128] = "";
-    if (p.enable_stereo_widening && channelCount >= 2) {
+    if (p.enable_stereo_widening && channelCount == 2) {
         snprintf(stage3, sizeof(stage3), ",stereotools=mlev=1.0:slev=1.15");
     }
 
-    // Stage 4 — Soft apodising roll-off + TRUE PEAK LIMITER.
-    // *** ORDERING CONTRACT ***
-    // The lowpass and alimiter are the LAST two active DSP stages in the chain,
-    // placed after the exciter, EQ, and stereo widener:
-    //   a) lowpass strips inter-modulation / aliasing products above ~19.5 kHz
-    //      generated by the additive stages — moving it earlier would attenuate
-    //      the very harmonics the exciter is trying to add.
-    //   b) alimiter is placed AFTER the lowpass so it guards against the combined
-    //      additive energy (exciter + EQ + stereotools) on near-0 dBFS sources.
-    //      A pre-lowpass limiter would see the un-rolled harmonics and over-correct.
-    // alimiter timing uses FFmpeg defaults (attack=5 ms lookahead, release=50 ms):
-    // the previous 0.1 ms/10 ms made the limiter behave as a clipper and
-    // modulate gain within a single bass cycle when it engaged.
-    char stage4[128];
+    // Stage 4 — Mix dry + strength * (wet - dry) before the shared limiter. Splitting
+    // AFTER SoXR keeps both branches sample-aligned. The wet path contains
+    // only filters without lookahead. Neither the lowpass nor the stereo
+    // adjustment colours the dry signal during calibration.
+    char stage4[512];
     snprintf(stage4, sizeof(stage4),
-             ",lowpass=f=%d:poles=1"
+             ",lowpass=f=%d:poles=1[wet];"
+             "[subtract]volume=-1[negative];"
+             "[wet][negative]amix=inputs=2:normalize=0[delta];"
+             "[strength]aresample=osr=%d[envelope];"
+             "[delta][envelope]amultiply[correction];"
+             "[dry][correction]amix=inputs=2:duration=first:normalize=0"
              ",alimiter=limit=0.95:attack=5:release=50:level=0",
-             SUE_APODIZING_LOWPASS_HZ);
+             SUE_APODIZING_LOWPASS_HZ, workRateHz);
 
     // Stage 5 — Downsample back to the target carrier when the nonlinear
     // section ran oversampled, then final format normalisation.
@@ -532,13 +475,21 @@ static bool build_filter_chain(
         snprintf(stage5, sizeof(stage5), ",aformat=sample_fmts=flt");
     }
 
-    int written = snprintf(buf, bufSize, "%s%s%s%s%s%s", stage0, stage1, stage2, stage3, stage4, stage5);
+    int written = snprintf(buf, bufSize,
+        "%sasplit=3[dry][subtract][restore];[restore]%s%s%s%s%s",
+        stage0, stage1, stage2, stage3, stage4, stage5);
     return (written > 0 && (size_t)written < bufSize);
 }
 
 // ─── Internal context ─────────────────────────────────────────────────────────
 
+enum class Processing { ResampleOnly, Lossy, Remaster };
+
 struct SueCtx {
+    Processing processing = Processing::ResampleOnly;
+    adaptive::Restoration restoration;
+    AVFilterContext *strength_ctx = nullptr;
+    int64_t input_position = 0;
     AVFilterGraph   *filter_graph   = nullptr;
     AVFilterContext *src_ctx        = nullptr;   // abuffer source
     AVFilterContext *sink_ctx       = nullptr;   // abuffersink sink
@@ -564,6 +515,7 @@ static void teardown_filter_graph(SueCtx *ctx) {
     if (ctx->out_frame) { av_frame_free(&ctx->out_frame); }
     // avfilter_graph_free also frees all child contexts.
     if (ctx->filter_graph) { avfilter_graph_free(&ctx->filter_graph); }
+    ctx->strength_ctx = nullptr;
     ctx->src_ctx      = nullptr;
     ctx->sink_ctx     = nullptr;
     ctx->filter_graph = nullptr;
@@ -574,6 +526,14 @@ static void teardown_filter_graph(SueCtx *ctx) {
 // Returns true on success, false on any AVFilter error.
 static bool build_filter_graph(SueCtx *ctx) {
     teardown_filter_graph(ctx);   // ensure clean state for any rebuild
+
+    ctx->input_position = 0;
+    if (ctx->processing != Processing::ResampleOnly) {
+        ctx->restoration.reset(ctx->sample_rate, ctx->channels, ctx->processing == Processing::Lossy);
+    }
+    // Remaster needs float headroom for expansion even for integer decoder input.
+    const auto sourceFormat = ctx->processing == Processing::Remaster
+        ? AV_SAMPLE_FMT_FLT : ctx->input_av_fmt;
 
     // ── Create graph container ────────────────────────────────────────────────
     ctx->filter_graph = avfilter_graph_alloc();
@@ -597,7 +557,7 @@ static bool build_filter_graph(SueCtx *ctx) {
     snprintf(abuffer_args, sizeof(abuffer_args),
              "sample_rate=%d:sample_fmt=%s:channel_layout=%s",
              ctx->sample_rate,
-             av_get_sample_fmt_name(ctx->input_av_fmt),
+             av_get_sample_fmt_name(sourceFormat),
              ch_layout_str);
 
     // ── Create input abuffer ──────────────────────────────────────────────────
@@ -658,6 +618,26 @@ static bool build_filter_graph(SueCtx *ctx) {
     inputs->filter_ctx = ctx->sink_ctx;
     inputs->pad_idx    = 0;
     inputs->next       = nullptr;
+
+    if (ctx->processing == Processing::Lossy) {
+        // A second source supplies one linked gain per PCM frame. Its sample
+        // clock is identical to the decoder's, including across partial blocks.
+        snprintf(abuffer_args, sizeof(abuffer_args),
+                 "sample_rate=%d:sample_fmt=flt:channel_layout=%s",
+                 ctx->sample_rate, ch_layout_str);
+        ret = avfilter_graph_create_filter(&ctx->strength_ctx, avfilter_get_by_name("abuffer"),
+                                           "sue_strength", abuffer_args, nullptr, ctx->filter_graph);
+        outputs->next = avfilter_inout_alloc();
+        if (ret < 0 || !outputs->next || !(outputs->next->name = av_strdup("strength"))) {
+            set_last_init_error("SUE envelope input creation failed");
+            avfilter_inout_free(&outputs);
+            avfilter_inout_free(&inputs);
+            teardown_filter_graph(ctx);
+            return false;
+        }
+        outputs->next->filter_ctx = ctx->strength_ctx;
+        outputs->next->pad_idx = 0;
+    }
 
     ret = avfilter_graph_parse_ptr(ctx->filter_graph, ctx->filter_str, &inputs, &outputs, nullptr);
     avfilter_inout_free(&outputs);
@@ -784,10 +764,10 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
     //   ┌─ isHiResEnabled = true  ──────────────────────────────────────────────
     //   │  Hi-Res Dynamic Remaster path.
     //   │  ALL of the following are EXCLUSIVELY active in this branch:
-    //   │    • replayGainDb  (TRACK_PEAK-derived pre-expansion headroom)
+    //   │    • replayGainDb  (TRACK_PEAK-derived pre-limiter headroom)
     //   │    • −3.0 dB fallback (HIRES_REMASTER_DEFAULT_GAIN_DB)
     //   │    • volume lavfi stage
-    //   │    • compand gentle upward expander (1:1.09 above −30 dB)
+    //   │    • adaptive linked transient expansion (up to +2.5 dB)
     //   │    • ×2 SoXR upsampling (44.1→88.2 kHz / 48→96 kHz)
     //   │    • alimiter True-Peak guard
     //   │
@@ -823,12 +803,13 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
                 : static_cast<int>(sampleRateHz);
             ctx->input_encoding     = static_cast<int>(inputEncoding);
             ctx->input_av_fmt       = encoding_to_avsamplefmt(static_cast<int>(inputEncoding));
-            // Peak-derived pre-expansion headroom from FFmpegDecoder
+            // Peak-derived pre-limiter headroom from FFmpegDecoder
             // (REPLAYGAIN_TRACK_PEAK).  0.0 dB is a legitimate value (file
             // already has ≥3 dB of headroom), so no sentinel check — the value
             // is only clamped to the sane attenuation range.  The native
             // extractor itself falls back to −3.0 dB when no tag is present.
             // This assignment is ONLY reached when isHiResEnabled == true.
+            ctx->processing = Processing::Remaster;
             ctx->replaygain_db      = std::max(HIRES_REMASTER_MIN_GAIN_DB,
                                                std::min(HIRES_REMASTER_MAX_GAIN_DB,
                                                         static_cast<float>(replayGainDb)));
@@ -858,7 +839,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
             // Hi-Res Dynamic Remaster is OFF.
             //
             // No replayGainDb is read.  No −2 dB fallback is applied.
-            // No volume, compand, alimiter, or upsampling filter graph is built.
+            // No volume, expansion, alimiter, or upsampling filter graph is built.
             // The decoded PCM passes through to the AudioTrack sink unmodified,
             // exactly as it did before this feature was introduced.
             clear_last_init_error();
@@ -913,6 +894,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
               static_cast<int>(codecTier), static_cast<int>(bitrateKbps));
     }
 
+    ctx->processing = Processing::Lossy;
     ctx->profile = profile;
     strncpy(ctx->profile_str, profile_name(profile), sizeof(ctx->profile_str) - 1);
 
@@ -974,6 +956,60 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
     return env->NewStringUTF(message.c_str());
 }
 
+// Read unaligned direct-buffer PCM without mutating decoder-owned memory.
+template<typename Sample>
+static void unpack_pcm(float *dst, const uint8_t *src, size_t count, float scale) {
+    for (size_t i = 0; i < count; ++i) {
+        Sample sample;
+        memcpy(&sample, src + i * sizeof(Sample), sizeof(Sample));
+        dst[i] = static_cast<float>(sample) * scale;
+    }
+}
+
+static int push_pcm(SueCtx *ctx, const uint8_t *data, int frames) {
+    AVFrame *in = ctx->in_frame;
+    const auto prepare = [&](AVSampleFormat format) {
+        av_frame_unref(in);
+        in->nb_samples = frames;
+        in->sample_rate = ctx->sample_rate;
+        in->pts = ctx->input_position;
+        in->format = format;
+        av_channel_layout_default(&in->ch_layout, ctx->channels);
+    };
+    const size_t count = static_cast<size_t>(frames) * ctx->channels;
+    if (ctx->processing != Processing::ResampleOnly) {
+        prepare(AV_SAMPLE_FMT_FLT);
+        // Transfer this frame directly to lavfi instead of keeping a second
+        // writable copy. The detector itself has no allocations or locks.
+        int ret = av_frame_get_buffer(in, 0);
+        if (ret < 0) return ret;
+        auto *pcm = reinterpret_cast<float *>(in->data[0]);
+        switch (ctx->input_av_fmt) {
+            case AV_SAMPLE_FMT_S16: unpack_pcm<int16_t>(pcm, data, count, 0x1p-15f); break;
+            case AV_SAMPLE_FMT_S32: unpack_pcm<int32_t>(pcm, data, count, 0x1p-31f); break;
+            case AV_SAMPLE_FMT_FLT: memcpy(pcm, data, count * sizeof(float)); break;
+            default: return AVERROR(EINVAL);
+        }
+        if (ctx->processing == Processing::Remaster) {
+            ctx->restoration.process(pcm, frames);
+            ctx->input_position += frames;
+            return av_buffersrc_add_frame(ctx->src_ctx, in);
+        }
+        for (int i = 0; i < frames; ++i, pcm += ctx->channels) {
+            ctx->restoration.process(pcm, 1);
+            std::fill_n(pcm, ctx->channels, ctx->restoration.intensity());
+        }
+        ret = av_buffersrc_add_frame(ctx->strength_ctx, in);
+        if (ret < 0) return ret;
+    }
+    prepare(ctx->input_av_fmt);
+    in->data[0] = const_cast<uint8_t *>(data);
+    in->linesize[0] = static_cast<int>(count * av_get_bytes_per_sample(ctx->input_av_fmt));
+    in->extended_data = in->data;
+    ctx->input_position += frames;
+    return av_buffersrc_add_frame_flags(ctx->src_ctx, in, AV_BUFFERSRC_FLAG_KEEP_REF);
+}
+
 // ── nativeProcessBytes ────────────────────────────────────────────────────────
 extern "C" JNIEXPORT jint JNICALL
 Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_SueBridge_nativeProcessBytes(
@@ -1020,23 +1056,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
         return -1;
     }
 
-    // ── Push input frame to the abuffer source ────────────────────────────────
-    AVFrame *in = ctx->in_frame;
-    av_frame_unref(in);
-    in->nb_samples     = static_cast<int>(inputFrames);
-    in->sample_rate    = ctx->sample_rate;
-    in->format         = ctx->input_av_fmt;
-    av_channel_layout_default(&in->ch_layout, ctx->channels);
-
-    // For interleaved formats (S16/S32/FLT), data[0] points to the raw buffer.
-    in->data[0]      = const_cast<uint8_t *>(in_ptr);
-    in->linesize[0]  = static_cast<int>(inputFrames) *
-                       av_get_bytes_per_sample(ctx->input_av_fmt) * ctx->channels;
-    in->extended_data = in->data;
-
-    int ret = av_buffersrc_add_frame_flags(ctx->src_ctx, in,
-                                           AV_BUFFERSRC_FLAG_KEEP_REF |
-                                           AV_BUFFERSRC_FLAG_NO_CHECK_FORMAT);
+    int ret = push_pcm(ctx, in_ptr, inputFrames);
     if (ret < 0) {
         char errbuf[128]; av_strerror(ret, errbuf, sizeof(errbuf));
         ALOGE("nativeProcessBytes: av_buffersrc_add_frame_flags failed: %s", errbuf);
@@ -1106,6 +1126,10 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_S
 
     // Signal end-of-stream to the source; the filters will flush their internal
     // delay lines and push any remaining buffered frames to the sink.
+    if (ctx->strength_ctx) {
+        const int eof = av_buffersrc_add_frame_flags(ctx->strength_ctx, nullptr, 0);
+        if (eof < 0 && eof != AVERROR_EOF) return -1;
+    }
     int ret = av_buffersrc_add_frame_flags(ctx->src_ctx, nullptr, 0);
     if (ret < 0 && ret != AVERROR_EOF) {
         char errbuf[128]; av_strerror(ret, errbuf, sizeof(errbuf));
