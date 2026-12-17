@@ -14,13 +14,18 @@ val localProps = Properties().apply {
     if (propsFile.exists()) load(propsFile.inputStream())
 }
 
-val releaseStoreFile: String   = providers.environmentVariable("RELEASE_STORE_FILE").orNull ?: localProps.getProperty("RELEASE_STORE_FILE", "")
-val releaseStorePassword: String = providers.environmentVariable("RELEASE_STORE_PASSWORD").orNull ?: localProps.getProperty("RELEASE_STORE_PASSWORD", "")
-val releaseKeyAlias: String    = providers.environmentVariable("RELEASE_KEY_ALIAS").orNull ?: localProps.getProperty("RELEASE_KEY_ALIAS", "")
-val releaseKeyPassword: String = providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull ?: localProps.getProperty("RELEASE_KEY_PASSWORD", "")
+private fun signingValue(name: String): String =
+    providers.environmentVariable(name).orNull ?: localProps.getProperty(name, "")
+
+val releaseStoreFile = signingValue("RELEASE_STORE_FILE")
+val releaseStorePassword = signingValue("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("RELEASE_KEY_PASSWORD")
 
 android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
+    // CI uses an NDK already installed on the hosted runner. Local builds keep the AGP default.
+    providers.gradleProperty("ciNdkVersion").orNull?.let { ndkVersion = it }
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
