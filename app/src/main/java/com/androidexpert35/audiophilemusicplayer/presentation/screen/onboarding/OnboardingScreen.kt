@@ -21,17 +21,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.Button
@@ -40,10 +43,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.FolderSelectionStep
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.LibraryErrorDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
@@ -173,225 +175,181 @@ private fun OnboardingContent(
     onContinue: () -> Unit = {},
     onRetryIndexing: () -> Unit = {}
 ) {
+    // The folder step is a full-screen list (it can hold any number of folders); the short
+    // transient steps keep the centred card.
+    AnimatedContent(
+        targetState = model.state,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        label = "OnboardingStepTransition",
+        contentKey = { it::class.simpleName },
+        transitionSpec = {
+            fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
+                fadeOut(tween(MotionTokens.DurationShort))
+        }
+    ) { state ->
+        if (state is OnboardingState.RequiresMusicFolder) {
+            FolderSelectionStep(
+                selectedFolders = model.selectedFolders,
+                errorMessage = state.errorMessage,
+                showRequiredPrompt = state.hasFailedAttempt,
+                audioPermissionGranted = model.audioPermissionGranted,
+                onAddMusicFolder = onAddMusicFolder,
+                onContinue = onContinue,
+                onRequestPermission = onRequestPermission,
+            )
+        } else {
+            OnboardingCard {
+                OnboardingCardStep(
+                    state = state,
+                    onAddMusicFolder = onAddMusicFolder,
+                    onRetryIndexing = onRetryIndexing,
+                )
+            }
+        }
+    }
+}
+
+/** Centred elevated card hosting the short onboarding steps. */
+@Composable
+private fun OnboardingCard(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 24.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 14.dp)
         ) {
-            AnimatedContent(
-                targetState = model.state,
-                label = "OnboardingStepTransition",
-                contentKey = { it::class.simpleName },
-                transitionSpec = {
-                    fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
-                        fadeOut(tween(MotionTokens.DurationShort))
-                }
-            ) { state ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    when (state) {
-                        OnboardingState.Checking -> {
-                            OnboardingIconBadge(icon = Icons.Filled.GraphicEq, pulsing = true)
-                            Text(
-                                text = stringResource(R.string.onboarding_scanning_preparing),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        is OnboardingState.RequiresMusicFolder -> {
-                            val hasSelection = model.selectedFolders.isNotEmpty()
-                            OnboardingIconBadge(icon = Icons.Filled.CreateNewFolder)
-                            Text(
-                                text = stringResource(R.string.onboarding_folder_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_folder_message),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_folder_picker_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (state.hasFailedAttempt || state.errorMessage != null) {
-                                Text(
-                                    text = state.errorMessage
-                                        ?: stringResource(R.string.onboarding_folder_required),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                            if (hasSelection) {
-                                Text(
-                                    text = stringResource(R.string.onboarding_selected_folders_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                model.selectedFolders.forEach { folder ->
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = MaterialTheme.shapes.large,
-                                        color = MaterialTheme.colorScheme.surfaceContainer
-                                    ) {
-                                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                            Text(
-                                                text = folder.displayPath,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = folder.storageLabel,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-                                Button(
-                                    onClick = onContinue,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(text = stringResource(R.string.onboarding_continue_action))
-                                }
-                                OutlinedButton(
-                                    onClick = onAddMusicFolder,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(text = stringResource(R.string.onboarding_add_another_folder_action))
-                                }
-                            } else {
-                                Button(
-                                    onClick = onAddMusicFolder,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(text = stringResource(R.string.onboarding_folder_action))
-                                }
-                            }
-                            if (!model.audioPermissionGranted) {
-                                Text(
-                                    text = stringResource(R.string.onboarding_permission_optional_message),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                TextButton(onClick = onRequestPermission) {
-                                    Text(text = stringResource(R.string.onboarding_permission_optional_action))
-                                }
-                            }
-                        }
-
-                        is OnboardingState.IndexingFailed -> {
-                            OnboardingIconBadge(icon = Icons.Filled.FolderSpecial)
-                            Text(
-                                text = stringResource(R.string.onboarding_scan_failed_title),
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                            Text(
-                                text = state.message,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            if (state.canRetry) {
-                                Button(onClick = onRetryIndexing, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(R.string.onboarding_retry_action))
-                                }
-                            }
-                            Button(onClick = onAddMusicFolder, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.onboarding_folder_action))
-                            }
-                        }
-
-                        is OnboardingState.Scanning -> {
-                            val animatedProgress by animateFloatAsState(
-                                targetValue = state.progress.coerceIn(0f, 1f),
-                                animationSpec = tween(
-                                    durationMillis = MotionTokens.DurationMedium,
-                                    easing = MotionTokens.EasingStandard
-                                ),
-                                label = "OnboardingScanProgress"
-                            )
-                            OnboardingIconBadge(icon = Icons.Filled.GraphicEq, pulsing = true)
-                            Text(
-                                text = stringResource(R.string.onboarding_scanning_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_scanning_message),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            LinearProgressIndicator(
-                                progress = { animatedProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.large)
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.onboarding_scanning_progress,
-                                    (animatedProgress * 100).toInt()
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.surfaceContainer
-                            ) {
-                                Text(
-                                    text = state.currentFile.ifBlank {
-                                        stringResource(R.string.onboarding_scanning_preparing)
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                                )
-                            }
-                        }
-
-                        OnboardingState.Completed -> {
-                            OnboardingIconBadge(icon = Icons.Filled.CheckCircle)
-                            Text(
-                                text = stringResource(R.string.onboarding_completed_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.onboarding_completed_message),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                content()
             }
         }
+    }
+}
+
+/** Body of every step except the folder step, which has its own full-screen layout. */
+@Composable
+private fun OnboardingCardStep(
+    state: OnboardingState,
+    onAddMusicFolder: () -> Unit,
+    onRetryIndexing: () -> Unit,
+) {
+    when (state) {
+        OnboardingState.Checking -> {
+            OnboardingIconBadge(icon = Icons.Filled.GraphicEq, pulsing = true)
+            Text(
+                text = stringResource(R.string.onboarding_scanning_preparing),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        is OnboardingState.IndexingFailed -> {
+            OnboardingIconBadge(icon = Icons.Filled.FolderSpecial)
+            Text(
+                text = stringResource(R.string.onboarding_scan_failed_title),
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = state.message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error
+            )
+            if (state.canRetry) {
+                Button(onClick = onRetryIndexing, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_retry_action))
+                }
+            }
+            Button(onClick = onAddMusicFolder, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.onboarding_folder_action))
+            }
+        }
+
+        is OnboardingState.Scanning -> {
+            val animatedProgress by animateFloatAsState(
+                targetValue = state.progress.coerceIn(0f, 1f),
+                animationSpec = tween(
+                    durationMillis = MotionTokens.DurationMedium,
+                    easing = MotionTokens.EasingStandard
+                ),
+                label = "OnboardingScanProgress"
+            )
+            OnboardingIconBadge(icon = Icons.Filled.GraphicEq, pulsing = true)
+            Text(
+                text = stringResource(R.string.onboarding_scanning_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.onboarding_scanning_message),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+            )
+            Text(
+                text = stringResource(
+                    R.string.onboarding_scanning_progress,
+                    (animatedProgress * 100).toInt()
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Text(
+                    text = state.currentFile.ifBlank {
+                        stringResource(R.string.onboarding_scanning_preparing)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                )
+            }
+        }
+
+        OnboardingState.Completed -> {
+            OnboardingIconBadge(icon = Icons.Filled.CheckCircle)
+            Text(
+                text = stringResource(R.string.onboarding_completed_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.onboarding_completed_message),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        is OnboardingState.RequiresMusicFolder -> Unit
     }
 }
 

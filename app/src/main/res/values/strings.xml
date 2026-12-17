@@ -55,7 +55,10 @@
     <string name="onboarding_permission_optional_message">Optional: allowing access to music and audio lets scans of internal storage and SD cards reuse Android’s tags, which is faster. Your library and playback work without it.</string>
     <string name="onboarding_permission_optional_action">Allow faster scanning</string>
     <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music. You can add more folders.</string>
-    <string name="onboarding_selected_folders_title">Selected folders</string>
+    <plurals name="onboarding_selected_folders_count">
+        <item quantity="one">%1$d folder selected</item>
+        <item quantity="other">%1$d folders selected</item>
+    </plurals>
     <string name="onboarding_continue_action">Continue with selected folders</string>
     <string name="onboarding_add_another_folder_action">Add another folder</string>
     <string name="onboarding_folder_title">Show Audiophile where your music lives</string>

@@ -179,6 +179,13 @@ folder» is disabled, open a subfolder like Music"), lists `OnboardingUiModel.se
 itself; a cancelled second pick keeps the folders already chosen. Folder-list and permission
 updates go through `updateUiData` so they never dismiss an error dialog.
 
+Layout: the folder step is the full-screen `FolderSelectionStep`
+(`screen/onboarding/components/`), not the centred card. Header, folders (keyed by
+`MusicFolder.id`) and the optional permission offer share one `LazyColumn`, so any number of
+folders scrolls; Continue / Add another stay pinned at the bottom above the navigation-bar
+inset, with a divider only while content scrolls underneath. The other steps (Checking,
+Scanning, IndexingFailed, Completed) keep the centred `OnboardingCard`.
+
 ### Library refresh errors
 
 `LibraryViewModel` never shows a modal for a background scan. A manual refresh failure is
