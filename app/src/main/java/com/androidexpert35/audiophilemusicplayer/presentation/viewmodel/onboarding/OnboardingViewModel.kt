@@ -224,10 +224,10 @@ class OnboardingViewModel @Inject constructor(
 
     private fun showFailure(failure: LibraryResourceError, retry: () -> Unit) {
         currentFailure = failure
+        // CoreUI preserves the current model and shows the dialog only without a state callback.
         handleError(
             errorObject = failure,
-            retryAction = retry.takeIf { failure.isRecoverable },
-            processUiAfterError = { uiState.value.data }
+            retryAction = retry.takeIf { failure.isRecoverable }
         )
     }
 

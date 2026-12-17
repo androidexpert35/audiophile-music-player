@@ -114,3 +114,21 @@ Repeat the following on the baseline and the candidate.
 
 For end-to-end verification, correlate the marker with an independent DAC
 output recording. Host timing alone cannot establish sample continuity at the DAC.
+
+## GitHub Actions
+
+- Android CI runs JVM tests on pushes to `develop` and same-repository pull
+  requests into `develop` or `main`. Forks lack the private CoreUI credentials.
+- Run **Release** manually on a trusted branch to test signing. Download
+  `signed-release` from Actions within seven days. Manual runs never publish.
+- A push to `main`, including a merged PR, publishes the APK and AAB only
+  after tests and signature checks pass. RC builds are GitHub prereleases.
+  The run number distinguishes tags. Bump the Gradle version before distribution
+  when a higher Android versionCode is required.
+
+CoreUI uses repository secrets `GPR_USER` and `GPR_TOKEN`. Signing uses
+`RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` and the
+base64-encoded keystore in `RELEASE_KEYSTORE_BASE64` or the existing
+`RELEASE_STORE_FILE` secret. The workflow checks the certificate against the
+1.1.2 APK before building. Locally, `RELEASE_STORE_FILE` in `local.properties`
+is a filesystem path. Debug builds need no release credentials.
