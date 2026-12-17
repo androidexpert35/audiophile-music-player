@@ -127,8 +127,7 @@ class OnboardingViewModel @Inject constructor(
     /**
      * Persists the folder chosen in the system chooser and moves straight into indexing.
      *
-     * @param folderId Chosen folder identifier, or 
-ull` when the chooser was dismissed.
+     * @param folderId Chosen folder identifier, or `null` when the chooser was dismissed.
      */
     private fun handleMusicFolderPicked(folderId: String?) {
         if (folderId.isNullOrBlank()) {
