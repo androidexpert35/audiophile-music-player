@@ -60,9 +60,7 @@ class M3uFileScanner @Inject constructor(
         val visitedDocumentIds = mutableSetOf<String>()
 
         for (folder in folders) {
-            val rootDocumentId = runCatching {
-                DocumentsContract.getTreeDocumentId(folder.treeUri)
-            }.getOrNull() ?: continue
+            val rootDocumentId = folder.treeDocumentId
 
             walkForPlaylists(
                 folder = folder,
@@ -95,18 +93,16 @@ class M3uFileScanner @Inject constructor(
         if (!visitedDocumentIds.add(documentId)) return
         coroutineContext.ensureActive()
 
-        val childrenUri = runCatching {
-            DocumentsContract.buildChildDocumentsUriUsingTree(folder.treeUri, documentId)
-        }.getOrNull() ?: return
-
         val childDirectories = mutableListOf<Pair<String, String>>()
 
-        runCatching {
-            contentResolver.query(childrenUri, CHILD_PROJECTION, null, null, null)?.use { cursor ->
+        // Same rule as DsdFileScanner: an incomplete directory listing fails the scan instead of
+        // reading as empty; a single unreadable playlist is still skipped in isolation.
+        DocumentTreeQueries.queryChildren(contentResolver, folder.treeUri, documentId, CHILD_PROJECTION)
+            .use { cursor ->
                 val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val modifiedIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                val modifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
 
                 while (cursor.moveToNext()) {
                     val childId = cursor.getString(idIndex) ?: continue
@@ -127,12 +123,11 @@ class M3uFileScanner @Inject constructor(
                         documentUriString = documentUri.toString(),
                         displayName = childName,
                         parentDisplayPath = displayPath,
-                        lastModifiedMs = cursor.getLong(modifiedIndex),
+                        lastModifiedMs = DocumentTreeQueries.optionalLong(cursor, modifiedIndex),
                         index = index,
                     )?.let { results += it }
                 }
             }
-        }
 
         for ((childId, childPath) in childDirectories) {
             walkForPlaylists(folder, childId, childPath, visitedDocumentIds, index, results)

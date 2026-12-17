@@ -87,7 +87,9 @@ catalogue and playback session must survive upgrades.
 Folder additions return `Resource<Unit>` with stable `LibraryResourceError` codes:
 1001 unsupported location, 1002 durable permission denied, 1003 settings write failed,
 1004 storage unavailable, 1005 scan I/O failure, 1006 scan permission denied,
-1007 unclassified scan failure, 1008 unclassified folder failure. Only 1003–1005 recommend
+1007 unclassified scan failure, 1008 unclassified folder failure, 1009 system folder picker
+unavailable (launch threw `ActivityNotFoundException`/`SecurityException`; no retry, no relaunch
+loop). Only 1003–1005 recommend
 repeating the same operation. Do not replace these with exception-message strings.
 
 `BugReportRepositoryImpl` prepares user-initiated email drafts to
@@ -121,11 +123,30 @@ This is load-bearing for two separate reasons and must not be relaxed:
 
 - `MusicFolderRegistry` (`data/repository/`) owns both halves of a grant: the tree URI in
   `SharedPreferences` (`SettingsPreferences.KEY_MUSIC_FOLDER_URIS`) and the matching
-  `takePersistableUriPermission`. A URI whose grant was revoked is reported as absent, so
-  onboarding can ask for it again. Overlapping grants are collapsed (parent wins).
-- `MusicFolderScopeResolver` turns a tree URI (`primary:Music/DSD`) into a
-  `MusicFolderScope` carrying both addressing schemes the scan needs: the MediaStore
-  `(volumeName, relativePath)` pair and the tree URI itself.
+  `takePersistableUriPermission`. `add()` resolves the tree, takes the read grant only if it
+  is not already held, checks that it really appears in `persistedUriPermissions` (a temporary
+  picker grant is refused with 1002), probes the root listing off the main thread through
+  `LibraryStorageEnvironment.probeTreeRoot()`, and only then saves. A grant taken by a failed
+  attempt is released; a grant that existed before is never released by a failed retry.
+  `commit() == false` restores the previous in-memory set and returns 1003, so a retry
+  converges. `remove()` makes the new selection durable before releasing the grant. Grants the
+  registry did not take are never cleaned up by it.
+- Overlapping grants are collapsed only when containment is provable
+  (`MusicFolderScope.covers`): same provider and tree document ID, or verified MediaStore
+  coordinates on the same volume with a slash-terminated path prefix. Prefixes of opaque
+  document IDs are never compared; unrelated-looking opaque grants are both kept.
+- `MusicFolderScopeResolver` turns a tree URI into a `MusicFolderScope`. The tree URI and its
+  `(providerAuthority, treeDocumentId)` identity are always present. The optional
+  `MediaStoreLocation(volumeName, relativePath)` is set **only** for the AOSP external-storage
+  provider (`com.android.externalstorage.documents`) when the `volume:path` document ID names an
+  attached, mounted volume whose MediaStore name comes from `StorageVolume`. Any other provider
+  (vendor DAP storage, file managers, cloud shortcuts) is opaque: no ID splitting, no
+  `external_primary` fallback, label from the provider's display name or a localised "Other
+  location". 1001 now means only "not a document tree" — an opaque ID alone is not unsupported.
+- `MusicFolderRegistry.readSelection()` returns a `MusicFolderSelection` snapshot: every stored
+  folder with a `MusicFolderEntryStatus` (`AVAILABLE`, `STORAGE_UNAVAILABLE`, `GRANT_LOST`,
+  `UNRESOLVABLE`), an in-process generation, and the signature. An unreadable selection is a
+  `Resource.Error` (1007), never an empty selection.
 - `MusicFolderRepositoryImpl` adapts the registry to the Domain contract
   (`MusicFolderRepository` → `MusicFolder`), used by `ObserveMusicFoldersUseCase`,
   `HasMusicFoldersUseCase`, `AddMusicFolderUseCase`, `RemoveMusicFolderUseCase`.
@@ -136,22 +157,49 @@ This is load-bearing for two separate reasons and must not be relaxed:
   folder-scoped indexing contract; fresh installs record the same selection version with no
   legacy grants to remove.
 
-### An empty scope has two causes — do not conflate them
-`MediaIndexRepositoryImpl` branches on `MusicFolderRegistry.hasStoredFolders()`:
+### When a scan may replace the catalogue
+`MediaIndexRepositoryImpl` works from one `MusicFolderSelection` snapshot per pass and decides:
 
-- **Nothing on record** — the user removed their last folder. The scan proceeds with an
-  empty result, which clears `tracks` / `albums` / `artists`. Leaving the old rows would
-  keep serving content from a location the user just revoked.
-- **Folders on record that will not resolve** — card unmounted, grant not yet restored
-  after a reboot. Transient, so the scan aborts with `Resource.Error` and the cached
-  catalogue survives.
+| Situation | Outcome |
+|---|---|
+| Nothing on record (user removed the last folder) | Commit an empty catalogue and empty imported playlists; files are untouched |
+| Any folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept (revoked content is never re-certified) |
+| Any folder `STORAGE_UNAVAILABLE` | 1004, catalogue kept |
+| Selection unreadable | 1007, catalogue kept |
+| A directory listing is `null`, `EXTRA_LOADING` or `EXTRA_ERROR`, or MediaStore returns no cursor | 1005, catalogue kept |
+| Selection changed before the commit | Result discarded, up to two fresh passes, then 1005 |
+
+Directory listings go through `DocumentTreeQueries.queryChildren()`, which throws
+`IncompleteDocumentListingException` instead of reading a failed listing as empty. Optional
+provider columns (`COLUMN_SIZE`, `COLUMN_LAST_MODIFIED`) fall back to 0 instead of failing.
+Single-file failures stay isolated. Scans are serialised by a mutex; the final validation runs
+in `MusicFolderRegistry.runIfSelectionUnchanged()` — the same short critical section `add()` and
+`remove()` use — and the writes run inside `LibraryTransactionRunner` (Room `withTransaction`),
+so tracks, albums, artists, index state and imported playlists commit or roll back together.
+100% progress is emitted once, after the commit; progress never moves backwards.
+
+`MediaStoreScanner` queries only folders with a verified `MediaStoreLocation`; with none it
+returns an empty list without querying, and `MediaStoreColumns.trackSelectionForFolders()`
+rejects an empty list. Until the SAF audio walk lands, conventional audio in opaque folders is
+not indexed (DSD and playlists are), and the onboarding audio permission is still required.
 
 ### The index records the scope that built it
-`LibraryIndexStateEntity.folderSignature` stores `volumeName:relativePath` for every granted
-folder. `isLibraryIndexed()` returns `true` only when that signature still matches
-`MusicFolderRegistry.folderSignature()`, so a folder added or removed while nothing was
-observing still forces a rebuild on the next launch. An empty signature (rows written before
-version 9) never matches, which is what retires the old whole-device catalogues.
+`LibraryIndexStateEntity.folderSignature` is built by `MusicFolderRegistry.signatureOf()` from
+the sorted, length-prefixed `(providerAuthority, treeDocumentId)` identities of the folders
+whose grant is held, prefixed with `v2`. It does not depend on locale, mount state, MediaStore
+or insertion order, and the scan stamps the signature of its own snapshot. `isLibraryIndexed()`
+returns `true` only when that signature still matches the current one, so a folder added,
+removed or revoked while nothing was observing forces a rebuild on the next launch. Legacy
+`volumeName:relativePath` signatures never match, which triggers one rebuild without asking the
+user to pick folders again. An empty signature never matches, which retires whole-device
+catalogues.
+
+### Scan diagnostics
+Every scan attempt records one `LibraryScanAttempt` line (`LibraryDiagnostics.recordScanAttempt`)
+in `SessionDiagnostics` and logcat: phase reached, outcome code, exception class, audio
+permission state, folder counts by status and provider category, mounted volumes, counts by
+source, stale retries and duration. It never holds URIs, paths, document IDs, volume UUIDs,
+folder names, tags, SQL arguments or exception messages.
 
 ❌ Never add a "scan everything" fallback when the folder list is empty, and never mark an
 index complete without stamping its signature.
@@ -211,7 +259,8 @@ index complete without stamping its signature.
 
 Rules:
 - ✅ Query MediaStore only from Data; close cursors with `use {}`.
-- ✅ Always scope a scan to `MusicFolderRegistry.getScopes()`; an empty scope scans nothing.
+- ✅ Always scope a scan to one `MusicFolderRegistry.readSelection()` snapshot; an explicitly
+  empty selection commits an empty catalogue, an unreadable one is an error.
 - ✅ Wrap scan/search failures in `ResourceError.StorageError`.
 - ✅ Keep search local and case-insensitive (title/artist/album); blank query clears
   state rather than issuing a scan.

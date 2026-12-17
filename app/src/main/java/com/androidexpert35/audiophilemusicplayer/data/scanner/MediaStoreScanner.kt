@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import java.io.IOException
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -75,17 +76,24 @@ class MediaStoreScanner @Inject constructor(
         folders: List<MusicFolderScope>,
         onProgress: (processed: Int, total: Int, filePath: String) -> Unit = { _, _, _ -> }
     ): List<ScannedAudioFile> = withContext(ioDispatcher) {
-        if (folders.isEmpty()) return@withContext emptyList()
+        // Only folders with verified MediaStore coordinates can be filtered here. Opaque or
+        // unmapped trees are read through their document grant instead; an empty list must
+        // never reach the query builder, which would otherwise have nothing to scope by.
+        val locations = folders.mapNotNull(MusicFolderScope::mediaStoreLocation).distinct()
+        if (locations.isEmpty()) return@withContext emptyList()
 
         val files = mutableListOf<ScannedAudioFile>()
 
-        contentResolver.query(
+        // A null cursor means MediaStore could not answer, not that the folders hold no music.
+        // Reporting it as an empty result would let the index replace a good catalogue.
+        val cursor = contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             MediaStoreColumns.TRACK_PROJECTION,
-            MediaStoreColumns.trackSelectionForFolders(folders),
-            MediaStoreColumns.trackSelectionArgsForFolders(folders),
+            MediaStoreColumns.trackSelectionForFolders(locations),
+            MediaStoreColumns.trackSelectionArgsForFolders(locations),
             MediaStoreColumns.TRACK_SORT_ORDER
-        )?.use { cursor ->
+        ) ?: throw IOException("MediaStore audio query returned no cursor")
+        cursor.use {
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID))
                 // Preserve MediaStore's raw value (including the "<unknown>" sentinel) so

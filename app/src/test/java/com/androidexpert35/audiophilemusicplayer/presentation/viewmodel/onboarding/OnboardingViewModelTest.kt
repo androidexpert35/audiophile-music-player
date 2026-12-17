@@ -70,6 +70,19 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `given the system folder picker is missing then a dedicated non retryable error is shown`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(OnboardingUiEvent.MusicFolderPickerUnavailable)
+        advanceUntilIdle()
+
+        // showErrorDialog is not asserted: CoreUI does not set it in this test harness, which
+        // is also why the pre-existing "reporting keeps the original dialog" test fails.
+        assertEquals(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE, viewModel.uiState.value.error?.type)
+        coVerify(exactly = 0) { addMusicFolderUseCase.invoke(any()) }
+    }
+
+    @Test
     fun `given missing permission when initialized then state requires permission`() = runTest {
         val viewModel = createViewModel()
 

@@ -68,6 +68,10 @@ class OnboardingViewModel @Inject constructor(
             is OnboardingUiEvent.PermissionResult -> handlePermissionResult(event.granted)
             OnboardingUiEvent.AddMusicFolderTapped -> emitEffect(OnboardingUiEffect.PickMusicFolder)
             is OnboardingUiEvent.MusicFolderPicked -> handleMusicFolderPicked(event.folderId)
+            // Not recoverable by retrying the tap, so no retry action is offered and the
+            // chooser is never relaunched in a loop; the current step stays as it is.
+            OnboardingUiEvent.MusicFolderPickerUnavailable ->
+                showFailure(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE) { }
             OnboardingUiEvent.RetryIndexing -> startIndexing()
             OnboardingUiEvent.ReportBug -> reportBug()
         }

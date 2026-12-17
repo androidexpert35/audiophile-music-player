@@ -2,6 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.setting
 
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
@@ -56,6 +57,8 @@ class LibraryFoldersSettingsViewModel @Inject constructor(
             LibraryFoldersSettingsUiEvent.AddMusicFolderTapped ->
                 emitEffect(LibraryFoldersSettingsUiEffect.PickMusicFolder)
             is LibraryFoldersSettingsUiEvent.MusicFolderPicked -> handleMusicFolderPicked(event.folderId)
+            LibraryFoldersSettingsUiEvent.MusicFolderPickerUnavailable ->
+                emitError(Resource.Error(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE))
             is LibraryFoldersSettingsUiEvent.RemoveMusicFolder -> handleRemoveMusicFolder(event.folderId)
         }
     }

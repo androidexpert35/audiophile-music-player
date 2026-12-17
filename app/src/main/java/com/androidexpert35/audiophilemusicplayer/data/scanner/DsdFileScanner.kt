@@ -78,9 +78,9 @@ class DsdFileScanner @Inject constructor(
             val visitedDocumentIds = mutableSetOf<String>()
 
             for (folder in folders) {
-                val rootDocumentId = runCatching {
-                    DocumentsContract.getTreeDocumentId(folder.treeUri)
-                }.getOrNull() ?: continue
+                // Already resolved by MusicFolderScopeResolver; a root that cannot be listed
+                // fails the scan in walkForDsd instead of being skipped silently.
+                val rootDocumentId = folder.treeDocumentId
 
                 walkForDsd(
                     folder = folder,
@@ -119,19 +119,19 @@ class DsdFileScanner @Inject constructor(
         if (!visitedDocumentIds.add(documentId)) return
         coroutineContext.ensureActive()
 
-        val childrenUri = runCatching {
-            DocumentsContract.buildChildDocumentsUriUsingTree(folder.treeUri, documentId)
-        }.getOrNull() ?: return
-
         val childDirectories = mutableListOf<Pair<String, String>>()
 
-        runCatching {
-            contentResolver.query(childrenUri, CHILD_PROJECTION, null, null, null)?.use { cursor ->
+        // A directory that cannot be listed completely is an error for the whole scan, not an
+        // empty directory: treating it as empty would let the commit drop every track below it.
+        // Single-document failures stay isolated inside scanSingleDocument().
+        DocumentTreeQueries.queryChildren(contentResolver, folder.treeUri, documentId, CHILD_PROJECTION)
+            .use { cursor ->
                 val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
                 val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
-                val modifiedIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                // Size and modification time are optional in the DocumentsProvider contract.
+                val sizeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+                val modifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
 
                 while (cursor.moveToNext()) {
                     val childId = cursor.getString(idIndex) ?: continue
@@ -154,12 +154,11 @@ class DsdFileScanner @Inject constructor(
                         documentUri = documentUri,
                         displayName = childName,
                         displayPath = childPath,
-                        fileSizeBytes = cursor.getLong(sizeIndex),
-                        lastModifiedMs = cursor.getLong(modifiedIndex),
+                        fileSizeBytes = DocumentTreeQueries.optionalLong(cursor, sizeIndex),
+                        lastModifiedMs = DocumentTreeQueries.optionalLong(cursor, modifiedIndex),
                     )?.let { results += it }
                 }
             }
-        }
 
         for ((childId, childPath) in childDirectories) {
             walkForDsd(folder, childId, childPath, visitedDocumentIds, results)

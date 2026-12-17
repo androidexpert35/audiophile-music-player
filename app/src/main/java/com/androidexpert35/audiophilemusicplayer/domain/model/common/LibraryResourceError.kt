@@ -32,4 +32,11 @@ enum class LibraryResourceError(
     SCAN_FAILED(1007, false),
     /** An unclassified folder-selection failure needs investigation. */
     FOLDER_FAILED(1008, false),
+    /**
+     * The system folder chooser is missing or refused to open, so no folder can be picked.
+     *
+     * Retrying the same tap cannot help and no broader permission can repair it: the system
+     * documents UI itself has to be enabled again.
+     */
+    FOLDER_PICKER_UNAVAILABLE(1009, false),
 }

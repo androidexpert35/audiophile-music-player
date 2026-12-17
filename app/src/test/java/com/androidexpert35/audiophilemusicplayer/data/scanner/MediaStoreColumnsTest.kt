@@ -1,6 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.data.scanner
 
-import io.mockk.mockk
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -85,15 +85,24 @@ class MediaStoreColumnsTest {
         )
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun `given no verified location when selection is built then no unscoped query can be produced`() {
+        // An empty location list would otherwise produce "duration > 30000 AND ()" or, worse,
+        // a caller-side fallback to a whole-device query.
+        MediaStoreColumns.trackSelectionForFolders(emptyList())
+    }
+
+    @Test
+    fun `given sibling folder names when coverage is checked then directory boundaries are respected`() {
+        val music = musicFolder(relativePath = "Music/")
+
+        assertTrue(music.covers(musicFolder(relativePath = "Music/DSD/")))
+        assertFalse(music.covers(musicFolder(relativePath = "Music2/")))
+        assertFalse(music.covers(musicFolder(volumeName = "1a2b-3c4d", relativePath = "Music/DSD/")))
+    }
+
     private fun musicFolder(
         volumeName: String = "external_primary",
         relativePath: String = "Music/DSD/",
-    ): MusicFolderScope = MusicFolderScope(
-        // The URI only matters to the document walk, never to the MediaStore query.
-        treeUri = mockk(relaxed = true),
-        volumeName = volumeName,
-        relativePath = relativePath,
-        displayPath = relativePath.trimEnd('/'),
-        storageLabel = "Internal storage",
-    )
+    ): MediaStoreLocation = MediaStoreLocation(volumeName = volumeName, relativePath = relativePath)
 }

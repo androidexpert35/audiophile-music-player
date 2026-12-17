@@ -16,6 +16,7 @@ internal object SessionDiagnostics : SessionDiagnosticsRepository {
         val description = when (error) {
             is LibraryResourceError -> "Library error ${error.code}: ${error.name}"
             is PlaybackResourceError -> "Playback error: ${error.errorCode}"
+            is LibraryScanAttempt -> error.toDiagnosticLine()
             is Throwable -> buildString {
                 appendLine(error.javaClass.name)
                 error.stackTrace.take(20).forEach { appendLine("at $it") }

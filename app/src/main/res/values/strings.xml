@@ -11,9 +11,12 @@
     <string name="library_error_folder_save">Your folder selection could not be saved. Check that your phone has free space, then try again.</string>
     <string name="library_error_storage_unavailable">Your music storage is not available. Reconnect your SD card or USB drive, then try again.</string>
     <string name="library_error_scan_read">Some music could not be read. Check that the storage is connected and accessible, then try again.</string>
-    <string name="library_error_scan_permission">Access to your music was denied. Check the app’s audio permission and select your music folder again to restore access.</string>
+    <string name="library_error_scan_permission">Access to one of your music folders was revoked. Select that folder again to restore access. Your files have not been changed.</string>
     <string name="library_error_scan_failed">The library scan could not finish. Please report this bug so we can investigate.</string>
     <string name="library_error_folder_failed">This folder could not be added. You can choose another music folder or report this bug so we can investigate.</string>
+    <string name="music_folder_storage_unavailable_label">Storage not connected</string>
+    <string name="music_folder_other_location_label">Other location</string>
+    <string name="library_error_folder_picker_unavailable">The system folder picker could not be opened. Make sure the system Files app is enabled, then try again.</string>
     <string name="bug_report_action">Report bug</string>
     <string name="error_retry_action">Retry</string>
     <string name="app_name">Audiophile Music Player</string>

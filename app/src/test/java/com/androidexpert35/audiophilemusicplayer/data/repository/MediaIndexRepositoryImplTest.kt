@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.data.repository
 
 import android.content.ContentResolver
+import com.androidexpert35.audiophilemusicplayer.data.local.LibraryTransactionRunner
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.ImportedPlaylistDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LibraryIndexDao
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.AlbumEntity
@@ -8,10 +9,16 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LibraryIndexStateEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LibraryIndexStateEntity.Companion.CURRENT_ARTIST_NORMALIZATION_VERSION
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
+import com.androidexpert35.audiophilemusicplayer.data.scanner.DocumentProviderCategory
 import com.androidexpert35.audiophilemusicplayer.data.scanner.DsdFileScanner
+import com.androidexpert35.audiophilemusicplayer.data.scanner.FolderStorageState
+import com.androidexpert35.audiophilemusicplayer.data.scanner.IncompleteDocumentListingException
+import com.androidexpert35.audiophilemusicplayer.data.scanner.LibraryStorageEnvironment
 import com.androidexpert35.audiophilemusicplayer.data.scanner.M3uFileScanner
+import com.androidexpert35.audiophilemusicplayer.data.scanner.MediaStoreLocation
 import com.androidexpert35.audiophilemusicplayer.data.scanner.MediaStoreScanner
 import com.androidexpert35.audiophilemusicplayer.data.scanner.MusicFolderScope
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.tony.coreui.domain.resource.Resource
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
@@ -45,15 +52,30 @@ class MediaIndexRepositoryImplTest {
     private val libraryIndexDao = mockk<LibraryIndexDao>(relaxed = true)
     private val importedPlaylistDao = mockk<ImportedPlaylistDao>(relaxed = true)
     private val contentResolver = mockk<ContentResolver>(relaxed = true)
+    private val storageEnvironment = mockk<LibraryStorageEnvironment>(relaxed = true)
+
+    /** Records which writes ran inside the transaction, standing in for Room's runner. */
+    private val transactionRunner = object : LibraryTransactionRunner {
+        var transactions = 0
+        override suspend fun <R> inTransaction(block: suspend () -> R): R {
+            transactions++
+            return block()
+        }
+    }
+
+    init {
+        // Default: the selection stays stable, so the guarded commit runs immediately.
+        coEvery { musicFolderRegistry.runIfSelectionUnchanged<Any?>(any(), any()) } coAnswers {
+            secondArg<suspend () -> Any?>().invoke()
+        }
+    }
 
     @Test
     fun `given the last folder was removed when scanning then the cached catalogue is emptied`() =
         runTest {
-            // No scope and nothing on record: the user deliberately dropped every folder, so
-            // leaving the old tracks visible would keep serving revoked content.
-            coEvery { musicFolderRegistry.getScopes() } returns emptyList()
-            coEvery { musicFolderRegistry.hasStoredFolders() } returns false
-            coEvery { musicFolderRegistry.folderSignature() } returns ""
+            // Nothing on record: the user deliberately dropped every folder, so leaving the
+            // old tracks visible would keep serving revoked content.
+            arrangeSelection(selection(entries = emptyList()))
             coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } returns emptyList()
             coEvery { dsdFileScanner.scanDsdFiles(any()) } returns emptyList()
             coEvery { m3uFileScanner.scanPlaylists(any(), any()) } returns emptyList()
@@ -84,23 +106,20 @@ class MediaIndexRepositoryImplTest {
     @Test
     fun `given folders on record are unreachable when scanning then the index is left untouched`() =
         runTest {
-            // Same empty scope, opposite cause: the card holding the folder is unmounted.
+            // Folder on record, opposite cause: the card holding the folder is unmounted.
             // Wiping here would destroy a good catalogue over a temporary condition.
-            coEvery { musicFolderRegistry.getScopes() } returns emptyList()
-            coEvery { musicFolderRegistry.hasStoredFolders() } returns true
+            arrangeSelection(selection(entry(status = MusicFolderEntryStatus.STORAGE_UNAVAILABLE)))
 
             val emissions = createRepository().scanAndIndexMedia().toList()
 
             coVerify(exactly = 0) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
-            assertTrue(emissions.last() is Resource.Error)
+            assertEquals(Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE), emissions.last())
         }
 
     @Test
     fun `given a granted folder when scanning then the index records the scope that produced it`() =
         runTest {
-            coEvery { musicFolderRegistry.getScopes() } returns listOf(musicFolder())
-            coEvery { musicFolderRegistry.hasStoredFolders() } returns true
-            coEvery { musicFolderRegistry.folderSignature() } returns SIGNATURE
+            arrangeSelection(selection(entry()))
             coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } returns emptyList()
             coEvery { dsdFileScanner.scanDsdFiles(any()) } returns emptyList()
             coEvery { m3uFileScanner.scanPlaylists(any(), any()) } returns emptyList()
@@ -239,9 +258,7 @@ class MediaIndexRepositoryImplTest {
         dsdFiles: List<com.androidexpert35.audiophilemusicplayer.data.scanner.ScannedAudioFile>,
         storedTracks: List<TrackEntity>,
     ): CapturingSlot<List<TrackEntity>> {
-        coEvery { musicFolderRegistry.getScopes() } returns listOf(mockk<MusicFolderScope>())
-        coEvery { musicFolderRegistry.hasStoredFolders() } returns true
-        coEvery { musicFolderRegistry.folderSignature() } returns "sig"
+        arrangeSelection(selection(entry()))
         coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } returns emptyList()
         coEvery { dsdFileScanner.scanDsdFiles(any()) } returns dsdFiles
         coEvery { m3uFileScanner.scanPlaylists(any(), any()) } returns emptyList()
@@ -306,6 +323,8 @@ class MediaIndexRepositoryImplTest {
         musicFolderRegistry = musicFolderRegistry,
         libraryIndexDao = libraryIndexDao,
         importedPlaylistDao = importedPlaylistDao,
+        transactionRunner = transactionRunner,
+        storageEnvironment = storageEnvironment,
         contentResolver = contentResolver,
         ioDispatcher = UnconfinedTestDispatcher(),
     )
@@ -319,15 +338,148 @@ class MediaIndexRepositoryImplTest {
             artistNormalizationVersion = CURRENT_ARTIST_NORMALIZATION_VERSION,
         )
 
-    private fun musicFolder(): MusicFolderScope = MusicFolderScope(
+    private fun musicFolder(documentId: String = "primary:Music/DSD"): MusicFolderScope = MusicFolderScope(
         treeUri = mockk(relaxed = true),
-        volumeName = "external_primary",
-        relativePath = "Music/DSD/",
+        providerAuthority = "com.android.externalstorage.documents",
+        treeDocumentId = documentId,
+        providerCategory = DocumentProviderCategory.EXTERNAL_STORAGE,
+        mediaStoreLocation = MediaStoreLocation("external_primary", "Music/DSD/"),
+        storageState = FolderStorageState.AVAILABLE,
         displayPath = "Music/DSD",
         storageLabel = "Internal storage",
     )
 
+    private fun entry(
+        status: MusicFolderEntryStatus = MusicFolderEntryStatus.AVAILABLE,
+        documentId: String = "primary:Music/DSD",
+    ) = MusicFolderEntry(storedUri = "tree:$documentId", scope = musicFolder(documentId), status = status)
+
+    private fun selection(vararg entries: MusicFolderEntry) = selection(entries.toList())
+
+    private fun selection(entries: List<MusicFolderEntry>, generation: Long = 0L) = MusicFolderSelection(
+        generation = generation,
+        entries = entries,
+        signature = if (entries.isEmpty()) "" else SIGNATURE,
+    )
+
+    /** Stubs the registry snapshot and the empty scanner results a pass needs by default. */
+    private fun arrangeSelection(selection: MusicFolderSelection) {
+        coEvery { musicFolderRegistry.readSelection() } returns Resource.Success(selection)
+        coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } returns emptyList()
+        coEvery { dsdFileScanner.scanDsdFiles(any()) } returns emptyList()
+        coEvery { m3uFileScanner.scanPlaylists(any(), any()) } returns emptyList()
+    }
+
+    @Test
+    fun `given a folder whose grant was revoked when scanning then the catalogue is kept and access is requested`() =
+        runTest {
+            arrangeSelection(
+                selection(entry(), entry(status = MusicFolderEntryStatus.GRANT_LOST, documentId = "1A2B-3C4D:Music"))
+            )
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            coVerify(exactly = 0) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { importedPlaylistDao.replaceAll(any()) }
+            assertEquals(Resource.Error(LibraryResourceError.SCAN_PERMISSION_DENIED), emissions.last())
+        }
+
+    @Test
+    fun `given the selection cannot be read when scanning then it is not mistaken for an empty selection`() =
+        runTest {
+            coEvery { musicFolderRegistry.readSelection() } returns Resource.Error(LibraryResourceError.SCAN_FAILED)
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            coVerify(exactly = 0) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            assertEquals(Resource.Error(LibraryResourceError.SCAN_FAILED), emissions.last())
+        }
+
+    @Test
+    fun `given a directory listing fails mid walk when scanning then nothing is replaced and no 100 percent is emitted`() =
+        runTest {
+            arrangeSelection(selection(entry()))
+            coEvery { dsdFileScanner.scanDsdFiles(any()) } throws
+                IncompleteDocumentListingException(IncompleteDocumentListingException.Reason.PROVIDER_ERROR)
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            coVerify(exactly = 0) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            assertEquals(Resource.Error(LibraryResourceError.SCAN_READ_FAILED), emissions.last())
+            assertTrue(emissions.none { (it as? Resource.Success)?.data?.progress == 1f })
+        }
+
+    @Test
+    fun `given a granted folder when committing then catalogue and playlists are written in one transaction`() =
+        runTest {
+            arrangeSelection(selection(entry()))
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            assertEquals(1, transactionRunner.transactions)
+            coVerify(exactly = 1) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            coVerify(exactly = 1) { importedPlaylistDao.replaceAll(any()) }
+            // Exactly one completion, and it is the last emission.
+            assertEquals(1, emissions.count { (it as? Resource.Success)?.data?.progress == 1f })
+            assertEquals(1f, (emissions.last() as Resource.Success).data.progress)
+        }
+
+    @Test
+    fun `given the playlist write fails after the catalogue write then the scan reports an error`() =
+        runTest {
+            // Room rolls the whole transaction back; here we assert the failure is surfaced
+            // and no completion is claimed. The rollback itself is Room's contract.
+            arrangeSelection(selection(entry()))
+            coEvery { importedPlaylistDao.replaceAll(any()) } throws IllegalStateException("disk full")
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            assertEquals(Resource.Error(LibraryResourceError.SCAN_FAILED), emissions.last())
+            assertTrue(emissions.none { (it as? Resource.Success)?.data?.progress == 1f })
+        }
+
+    @Test
+    fun `given the selection changes during the scan when committing then the stale result is discarded and rescanned`() =
+        runTest {
+            val first = selection(listOf(entry()), generation = 0L)
+            val second = selection(listOf(entry(), entry(documentId = "1A2B-3C4D:Music")), generation = 1L)
+            coEvery { musicFolderRegistry.readSelection() } returnsMany listOf(
+                Resource.Success(first),
+                Resource.Success(second),
+            )
+            coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } returns emptyList()
+            coEvery { dsdFileScanner.scanDsdFiles(any()) } returns emptyList()
+            coEvery { m3uFileScanner.scanPlaylists(any(), any()) } returns emptyList()
+            coEvery { musicFolderRegistry.runIfSelectionUnchanged<Any?>(first, any()) } returns null
+            coEvery { musicFolderRegistry.runIfSelectionUnchanged<Any?>(second, any()) } coAnswers {
+                secondArg<suspend () -> Any?>().invoke()
+            }
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            coVerify(exactly = 2) { dsdFileScanner.scanDsdFiles(any()) }
+            coVerify(exactly = 1) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            assertEquals(1f, (emissions.last() as Resource.Success).data.progress)
+        }
+
+    @Test
+    fun `given progress from a restarted pass then the reported progress never moves backwards`() =
+        runTest {
+            arrangeSelection(selection(entry()))
+            coEvery { scanner.scanAudioFilesForIndexing(any(), any()) } answers {
+                val onProgress = secondArg<(Int, Int, String) -> Unit>()
+                onProgress(2, 2, "a")
+                onProgress(1, 2, "b")
+                emptyList()
+            }
+
+            val progress = createRepository().scanAndIndexMedia().toList()
+                .mapNotNull { (it as? Resource.Success)?.data?.progress }
+
+            assertEquals(progress.sorted(), progress)
+        }
+
     private companion object {
-        const val SIGNATURE = "external_primary:Music/DSD/"
+        const val SIGNATURE = "v2;46:com.android.externalstorage.documents\u0000primary:Music/DSD"
     }
 }

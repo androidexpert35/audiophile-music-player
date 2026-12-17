@@ -70,10 +70,12 @@ object MediaStoreColumns {
      * because `RELATIVE_PATH` alone is ambiguous — `Music/` exists on internal storage and
      * on a removable card alike.
      *
-     * @param folders Non-empty list of granted locations.
+     * @param folders Non-empty list of verified MediaStore locations of granted folders. An empty
+     *   list is rejected so the scan can never turn into a whole-device query.
      * @return Selection string with one placeholder pair per folder, in folder order.
      */
-    fun trackSelectionForFolders(folders: List<MusicFolderScope>): String {
+    fun trackSelectionForFolders(folders: List<MediaStoreLocation>): String {
+        require(folders.isNotEmpty()) { "A folder-scoped selection needs at least one location" }
         val folderClause = folders.joinToString(separator = " OR ") { _ ->
             "(${MediaStore.Audio.Media.VOLUME_NAME} = ? AND " +
                 "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ? ESCAPE '$LIKE_ESCAPE_CHAR')"
@@ -85,10 +87,11 @@ object MediaStoreColumns {
      * Produces the selection arguments matching [trackSelectionForFolders], in the same
      * folder order: volume name followed by the escaped path prefix pattern.
      *
-     * @param folders Non-empty list of granted locations.
+     * @param folders Non-empty list of verified MediaStore locations of granted folders. An empty
+     *   list is rejected so the scan can never turn into a whole-device query.
      * @return Flat argument array of `volumeName, pathPattern` pairs.
      */
-    fun trackSelectionArgsForFolders(folders: List<MusicFolderScope>): Array<String> =
+    fun trackSelectionArgsForFolders(folders: List<MediaStoreLocation>): Array<String> =
         folders.flatMap { folder ->
             listOf(folder.volumeName, "${folder.relativePath.escapeForLike()}%")
         }.toTypedArray()

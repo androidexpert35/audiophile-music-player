@@ -11,9 +11,12 @@
     <string name="library_error_folder_save">Non è stato possibile salvare la cartella selezionata. Verifica che il telefono abbia spazio libero, poi riprova.</string>
     <string name="library_error_storage_unavailable">La memoria che contiene la musica non è disponibile. Ricollega la scheda SD o l’unità USB, poi riprova.</string>
     <string name="library_error_scan_read">Non è stato possibile leggere parte della musica. Verifica che la memoria sia collegata e accessibile, poi riprova.</string>
-    <string name="library_error_scan_permission">L’accesso alla musica è stato negato. Controlla il permesso audio dell’app e seleziona di nuovo la cartella musicale per ripristinare l’accesso.</string>
+    <string name="library_error_scan_permission">L’accesso a una delle cartelle musicali è stato revocato. Seleziona di nuovo quella cartella per ripristinarlo. I tuoi file non sono stati modificati.</string>
     <string name="library_error_scan_failed">La scansione della libreria non è stata completata. Segnala questo bug per aiutarci a individuare il problema.</string>
     <string name="library_error_folder_failed">Non è stato possibile aggiungere questa cartella. Puoi scegliere un’altra cartella musicale o segnalare il bug per aiutarci a individuare il problema.</string>
+    <string name="music_folder_storage_unavailable_label">Memoria non collegata</string>
+    <string name="music_folder_other_location_label">Altra posizione</string>
+    <string name="library_error_folder_picker_unavailable">Non è stato possibile aprire il selettore di cartelle di sistema. Verifica che l’app di sistema File sia attiva, poi riprova.</string>
     <string name="bug_report_action">Segnala bug</string>
     <string name="error_retry_action">Riprova</string>
     <string name="onboarding_scan_failed_title">Scansione della libreria interrotta</string>

@@ -33,6 +33,9 @@ sealed interface OnboardingUiEvent {
      */
     data class MusicFolderPicked(val folderId: String?) : OnboardingUiEvent
 
+    /** Reports that the system folder chooser is missing or refused to open. */
+    data object MusicFolderPickerUnavailable : OnboardingUiEvent
+
     /** Retries the scan-and-index flow after an indexing failure. */
     data object RetryIndexing : OnboardingUiEvent
     /** Prepares a diagnostic attachment and opens an email draft for user review. */

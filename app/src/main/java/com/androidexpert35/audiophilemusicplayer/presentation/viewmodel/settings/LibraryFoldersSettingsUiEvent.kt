@@ -15,6 +15,9 @@ sealed interface LibraryFoldersSettingsUiEvent {
      */
     data class MusicFolderPicked(val folderId: String?) : LibraryFoldersSettingsUiEvent
 
+    /** Reports that the system folder chooser is missing or refused to open. */
+    data object MusicFolderPickerUnavailable : LibraryFoldersSettingsUiEvent
+
     /**
      * Drop a folder from the library scan scope.
      *

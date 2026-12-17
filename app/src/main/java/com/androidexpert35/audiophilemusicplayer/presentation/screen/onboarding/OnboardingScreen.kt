@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +109,14 @@ fun OnboardingScreen(
                 // No initial URI is supplied: the chooser then opens at the device's own
                 // last-used location, which is where an audiophile's music folder is far
                 // more likely to be than at a hardcoded Music/ root.
-                OnboardingUiEffect.PickMusicFolder -> folderPickerLauncher.launch(null)
+                OnboardingUiEffect.PickMusicFolder -> try {
+                    folderPickerLauncher.launch(null)
+                } catch (_: ActivityNotFoundException) {
+                    // Some builds disable or strip the system documents UI.
+                    viewModel.onEvent(OnboardingUiEvent.MusicFolderPickerUnavailable)
+                } catch (_: SecurityException) {
+                    viewModel.onEvent(OnboardingUiEvent.MusicFolderPickerUnavailable)
+                }
                 OnboardingUiEffect.NavigateToHome -> onNavigateToHome()
             }
         }

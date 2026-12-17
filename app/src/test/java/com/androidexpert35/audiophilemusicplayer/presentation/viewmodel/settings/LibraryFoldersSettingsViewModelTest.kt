@@ -54,6 +54,22 @@ class LibraryFoldersSettingsViewModelTest {
     }
 
     @Test
+    fun `given the system folder picker is missing then an error is surfaced without adding anything`() = runTest {
+        stubObservationUseCases()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiEffect.test {
+            viewModel.onEvent(LibraryFoldersSettingsUiEvent.MusicFolderPickerUnavailable)
+            advanceUntilIdle()
+
+            assertTrue(awaitItem() is LibraryFoldersSettingsUiEffect.ToggleError)
+            cancelAndIgnoreRemainingEvents()
+        }
+        coVerify(exactly = 0) { addMusicFolderUseCase.invoke(any()) }
+    }
+
+    @Test
     fun `given folder picked when grant succeeds then the folder joins the scan scope`() = runTest {
         stubObservationUseCases()
         coEvery { addMusicFolderUseCase.invoke(FOLDER_ID) } returns Resource.Success(Unit)

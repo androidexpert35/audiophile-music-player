@@ -3,31 +3,53 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
 import android.net.Uri
 
 /**
- * One user-granted library location, expressed in both vocabularies the scan needs.
+ * One user-granted library location, expressed in every vocabulary the scan needs.
  *
- * A single grant has to drive two very different passes:
- * - [MediaStoreScanner] filters `MediaStore` rows, which are addressed by
- *   ([volumeName], [relativePath]) — never by document URI.
- * - [DsdFileScanner] walks the document tree itself, because DSD containers are absent
- *   from MediaStore and unreachable through `READ_MEDIA_AUDIO`; only [treeUri] can
- *   open them.
- *
- * Holding both forms in one value keeps the two passes provably scoped to the same
- * folder instead of drifting apart.
+ * The document tree ([treeUri]) is the authoritative scope: it carries the persisted read grant
+ * and is the only way DSD containers and files outside MediaStore can be opened. The optional
+ * [mediaStoreLocation] is an accelerator that exists only when the folder was verified to live
+ * on a mounted volume of the AOSP external-storage provider. Opaque provider IDs never produce
+ * MediaStore coordinates, because guessing them could leak rows from outside the grant.
  *
  * @property treeUri Persisted document-tree URI carrying the long-lived read grant.
- * @property volumeName MediaStore volume the folder lives on, e.g. `external_primary`
- *   for internal storage or `1a2b-3c4d` for a removable card.
- * @property relativePath MediaStore-style path inside the volume, slash-terminated
- *   (`Music/DSD/`). Empty when the user granted the whole volume.
- * @property displayPath Human-readable path without the trailing slash (`Music/DSD`),
- *   blank for a whole-volume grant.
- * @property storageLabel Localised volume description shown next to [displayPath].
+ * @property providerAuthority Authority of the document provider serving the tree.
+ * @property treeDocumentId Opaque document ID of the tree root inside its provider. Together
+ *   with [providerAuthority] it is the folder's persistent identity.
+ * @property providerCategory Privacy-safe classification of the provider, for diagnostics.
+ * @property mediaStoreLocation Verified MediaStore coordinates, or `null` when the folder can
+ *   only be read through the Storage Access Framework.
+ * @property storageState Mount state of the volume behind the folder, when the provider exposes it.
+ * @property displayPath Human-readable path or provider-supplied folder name shown in Settings.
+ *   It is never used to open files.
+ * @property storageLabel Localised volume or provider description shown next to [displayPath].
  */
 data class MusicFolderScope(
     val treeUri: Uri,
-    val volumeName: String,
-    val relativePath: String,
+    val providerAuthority: String,
+    val treeDocumentId: String,
+    val providerCategory: DocumentProviderCategory,
+    val mediaStoreLocation: MediaStoreLocation?,
+    val storageState: FolderStorageState,
     val displayPath: String,
     val storageLabel: String,
-)
+) {
+    /**
+     * Reports whether walking this folder already covers everything inside [other].
+     *
+     * Containment is only claimed when it can be proven: either both folders have verified
+     * MediaStore coordinates on the same volume and [other] lies below this path, or both are
+     * the very same document of the same provider. Prefixes of opaque document IDs are never
+     * compared, so two unrelated vendor folders are always kept as separate grants.
+     *
+     * @param other Folder to test.
+     * @return `true` when [other] is provably contained in this folder.
+     */
+    fun covers(other: MusicFolderScope): Boolean {
+        if (providerAuthority == other.providerAuthority && treeDocumentId == other.treeDocumentId) {
+            return true
+        }
+        val ownLocation = mediaStoreLocation ?: return false
+        val otherLocation = other.mediaStoreLocation ?: return false
+        return providerAuthority == other.providerAuthority && ownLocation.covers(otherLocation)
+    }
+}
