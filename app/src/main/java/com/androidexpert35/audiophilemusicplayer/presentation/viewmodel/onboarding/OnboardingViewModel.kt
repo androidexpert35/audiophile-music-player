@@ -127,7 +127,8 @@ class OnboardingViewModel @Inject constructor(
     /**
      * Persists the folder chosen in the system chooser and moves straight into indexing.
      *
-     * @param folderId Chosen folder identifier, or `null` when the chooser was dismissed.
+     * @param folderId Chosen folder identifier, or 
+ull` when the chooser was dismissed.
      */
     private fun handleMusicFolderPicked(folderId: String?) {
         if (folderId.isNullOrBlank()) {
@@ -224,10 +225,10 @@ class OnboardingViewModel @Inject constructor(
 
     private fun showFailure(failure: LibraryResourceError, retry: () -> Unit) {
         currentFailure = failure
+        // CoreUI preserves the current model and shows the dialog only without a state callback.
         handleError(
             errorObject = failure,
-            retryAction = retry.takeIf { failure.isRecoverable },
-            processUiAfterError = { uiState.value.data }
+            retryAction = retry.takeIf { failure.isRecoverable }
         )
     }
 
