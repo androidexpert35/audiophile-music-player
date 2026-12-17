@@ -12,6 +12,7 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
+import com.androidexpert35.audiophilemusicplayer.BuildConfig
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.data.playback.AudioTelemetryCollector
 import com.androidexpert35.audiophilemusicplayer.data.playback.AudiophileSimpleBasePlayer
@@ -23,6 +24,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EngineType
 import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusController
 import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusState
 import com.androidexpert35.audiophilemusicplayer.data.playback.observeBecomingNoisy
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbTimingDiagnostics
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsPreferences
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -78,6 +80,9 @@ class AudioPlaybackService : MediaSessionService() {
     @Inject
     internal lateinit var audioFocusController: AudioFocusController
 
+    @Inject
+    internal lateinit var usbTimingDiagnostics: UsbTimingDiagnostics
+
     private var mediaSession: MediaSession? = null
 
     private val serviceJob = SupervisorJob()
@@ -93,11 +98,20 @@ class AudioPlaybackService : MediaSessionService() {
         val session = MediaSession.Builder(this, audiophilePlayer)
             .setCallback(createMediaSessionCallback())
             .setMediaButtonPreferences(
-                listOf(
-                    PlaybackSessionCommands.releaseUsbAudioButton(
-                        getString(R.string.action_release_dac)
+                buildList {
+                    add(
+                        PlaybackSessionCommands.releaseUsbAudioButton(
+                            getString(R.string.action_release_dac)
+                        )
                     )
-                )
+                    if (BuildConfig.DEBUG) {
+                        add(
+                            PlaybackSessionCommands.markUsbStutterButton(
+                                getString(R.string.action_mark_usb_stutter)
+                            )
+                        )
+                    }
+                }
             )
             .build()
         mediaSession = session
@@ -179,6 +193,7 @@ class AudioPlaybackService : MediaSessionService() {
                         MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.commands
                     )
                     .add(PlaybackSessionCommands.releaseUsbAudio)
+                    .apply { if (BuildConfig.DEBUG) add(PlaybackSessionCommands.markUsbStutter) }
                     .build()
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(commands)
@@ -191,6 +206,16 @@ class AudioPlaybackService : MediaSessionService() {
                 customCommand: SessionCommand,
                 args: Bundle,
             ): ListenableFuture<SessionResult> {
+                if (BuildConfig.DEBUG &&
+                    customCommand.customAction == PlaybackSessionCommands.markUsbStutter.customAction
+                ) {
+                    return serviceScope.future {
+                        SessionResult(
+                            if (usbTimingDiagnostics.mark()) SessionResult.RESULT_SUCCESS
+                            else SessionResult.RESULT_ERROR_UNKNOWN
+                        )
+                    }
+                }
                 if (customCommand.customAction !=
                     PlaybackSessionCommands.releaseUsbAudio.customAction
                 ) {

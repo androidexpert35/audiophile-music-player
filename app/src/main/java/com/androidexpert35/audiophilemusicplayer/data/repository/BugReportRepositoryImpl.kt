@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.androidexpert35.audiophilemusicplayer.BuildConfig
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbTimingDiagnostics
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.repository.BugReportRepository
@@ -29,10 +30,12 @@ import javax.inject.Inject
  *
  * @property context Application context for private cache files and the system chooser.
  * @property ioDispatcher Dispatcher for file writes and the bounded logcat subprocess.
+ * @property usbTimingDiagnostics In-memory observations of the direct USB transport.
  */
 class BugReportRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val usbTimingDiagnostics: UsbTimingDiagnostics,
 ) : BugReportRepository {
     override suspend fun openEmail(error: LibraryResourceError?): Resource<Unit> = withContext(ioDispatcher) {
         try {
@@ -55,6 +58,7 @@ class BugReportRepositoryImpl @Inject constructor(
                 appendLine("Android: ${Build.VERSION.RELEASE}; SDK: ${Build.VERSION.SDK_INT}")
                 appendLine()
                 appendLine(SessionDiagnostics.snapshot())
+                usbTimingDiagnostics.report()?.let { appendLine(it) }
                 appendLine("App library diagnostics (current process only):")
                 append(captureLogcat())
             }

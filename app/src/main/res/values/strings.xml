@@ -549,6 +549,7 @@
     <!-- Notification -->
     <string name="notification_channel_playback">Audiophile Playback</string>
     <string name="action_release_dac">Release DAC</string>
+    <string name="action_mark_usb_stutter">Mark USB stutter</string>
     <string name="action_exit_and_release_dac">Exit and release DAC</string>
     <string name="player_dac_released">Exclusive USB audio session released.</string>
     <string name="player_dac_release_failed">The DAC could not be released. Try again.</string>

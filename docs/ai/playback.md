@@ -241,8 +241,18 @@ Rules:
 
 ### USB ownership controls
 
+- Enhanced USB writes wait for one transport queue before the first submit.
+  At non-gapless EOF, poll `nativeEnhancedIsoTailMs` on the playback handler.
+  It submits short streams, reports pending ring audio or a bounded ISO tail,
+  and reports transport failure separately for write recovery. Cancel the poll
+  before pause, seek or release. Flush uses `nativeDiscardEnhancedRing`.
+
 - Pausing always returns the active exclusive USB interface immediately.
 - The Media3 notification exposes a persistent **Release DAC** custom command.
+- Debug builds expose **Mark USB stutter** in the notification. The bug report
+  includes the marked USB session from 30 seconds before through five seconds
+  after the marker, to the nearest 100 ms history bucket. Without a marker the
+  report includes the last 30 seconds of the latest direct USB session.
 - The player overflow menu exposes both **Release DAC** and **Exit and release DAC**;
   both wait for native teardown before reporting success, and Exit removes the app
   task only afterward.

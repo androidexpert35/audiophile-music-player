@@ -522,6 +522,7 @@
     <!-- Notification -->
     <string name="notification_channel_playback">Riproduzione Audiophile</string>
     <string name="action_release_dac">Rilascia DAC</string>
+    <string name="action_mark_usb_stutter">Segnala interruzione USB</string>
     <string name="action_exit_and_release_dac">Esci e rilascia DAC</string>
     <string name="player_dac_released">Sessione audio USB esclusiva rilasciata.</string>
     <string name="player_dac_release_failed">Impossibile rilasciare il DAC. Riprova.</string>
