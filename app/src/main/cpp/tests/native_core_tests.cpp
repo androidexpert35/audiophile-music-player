@@ -12,8 +12,12 @@
 #include "fd_trampoline_path.h"
 #include "native_dsd_formatter.h"
 #include "pcm_wire_formatter.h"
+#include "spsc_ring_buffer.h"
 #include "usb_handle_validation.h"
+#include "usb_packet_clock.h"
 #include "usb_playback_state.h"
+#include "usb_timing_history.h"
+#include "usb_session_transport.h"
 
 #include <array>
 #include <cassert>
@@ -22,8 +26,59 @@
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <sstream>
 
 namespace {
+
+void test_usb_timing_history_retains_bucket_extrema_and_cumulative_loss()
+{
+    usb_timing::History history(48'000, 8, 8, 8'000);
+    history.set_feedback(47'999, 3);
+    history.note_initial_submit_failure();
+    usb_timing::Completion first{1'001'000};
+    first.submit_us = 5;
+    first.ring_bytes = 800;
+    history.record(first, first.start_us + 24, 8);
+
+    usb_timing::Completion second{1'015'000};
+    second.submit_us = 7;
+    second.ring_bytes = 120;
+    second.transfer_error = true;
+    second.packet_errors = 2;
+    second.short_packets = 1;
+    second.wire_lost_bytes = 64;
+    second.silence_bytes = 16;
+    second.submit_error = true;
+    second.submit_lost_bytes = 96;
+    history.record(second, second.start_us + 19, 7);
+
+    usb_timing::Completion next{1'101'002};
+    history.record(next, next.start_us + 8, 7);
+    assert(history.last_completion_us() == next.start_us);
+    std::ostringstream report;
+    history.append_report(report, 1'000'000, first.start_us, next.start_us);
+    const std::string text = report.str();
+    assert(text.find("intervals_per_second=8000,initial_submit_failures=1\n") != std::string::npos);
+    assert(text.find("\n0,2,14000,24,7,120,7,1,2,1,64,16,1,96,47999,3\n") != std::string::npos);
+    assert(text.find("\n100,1,86002,8,0,-1,7,1,2,1,64,16,1,96,47999,3\n") != std::string::npos);
+}
+
+void test_usb_timing_history_ignores_rows_overwritten_by_the_circular_buffer()
+{
+    usb_timing::History history(48'000, 8, 8, 8'000);
+    usb_timing::Completion old{1'001'000};
+    history.record(old, old.start_us + 10, 8);
+    usb_timing::Completion latest{old.start_us + 52'000'000};
+    // Populate more than the history's 51.2-second retention.
+    for (int64_t start = old.start_us + usb_timing::kBucketUs; start <= latest.start_us;
+         start += usb_timing::kBucketUs) {
+        history.record(usb_timing::Completion{start}, start + 10, 8);
+    }
+
+    std::ostringstream report;
+    history.append_report(report, old.start_us, old.start_us, old.start_us);
+    assert(report.str().find("No direct USB completions in this interval.") != std::string::npos);
+}
 
 int32_t read_s32le(const uint8_t *source)
 {
@@ -207,6 +262,233 @@ void test_playback_state_machine_rejects_cross_mode_jumps()
     assert(machine.state() == UsbPlaybackState::StreamingPcm);
 }
 
+// ── USB packet clock ─────────────────────────────────────────────────────────
+
+std::array<uint8_t, 4> feedback_le(uint32_t value)
+{
+    return {static_cast<uint8_t>(value), static_cast<uint8_t>(value >> 8U),
+            static_cast<uint8_t>(value >> 16U), static_cast<uint8_t>(value >> 24U)};
+}
+
+void test_usb_packet_clock_uses_output_service_interval()
+{
+    assert(UsbPacketClock::intervals_per_second(true, 1U) == 8000U);
+    assert(UsbPacketClock::intervals_per_second(true, 2U) == 4000U);
+    assert(UsbPacketClock::intervals_per_second(true, 3U) == 2000U);
+    assert(UsbPacketClock::intervals_per_second(true, 4U) == 1000U);
+    assert(UsbPacketClock::intervals_per_second(false, 1U) == 1000U);
+    assert(UsbPacketClock::intervals_per_second(false, 2U) == 0U);
+    assert(UsbPacketClock::intervals_per_second(true, 0U) == 0U);
+    assert(UsbPacketClock::intervals_per_second(true, 17U) == 0U);
+}
+
+void test_usb_packet_clock_delivers_nominal_frames_without_drift()
+{
+    struct Timing {
+        uint32_t rate_hz;
+        uint32_t intervals;
+        uint32_t floor_frames;
+        uint32_t ceiling_frames;
+    };
+    constexpr std::array<Timing, 5> timings{{
+        {44'100U, 8'000U, 5U, 6U},
+        {44'100U, 4'000U, 11U, 12U},
+        {44'100U, 1'000U, 44U, 45U},
+        {48'000U, 8'000U, 6U, 6U},
+        {192'000U, 2'000U, 96U, 96U},
+    }};
+
+    for (const auto &timing : timings) {
+        UsbPacketClock clock(timing.rate_hz, timing.intervals, timing.ceiling_frames);
+        for (unsigned second = 0; second < 3U; ++second) {
+            uint32_t frames = 0U;
+            for (unsigned interval = 0; interval < timing.intervals; ++interval) {
+                const uint32_t packet_frames = clock.next_frames();
+                assert(packet_frames >= timing.floor_frames);
+                assert(packet_frames <= timing.ceiling_frames);
+                frames += packet_frames;
+            }
+            assert(frames == timing.rate_hz);
+        }
+    }
+}
+
+void test_usb_packet_clock_scales_high_speed_feedback_to_output_interval()
+{
+    // At 8,000 microframes/s, 6 + 1/32 frames per microframe equals 48,250 Hz.
+    // bInterval = 2 gives two microframes per OUT packet, requiring 12/13 frames.
+    const auto feedback = feedback_le((6U << 16U) + (1U << 11U));
+    UsbPacketClock clock(48'000U, 4'000U, 13U);
+    assert(clock.feedback(feedback.data(), feedback.size(), true));
+    uint32_t frames = 0U;
+    for (unsigned interval = 0; interval < 4'000U; ++interval) {
+        const uint32_t packet_frames = clock.next_frames();
+        assert(packet_frames == 12U || packet_frames == 13U);
+        frames += packet_frames;
+    }
+    assert(frames == 48'250U);
+}
+
+void test_usb_clock_tracks_small_drift_without_resetting_phase()
+{
+    // Ten minutes of 2 ms transfers. A DAC alternating around 50 ppm fast
+    // occasionally needs a seventh frame even at integer 48 kHz / 8 kHz.
+    UsbPacketClock clock(48'000U, 8'000U, 7U);
+    uint64_t expected_q16 = 0;
+    uint64_t scheduled = 0;
+    for (unsigned transfer = 0; transfer < 600U * 500U; ++transfer) {
+        const auto rate = (6U << 16U) + 19U + (transfer & 1U);
+        const auto feedback = feedback_le(rate);
+        assert(clock.feedback(feedback.data(), feedback.size(), true));
+        for (unsigned packet = 0; packet < 16U; ++packet) {
+            const auto frames = clock.next_frames();
+            assert(frames == 6U || frames == 7U);
+            scheduled += frames;
+            expected_q16 += rate;
+        }
+        assert(scheduled == (expected_q16 >> 16U));
+    }
+    assert(scheduled > 600ULL * 48'000U);
+}
+
+void test_usb_packet_clock_accepts_full_speed_feedback_encodings()
+{
+    // Both encodings report 47 + 7/8 frames per one-millisecond USB frame.
+    const auto q10_14 = feedback_le((47U << 14U) + (7U << 11U));
+    const auto q16_16 = feedback_le((47U << 16U) + (7U << 13U));
+    UsbPacketClock clock_10_14(48'000U, 1'000U, 49U);
+    UsbPacketClock clock_16_16(48'000U, 1'000U, 49U);
+    assert(clock_10_14.feedback(q10_14.data(), 3U, false));
+    assert(clock_16_16.feedback(q16_16.data(), q16_16.size(), false));
+
+    uint32_t frames = 0U;
+    for (unsigned interval = 0; interval < 1'000U; ++interval) {
+        const uint32_t packet_frames = clock_10_14.next_frames();
+        assert(packet_frames == 47U || packet_frames == 48U);
+        assert(clock_16_16.next_frames() == packet_frames);
+        frames += packet_frames;
+    }
+    assert(frames == 47'875U);
+}
+
+void test_usb_packet_clock_rejects_invalid_or_over_capacity_feedback()
+{
+    const auto nominal = feedback_le(6U << 16U);
+    const auto zero = feedback_le(0U);
+    const auto fast_outlier = feedback_le((6U << 16U) + (1U << 12U));
+    const auto slow_outlier = feedback_le((6U << 16U) - (1U << 12U));
+    const auto valid_drift = feedback_le((6U << 16U) + (1U << 11U));
+    UsbPacketClock clock(48'000U, 8'000U, 8U);
+
+    assert(!clock.feedback(nullptr, nominal.size(), true));
+    assert(!clock.feedback(nominal.data(), 3U, true));
+    assert(!clock.feedback(nominal.data(), 2U, false));
+    assert(!clock.feedback(zero.data(), zero.size(), true));
+    assert(!clock.feedback(fast_outlier.data(), fast_outlier.size(), true));
+    assert(!clock.feedback(slow_outlier.data(), slow_outlier.size(), true));
+    assert(clock.feedback(valid_drift.data(), valid_drift.size(), true));
+    assert(!clock.feedback(fast_outlier.data(), fast_outlier.size(), true));
+    assert(clock.rate_hz() == 48'250U);
+
+    // Rate is plausible, but its eventual 7-frame packet cannot fit the endpoint.
+    UsbPacketClock tightly_sized_clock(48'000U, 8'000U, 6U);
+    assert(!tightly_sized_clock.feedback(valid_drift.data(), valid_drift.size(), true));
+    for (unsigned interval = 0; interval < 64U; ++interval) {
+        assert(tightly_sized_clock.next_frames() == 6U);
+    }
+}
+
+void test_usb_packet_clock_preserves_fractional_phase_across_feedback_reset()
+{
+    const auto feedback = feedback_le((6U << 16U) + (1U << 11U));
+    UsbPacketClock clock(48'000U, 8'000U, 7U);
+    assert(clock.feedback(feedback.data(), feedback.size(), true));
+    for (unsigned interval = 0; interval < 16U; ++interval) {
+        assert(clock.next_frames() == 6U);
+    }
+
+    clock.reset_feedback();
+    for (unsigned interval = 0; interval < 32U; ++interval) {
+        assert(clock.next_frames() == 6U);
+    }
+
+    // The accumulated half-frame survives the nominal-rate window. The next
+    // half-frame reaches one full frame exactly 16 intervals after feedback resumes.
+    assert(clock.feedback(feedback.data(), feedback.size(), true));
+    for (unsigned interval = 0; interval < 15U; ++interval) {
+        assert(clock.next_frames() == 6U);
+    }
+    assert(clock.next_frames() == 7U);
+}
+
+// ── USB buffering and seek discard ───────────────────────────────────────────
+
+void test_usb_transport_prefill_sizes_whole_wire_frames()
+{
+    assert(usb_transport_buffer_bytes(48'000U, 8U, kUsbStartupPrefillMs) == 24'576U);
+    // At 44.1 kHz, round the 2,822.4-frame target up before converting to bytes.
+    assert(usb_transport_buffer_bytes(44'100U, 6U, kUsbStartupPrefillMs) == 16'938U);
+    assert(usb_transport_buffer_bytes(192'000U, 8U, 0U) == 0U);
+    assert(usb_transport_buffer_bytes(192'000U, 0U, kUsbStartupPrefillMs) == 0U);
+    constexpr uint32_t max = std::numeric_limits<uint32_t>::max();
+    assert(usb_transport_buffer_bytes(max, max, max) == std::numeric_limits<std::size_t>::max());
+}
+
+void test_usb_transport_scales_ring_capacity_with_wire_rate()
+{
+    assert(usb_transport_ring_bytes(8'000U, 2U) == 64U * 1024U);
+    assert(usb_transport_ring_bytes(44'100U, 8U) == 256U * 1024U);
+    assert(usb_transport_ring_bytes(192'000U, 8U) == 1024U * 1024U);
+    assert(usb_transport_ring_bytes(768'000U, 32U) == 16U * 1024U * 1024U);
+    constexpr uint32_t max = std::numeric_limits<uint32_t>::max();
+    assert(usb_transport_ring_bytes(max, max) == 16U * 1024U * 1024U);
+}
+
+void test_usb_ring_seek_discard_preserves_post_seek_audio()
+{
+    auto ring = SpscRingBuffer::create(16U);
+    assert(ring);
+    const std::array<uint8_t, 12> before_seek{0x11};
+    const std::array<uint8_t, 6> after_seek{0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+    std::array<uint8_t, 6> output{};
+
+    assert(ring->push(before_seek.data(), before_seek.size()));
+    assert(ring->pop(output.data(), 2U));
+    ring->request_discard();
+    // The write spans the physical wrap, but still follows the seek cursor.
+    assert(ring->push(after_seek.data(), after_seek.size()));
+    ring->apply_pending_discard();
+    ring->apply_pending_discard();
+
+    assert(ring->size() == after_seek.size());
+    assert(ring->pop(output.data(), output.size()));
+    assert(output == after_seek);
+}
+
+void test_usb_ring_dop_seek_discard_preserves_marker_parity()
+{
+    constexpr std::size_t bytes_per_frame = 8U;
+    auto ring = SpscRingBuffer::create(64U);
+    assert(ring);
+    std::array<uint8_t, 3U * bytes_per_frame> before_seek{};
+    before_seek[3U] = kDopMarkerA;
+    before_seek[11U] = kDopMarkerB;
+    before_seek[19U] = kDopMarkerA;
+    std::array<uint8_t, bytes_per_frame> after_seek{};
+    after_seek[3U] = kDopMarkerB;
+    std::array<uint8_t, 2U * bytes_per_frame> output{};
+
+    assert(ring->push(before_seek.data(), before_seek.size()));
+    ring->request_discard(2U * bytes_per_frame);
+    assert(ring->push(after_seek.data(), after_seek.size()));
+    ring->apply_pending_discard();
+
+    assert(ring->size() == output.size());
+    assert(ring->pop(output.data(), output.size()));
+    assert(output[3U] == kDopMarkerA);
+    assert(output[11U] == kDopMarkerB);
+}
+
 // ── DoP framing ──────────────────────────────────────────────────────────────
 
 void test_dop_markers_chain_across_chunks()
@@ -370,6 +652,19 @@ int main()
     test_invalid_buffer_is_rejected_atomically();
     test_playback_state_machine();
     test_playback_state_machine_rejects_cross_mode_jumps();
+    test_usb_timing_history_retains_bucket_extrema_and_cumulative_loss();
+    test_usb_timing_history_ignores_rows_overwritten_by_the_circular_buffer();
+    test_usb_packet_clock_uses_output_service_interval();
+    test_usb_packet_clock_delivers_nominal_frames_without_drift();
+    test_usb_packet_clock_scales_high_speed_feedback_to_output_interval();
+    test_usb_clock_tracks_small_drift_without_resetting_phase();
+    test_usb_packet_clock_accepts_full_speed_feedback_encodings();
+    test_usb_packet_clock_rejects_invalid_or_over_capacity_feedback();
+    test_usb_packet_clock_preserves_fractional_phase_across_feedback_reset();
+    test_usb_transport_prefill_sizes_whole_wire_frames();
+    test_usb_transport_scales_ring_capacity_with_wire_rate();
+    test_usb_ring_seek_discard_preserves_post_seek_audio();
+    test_usb_ring_dop_seek_discard_preserves_marker_parity();
     test_dop_markers_chain_across_chunks();
     test_native_dsd_planar_msbf_is_chronological_copy();
     test_native_dsd_lsbf_bit_reverses_every_byte();

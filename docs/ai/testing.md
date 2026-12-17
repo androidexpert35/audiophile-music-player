@@ -76,3 +76,40 @@ fun `given playback updates when observed then ui model emits new snapshot`() = 
 Prefer `compileDebugKotlin` + a targeted `--tests` run while iterating. The native
 build is slow; only run a full assemble when the change touches native code or you
 need an APK.
+
+## Direct USB regression checks
+
+Run the host suite with CMake and a C++17 toolchain. On Windows without a
+sanitizer runtime add `-DAUDIPHILE_ENABLE_SANITIZERS=OFF` when configuring.
+
+```powershell
+cmake -S app/src/main/cpp/tests -B app/build/usb-host-tests
+cmake --build app/build/usb-host-tests --config Debug
+ctest --test-dir app/build/usb-host-tests -C Debug --output-on-failure
+```
+
+For a physical comparison, keep the same phone, DAC, cable, file, gain and
+power settings across builds. Confirm that the selected route is direct USB.
+Repeat the following on the baseline and the candidate.
+
+1. Play 44.1 kHz PCM for ten minutes, alternating foreground, rapid app
+   switches and screen-off playback. Repeat at 48 kHz and the highest supported
+   rate. Include explicit-feedback and synchronous DACs where available.
+2. Exercise a track shorter than 64 ms, seeking near EOF, volume changes,
+   pause/resume, unplug during playback and immediate reconnect. Repeat with
+   enhanced PCM, DoP and Native DSD where supported. Check transitions for
+   missing tails, replayed audio, clicks and a stuck USB claim.
+3. In debug builds, mark a glitch from the media notification. Wait at least
+   six seconds before preparing the bug report. The marker is in memory and
+   a new marker replaces it. If the device hides the action, prepare a report
+   immediately from the latest session.
+4. Inspect the 100 ms rows immediately before the mark. Compare deltas of
+   cumulative counters. A rise in `silence_bytes` during steady playback points
+   to an empty producer ring. A large `max_gap_us` with a healthy ring suggests
+   delayed completions. Compare against the nominal 64,000 µs queue and trace
+   `usb_ev` scheduling in Perfetto to distinguish CPU delays from bus delays.
+   Check `packet_errors`, `submit_errors`, and `min_active_slots` separately.
+   A missing or rejected clock update alone does not establish an audible gap.
+
+For end-to-end verification, correlate the marker with an independent DAC
+output recording. Host timing alone cannot establish sample continuity at the DAC.
