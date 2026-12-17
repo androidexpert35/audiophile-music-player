@@ -37,14 +37,19 @@ FFmpegDecoder → SUE / Hi-Res / explicit SoXR (Kotlin-owned loop, float32)
 A seek that exists before the pump attaches (track reload from a settings
 toggle, resume after pause-time sink release) must be applied with
 `nativeSeekUsbDecoder` **before** `nativeAttachUsbEngine`: the attach pre-fills
-the ring from the decoder's current position and the ring is never cleared, so
+the ring from the decoder's current position, so
 a post-attach seek audibly replays the start of the track before jumping to the
 target. Both `LibusbPcmAudioSink.play()` and `LibusbDsdAudioSink.play()` follow
 this order.
 
 `nativeStartPlayback()` prepares the ring and event thread but does not submit PCM
 transfers into an empty ring. The native decoder-pump route submits after its prefill;
-the enhanced writer submits after its first real-audio push. The enhanced selector
+the enhanced writer submits after one queue of audio or earlier at EOF. Both
+preload the OUT buffers before submitting any slot. The event thread waits
+outside libusb for the entire initial batch, including partial failure, so an
+early callback cannot queue later audio ahead of the first batch. Release the
+startup gate on every submission path and when stopping without playback.
+The enhanced selector
 must negotiate an exact Type-I PCM four-byte subslot. The writer honours the
 endpoint's advertised valid-bit resolution (for example 24-in-32) by clearing low
 padding bits. The endpoint selector returns both `bSubslotSize` and
@@ -89,6 +94,27 @@ Key source files:
   `nativeStartDsdPlayback` (transfer submission stays per-session).
 - `usb_audio_bridge.cpp`, `usb_device_controller.cpp`, `usb_iso_transfer_pool.cpp`,
   `usb_teardown.cpp`, `libusb_event_thread.cpp` — libusb UAC2 transfer + lifecycle.
+- `usb_packet_clock.h` — fixed-point frame scheduling. Resolve speed, endpoint
+  payload and interval from the selected alternate, including on DoP fallback.
+  The 32-slot queue requests 16 units of 125 µs per transfer (64 ms total).
+  Full-speed interval 1 and high-speed intervals 1–4 are supported. An async
+  alternate with explicit feedback uses a bounded IN read and rejects malformed,
+  out-of-capacity or out-of-range updates (±1%). After 250 ms of scheduled
+  audio without valid feedback the clock returns to nominal, retaining phase.
+  Stop feedback before draining OUT and wait for IN completion before freeing
+  the pool. Do not treat implicit feedback audio as a clock word.
+- `usb_session_transport.h` sizes the ring for 500 ms of wire audio rounded
+  to a power of two (64 KiB to 16 MiB). PCM producers target 128 ms of
+  read-ahead plus decoder chunk granularity to bound software volume latency.
+  Initial Native DSD read-ahead is bounded during the fallback window.
+  During seek, the producer requests discard and the sole consumer advances
+  the read cursor. Only reset a stopped ring with no concurrent consumer.
+- `usb_timing_history.{h,cpp}` and `usb_timing_report.cpp` — preallocated,
+  per-pool timing history and JNI export. The OUT callback updates 100 ms
+  buckets using lock-free atomics. Rows contain callback and resubmit timing,
+  ring occupancy, active slots, cumulative byte loss and errors, and feedback.
+  JNI retains only the diagnostic history so exporting after teardown does not
+  borrow a live USB context.
 - `uac2_descriptor_parser.cpp`, `uac2_dsd_detector.cpp` — UAC2 parsing + DSD capability.
 - `uac2_clock_control.{h,cpp}` — the ONLY encoder of the UAC2 SET_CUR clock
   transfer (bmRequestType `0x21`, Interface recipient), plus Clock Source

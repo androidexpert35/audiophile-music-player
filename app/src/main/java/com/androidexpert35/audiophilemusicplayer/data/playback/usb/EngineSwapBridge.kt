@@ -138,9 +138,8 @@ internal object EngineSwapBridge {
      * Seeks the underlying decoder to [positionUs] microseconds from stream start.
      *
      * The pump thread is halted before the seek and restarted on success so no
-     * pre-seek bytes enter the ring during the codec flush. The ring is NOT cleared
-     * (to avoid races with the ISO callback); a brief silence gap of ~43 ms
-     * (ring-capacity / byte-rate) naturally separates pre-seek and post-seek audio.
+     * pre-seek bytes enter the ring during the codec flush. The ISO consumer drops
+     * queued ring audio before its next refill. Submitted USB transfers finish normally.
      *
      * If the seek fails the pump thread is **not** restarted; the caller should
      * close and re-open the decoder.
@@ -227,8 +226,8 @@ internal object EngineSwapBridge {
      * [LibusbPcmEnhancedSink] when an FFmpeg DSP stage is active alongside a
      * libusb-ready USB DAC.
      *
-     * On the first non-empty write the native side pre-fills the ring with real
-     * audio before submitting the ISO transfer pool. Subsequent calls block until
+     * Initial writes pre-fill the ring with enough audio for the ISO transfer pool.
+     * Subsequent calls block until
      * all [byteCount] bytes have been written or a bounded back-pressure timeout
      * occurs, providing the same semantics as
      * [android.media.AudioTrack.write] with `WRITE_BLOCKING` — the Kotlin audio
@@ -261,6 +260,24 @@ internal object EngineSwapBridge {
         byteCount: Int,
         volume: Float,
     ): Int
+
+    /**
+     * Discards the enhanced writer's pre-seek ring audio on the ISO consumer.
+     *
+     * @param driverHandle Context owned by the enhanced USB sink.
+     */
+    @JvmStatic
+    external fun nativeDiscardEnhancedRing(driverHandle: Long)
+
+    /**
+     * Checks whether a completed enhanced stream has reached its final USB transfers.
+     * If end-of-stream arrived before prefill finished, this starts the transfer pool.
+     *
+     * @param driverHandle Context owned by the enhanced USB sink.
+     * @return -2 on transport failure, -1 while draining, or the remaining ISO wait in ms.
+     */
+    @JvmStatic
+    external fun nativeEnhancedIsoTailMs(driverHandle: Long): Int
 
     // ── Software volume control ───────────────────────────────────────────────────
 

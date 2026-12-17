@@ -433,7 +433,7 @@ class UsbAudioSinkFactory @Inject constructor(
                 channelMask = DSD_STEREO_CHANNELS,
                 bufferFrames = 0,
                 nativeOutputSampleRateHz = dsdFrameRateHz,     // UAC2 clock rate (e.g. 88,200 Hz for DSD64)
-                framesPerBuffer = ISO_PACKETS_PER_TRANSFER,
+                framesPerBuffer = 0,
                 routedDeviceType = UsbConstants.USB_CLASS_AUDIO,
                 routedDeviceName = device.productName ?: device.deviceName,
                 audioSessionId = 0,
@@ -843,8 +843,8 @@ class UsbAudioSinkFactory @Inject constructor(
                 sampleRateHz = format.sampleRateHz,
                 bytesPerAudioFrame = bytesPerPcmFrame,
                 endpointAddress = endpointAddress,
-                poolSize = ISO_POOL_SIZE,
-                packetsPerTransfer = ISO_PACKETS_PER_TRANSFER,
+                poolSize = UsbAudioBridge.ISO_POOL_SIZE,
+                packetsPerTransfer = UsbAudioBridge.ISO_PACKETS_PER_TRANSFER,
             )
             Log.i(TAG, "createLibusbPcmSink: nativeAllocateTransferPool → result=$poolResult")
             check(poolResult == 0) {
@@ -907,7 +907,7 @@ class UsbAudioSinkFactory @Inject constructor(
                 channelMask = format.channelCount,
                 bufferFrames = 0,
                 nativeOutputSampleRateHz = format.sampleRateHz,
-                framesPerBuffer = ISO_PACKETS_PER_TRANSFER,
+                framesPerBuffer = 0,
                 routedDeviceType = android.hardware.usb.UsbConstants.USB_CLASS_AUDIO,
                 routedDeviceName = device.productName ?: device.deviceName,
                 audioSessionId = 0,
@@ -1135,8 +1135,8 @@ class UsbAudioSinkFactory @Inject constructor(
                 sampleRateHz        = format.sampleRateHz,
                 bytesPerAudioFrame  = bytesPerPcmFrame,
                 endpointAddress     = endpointAddress,
-                poolSize            = ISO_POOL_SIZE,
-                packetsPerTransfer  = ISO_PACKETS_PER_TRANSFER,
+                poolSize            = UsbAudioBridge.ISO_POOL_SIZE,
+                packetsPerTransfer  = UsbAudioBridge.ISO_PACKETS_PER_TRANSFER,
             )
             Log.i(TAG, "createLibusbPcmEnhancedSink: nativeAllocateTransferPool → result=$poolResult")
             check(poolResult == 0) {
@@ -1163,7 +1163,7 @@ class UsbAudioSinkFactory @Inject constructor(
                 channelMask             = format.channelCount,
                 bufferFrames            = 0,
                 nativeOutputSampleRateHz = format.sampleRateHz,
-                framesPerBuffer         = ISO_PACKETS_PER_TRANSFER,
+                framesPerBuffer         = 0,
                 routedDeviceType        = android.hardware.usb.UsbConstants.USB_CLASS_AUDIO,
                 routedDeviceName        = device.productName ?: device.deviceName,
                 audioSessionId          = 0,
@@ -1223,16 +1223,6 @@ class UsbAudioSinkFactory @Inject constructor(
     private companion object {
         const val TAG = "UsbAudioSinkFactory"
         const val PATH_TAG = "AudiophilePath"
-
-        // ── libusb DSD transfer pool constants ────────────────────────────────
-        /** Pre-allocated ISO OUT transfer slots. 16 × 1 ms = 16 ms of pipeline depth. */
-        const val ISO_POOL_SIZE = 16
-
-        /**
-         * ISO packets (microframes) per transfer slot.
-         * 8 µframes × 125 µs = 1 ms per [libusb_submit_transfer] call.
-         */
-        const val ISO_PACKETS_PER_TRANSFER = 8
 
         /** USB 2.0 High-Speed microframes per second — used for bytes/µframe ceiling. */
         const val USB_HS_UFRAMES_PER_SEC = 8_000

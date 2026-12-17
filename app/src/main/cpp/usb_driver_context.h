@@ -267,6 +267,9 @@ struct UsbDriverContext {
      */
     std::unique_ptr<IsoTransferPool> transfer_pool;
 
+    /// Marks successful enhanced-PCM startup, confined to its Kotlin audio thread.
+    bool enhanced_transfers_started = false;
+
     // ── SPSC audio ring buffer ────────────────────────────────────────────────
 
     /**

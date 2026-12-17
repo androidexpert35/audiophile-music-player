@@ -217,4 +217,7 @@ void configure_current_thread_priority() noexcept
     if (setpriority(PRIO_PROCESS, 0, -16) != 0) {
         AFLOGW("setpriority(PRIO_PROCESS, 0, -16) failed errno=%d", errno);
     }
+    errno = 0;
+    const int nice = getpriority(PRIO_PROCESS, 0);
+    if (errno == 0) AFLOGD("audio thread tid=%d effective nice=%d", gettid(), nice);
 }

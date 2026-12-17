@@ -309,6 +309,12 @@ internal object UsbAudioBridge {
 
     // ── Transfer pool ─────────────────────────────────────────────────────────────
 
+    /** Keeps about 64 ms of audio scheduled in the USB host controller. */
+    internal const val ISO_POOL_SIZE = 32
+
+    /** Expresses the target 2 ms transfer duration in 125 µs USB microframes. */
+    internal const val ISO_PACKETS_PER_TRANSFER = 16
+
     /**
      * Step 4 — Pre-allocate the isochronous OUT transfer pool.
      *
@@ -316,17 +322,16 @@ internal object UsbAudioBridge {
      * [poolSize] libusb transfer descriptors and their DMA-aligned payload buffers.
      * The pool is destroyed automatically by [nativeRelease].
      *
-     * **DSD byte-rate note**: DSD stores 8 one-bit samples per byte per channel. Pass
-     * `sampleRateHz = dsdRate.sampleRateHz / 8` (the byte rate) and
-     * `bytesPerAudioFrame = 2` (stereo) so `IsoTransferPool` computes the correct
-     * per-µframe buffer size.
+     * Native DSD uses a 32-bit carrier frame per channel. DoP uses 16 DSD bits
+     * per carrier frame per channel. Both use an eight-byte stereo wire frame.
      *
      * @param handle               Context handle.
-     * @param sampleRateHz         Audio sample rate in Hz. For DSD: `bitRate / 8`.
-     * @param bytesPerAudioFrame   Bytes per interleaved audio frame (e.g., 2 for stereo DSD).
+     * @param sampleRateHz         Negotiated PCM, Native DSD or DoP carrier rate in Hz.
+     * @param bytesPerAudioFrame   Bytes per wire frame (e.g., 8 for stereo DoP).
      * @param endpointAddress      ISO OUT endpoint address (same as [nativeClaimInterface]).
-     * @param poolSize             Number of pre-allocated slots (e.g., 16).
-     * @param packetsPerTransfer   ISO packets per transfer (8 = 1 ms per submit at 8 000 µframes/s).
+     * @param poolSize             Number of pre-allocated slots.
+     * @param packetsPerTransfer   Target transfer duration in 125 µs units. Native resolves this
+     *                             to an ISO packet count using the endpoint's service interval.
      * @return 0 on success; negative on failure.
      */
     @JvmStatic

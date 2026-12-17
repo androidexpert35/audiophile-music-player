@@ -75,7 +75,7 @@ static std::size_t next_power_of_two(std::size_t n) noexcept {
 SpscRingBuffer::SpscRingBuffer(std::size_t capacity) noexcept
     : capacity_(capacity),
       mask_(capacity - 1),                              // power-of-two invariant
-      buffer_(std::make_unique<uint8_t[]>(capacity))    // zero-initialised by default
+      buffer_(new (std::nothrow) uint8_t[capacity]())
 {
     // Defensive: capacity_ must be power of two for mask_ to work correctly.
     // If this fires, next_power_of_two() in the factory has a bug.
@@ -121,7 +121,7 @@ std::unique_ptr<SpscRingBuffer> SpscRingBuffer::create(
 
     std::unique_ptr<SpscRingBuffer> ring(raw);
 
-    // Verify the payload buffer was successfully allocated by make_unique.
+    // The payload allocation can fail independently of the object allocation.
     if (ring->buffer_ == nullptr)
         return fail("out of memory allocating ring payload buffer");
 
@@ -311,6 +311,26 @@ std::size_t SpscRingBuffer::free_space() const noexcept {
     return capacity_ - size();
 }
 
+void SpscRingBuffer::request_discard(std::size_t alignment) noexcept {
+    discard_alignment_.store(std::max(alignment, std::size_t{1}), std::memory_order_relaxed);
+    discard_idx_.store(write_idx_.load(std::memory_order_relaxed), std::memory_order_release);
+    discard_pending_.store(true, std::memory_order_release);
+}
+
+void SpscRingBuffer::apply_pending_discard() noexcept {
+    if (!discard_pending_.load(std::memory_order_acquire)) return;
+    discard_pending_.exchange(false, std::memory_order_acq_rel);
+    const auto target = discard_idx_.load(std::memory_order_acquire);
+    const auto alignment = discard_alignment_.load(std::memory_order_relaxed);
+    const auto read = read_idx_.load(std::memory_order_relaxed);
+    const auto pending = target - read;
+    // The consumer may already have passed the target. An unsigned distance
+    // beyond capacity identifies that case even when a cursor wraps.
+    if (pending <= capacity_) {
+        read_idx_.store(read + (pending - pending % alignment), std::memory_order_release);
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SpscRingBuffer::reset
 // ─────────────────────────────────────────────────────────────────────────────
@@ -327,6 +347,7 @@ std::size_t SpscRingBuffer::free_space() const noexcept {
 void SpscRingBuffer::reset() noexcept {
     write_idx_.store(0, std::memory_order_seq_cst);
     read_idx_.store(0,  std::memory_order_seq_cst);
+    discard_pending_.store(false, std::memory_order_relaxed);
     SPSC_LOGD("SpscRingBuffer::reset: indices zeroed, capacity=%zu B", capacity_);
 }
 

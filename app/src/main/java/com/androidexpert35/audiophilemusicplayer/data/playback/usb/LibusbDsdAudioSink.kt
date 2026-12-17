@@ -329,8 +329,8 @@ internal class LibusbDsdAudioSink(
                 sampleRateHz = dsdFrameRateHz,
                 bytesPerAudioFrame = dsdBytesPerFrame,
                 endpointAddress = dsdEndpointAddress,
-                poolSize = ISO_POOL_SIZE,
-                packetsPerTransfer = ISO_PACKETS_PER_TRANSFER,
+                poolSize = UsbAudioBridge.ISO_POOL_SIZE,
+                packetsPerTransfer = UsbAudioBridge.ISO_PACKETS_PER_TRANSFER,
             )
             Log.i(TAG, "init: nativeAllocateTransferPool → result=$poolResult")
             check(poolResult == 0) {
@@ -417,7 +417,7 @@ internal class LibusbDsdAudioSink(
 
     /**
      * Receives the end-of-stream notification from the native pump thread.
-     * The JNI layer calls `onDecoderEof()V` once the pump exhausts the decoder.
+     * The JNI layer calls `onDecoderEof()V` after the pump drains its final USB audio.
      */
     @Keep
     private inner class EofListener {
@@ -607,15 +607,6 @@ internal class LibusbDsdAudioSink(
 
     private companion object {
         const val TAG = "LibusbDsdSink"
-
-        /** Pre-allocated ISO OUT transfer slots. 16 × 1 ms = 16 ms of pipeline depth. */
-        const val ISO_POOL_SIZE = 16
-
-        /**
-         * ISO packets (microframes) per transfer slot.
-         * 8 µframes × 125 µs = 1 ms per transfer submit.
-         */
-        const val ISO_PACKETS_PER_TRANSFER = 8
 
         /** Stereo DSD: two channels (Left + Right) per USB audio frame. */
         const val DSD_STEREO_CHANNELS = 2

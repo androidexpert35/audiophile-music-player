@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import com.androidexpert35.audiophilemusicplayer.data.playback.AUDIPHILE_PATH_TAG
 import com.androidexpert35.audiophilemusicplayer.data.playback.Decision
@@ -20,6 +21,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelineP
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.SueInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.restartTicker
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbOutputSink
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmEnhancedSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbAudioSinkFactory
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsPreferences
 import com.androidexpert35.audiophilemusicplayer.di.ApplicationScope
@@ -188,6 +190,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     private var playWhenReady: Boolean = false
     private var writeLoopRunning: Boolean = false
+    private var pendingEnhancedTail: Runnable? = null
     private var activeDsdPlaybackContext: DsdPlaybackContext? = null
     private var currentPathType: PathType = PathType.STANDARD_PCM
     private var currentRateDecision: Decision = Decision.Bypass
@@ -332,6 +335,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     private fun pauseAndReleaseOutputInternal(): Boolean {
         playWhenReady = false
+        cancelEnhancedTail()
         return try {
             sink?.pause()
             val pausedPositionMs = snapshotCurrentPlaybackPositionMs()
@@ -392,6 +396,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             Log.e(TAG, "seekTo rejected target=${positionMs}ms; retaining current position")
             return@post
         }
+        cancelEnhancedTail()
 
         playStartPositionMs = positionMs.coerceAtLeast(0L)
         // Libusb sinks expose an absolute frame epoch after seek. Capturing it
@@ -811,7 +816,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
      * (pause / seek / stop) interleaved with sample writes.
      */
     private fun writeLoopIteration() {
-        if (!writeLoopRunning) return
+        if (!writeLoopRunning || pendingEnhancedTail != null) return
         if (!playWhenReady) {
             writeLoopRunning = false
             return
@@ -970,6 +975,53 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             return
         }
 
+        val enhancedSink = sink as? LibusbPcmEnhancedSink
+        if (enhancedSink != null) {
+            waitForEnhancedTail(enhancedSink)
+        } else {
+            advanceAfterTrackEnd()
+        }
+    }
+
+    private fun waitForEnhancedTail(enhancedSink: LibusbPcmEnhancedSink) {
+        val ringDeadline = SystemClock.uptimeMillis() + USB_RING_DRAIN_TIMEOUT_MS
+        val drain = object : Runnable {
+            private var waitingForIsoTail = false
+
+            override fun run() {
+                if (waitingForIsoTail) {
+                    pendingEnhancedTail = null
+                    advanceAfterTrackEnd()
+                    return
+                }
+                val waitMs = enhancedSink.endOfStreamTailMs()
+                if (waitMs < -1L || (waitMs == -1L && SystemClock.uptimeMillis() >= ringDeadline)) {
+                    pendingEnhancedTail = null
+                    val reason = "Direct USB output failed while draining the final audio"
+                    if (recoverFromDirectUsbWriteFailure(enhancedSink, reason)) {
+                        handler.post(writeLoopRunnable)
+                    } else {
+                        reportPlaybackError(logMessage = reason, userMessage = reason)
+                    }
+                } else if (waitMs == 0L) {
+                    pendingEnhancedTail = null
+                    advanceAfterTrackEnd()
+                } else {
+                    waitingForIsoTail = waitMs > 0L
+                    handler.postDelayed(this, if (waitingForIsoTail) waitMs else USB_DRAIN_POLL_MS)
+                }
+            }
+        }
+        pendingEnhancedTail = drain
+        drain.run()
+    }
+
+    private fun cancelEnhancedTail() {
+        pendingEnhancedTail?.let(handler::removeCallbacks)
+        pendingEnhancedTail = null
+    }
+
+    private fun advanceAfterTrackEnd() {
         // A URI-only entry is the normal non-gapless path. When even that is
         // missing (a lost/failed enqueueNext), re-ask the listener before
         // ending: the engine manager caches the follower the playlist adapter
@@ -1283,6 +1335,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
     // ── Resource lifecycle ───────────────────────────────────────────────────
 
     private fun releaseCurrentPlaybackResources() {
+        cancelEnhancedTail()
         runCatching { sink?.stop() }
         runCatching { sink?.close() }
         sink = null
@@ -1407,6 +1460,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
          * blocking FFmpeg read.
          */
         const val LIBUSB_EOF_POLL_INTERVAL_MS = 50L
+        const val USB_RING_DRAIN_TIMEOUT_MS = 2_000L
+        const val USB_DRAIN_POLL_MS = 10L
 
         const val PATH_TAG = AUDIPHILE_PATH_TAG
 

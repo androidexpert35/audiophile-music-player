@@ -22,14 +22,21 @@ int usb_transport_prepare(UsbDriverContext *ctx, const char *log_tag) noexcept
     }
 
     // ── Ring buffer ──────────────────────────────────────────────────────────
+    const auto &config = ctx->transfer_pool->config();
+    const auto ring_bytes = usb_transport_ring_bytes(
+            config.sample_rate_hz, config.bytes_per_audio_frame);
     std::string ring_error;
-    ctx->ring_buffer = SpscRingBuffer::create(kDefaultRingBufferBytes, &ring_error);
+    ctx->ring_buffer = SpscRingBuffer::create(ring_bytes, &ring_error);
     if (!ctx->ring_buffer) {
         TRLOGE("%s: SpscRingBuffer::create failed — %s", log_tag, ring_error.c_str());
         return -3;
     }
-    TRLOGI("%s: ring buffer created (%zu KB)",
-           log_tag, ctx->ring_buffer->capacity() / 1024UL);
+    const auto bytes_per_second = static_cast<uint64_t>(config.sample_rate_hz) *
+            config.bytes_per_audio_frame;
+    TRLOGI("%s: %zu KiB ring holds %.0f ms at %u frames/s × %u bytes/frame",
+           log_tag, ring_bytes / 1024U,
+           1000.0 * static_cast<double>(ring_bytes) / bytes_per_second,
+           config.sample_rate_hz, config.bytes_per_audio_frame);
 
     // ── Attach ring to the transfer pool ─────────────────────────────────────
     // From this point the ISO callback pops audio bytes from the ring on every
@@ -38,8 +45,8 @@ int usb_transport_prepare(UsbDriverContext *ctx, const char *log_tag) noexcept
     TRLOGD("%s: ring buffer attached to transfer pool", log_tag);
 
     // ── libusb event thread ──────────────────────────────────────────────────
-    // Must be running BEFORE any transfer is submitted — otherwise the first
-    // completion callback would never fire and the ring would stall.
+    // Prepare the thread before submitting. It stays behind its startup gate
+    // until the submission batch finishes, even if a callback is already due.
     std::string evt_error;
     ctx->event_thread = LibusbEventThread::create(ctx->usb_ctx, &evt_error);
     if (!ctx->event_thread) {

@@ -99,7 +99,7 @@ static inline bool is_valid_handle(jlong h) noexcept {
                                   kUsbDriverLowestErrorSentinel);
 }
 
-// Ring capacity: kDefaultRingBufferBytes in usb_session_transport.h.
+// Ring capacity and the shorter startup target are independently time-based.
 
 /**
  * Seeds a DSD session with transport-valid silence before ISO submission.
@@ -110,7 +110,7 @@ static inline bool is_valid_handle(jlong h) noexcept {
  */
 static void prefill_dsd_silence(
         SpscRingBuffer *ring,
-        DsdWireMode mode) noexcept {
+        DsdWireMode mode, uint32_t rate_hz) noexcept {
     if (!ring) return;
 
     constexpr std::size_t kFrameBytes = 8U;
@@ -134,7 +134,7 @@ static void prefill_dsd_silence(
         }
     }
 
-    const std::size_t target = ring->capacity() / 2U;
+    const auto target = usb_transport_buffer_bytes(rate_hz, kFrameBytes, kUsbStartupPrefillMs);
     std::size_t filled = 0U;
     while (filled + chunk.size() <= target && ring->push(chunk.data(), chunk.size())) {
         filled += chunk.size();
@@ -978,6 +978,9 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
     }
 
     IsoTransferPoolConfig cfg;
+    cfg.device_fd = ctx->device_fd;
+    cfg.interface_number = ctx->claimed_interface_number;
+    cfg.alternate_setting = ctx->active_alt_setting;
     cfg.sample_rate_hz        = static_cast<uint32_t>(sampleRateHz);
     cfg.bytes_per_audio_frame = static_cast<uint32_t>(bytesPerAudioFrame);
     cfg.endpoint_address      = static_cast<uint8_t>(endpointAddress);
@@ -1022,14 +1025,14 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
  *
  * ### Startup sequence
  *
- *  1. Create SpscRingBuffer (128 KB — 43 ms of audio at 192 kHz / 32-bit stereo).
+ *  1. Create SpscRingBuffer sized for the negotiated wire rate.
  *  2. Attach the ring buffer pointer to the IsoTransferPool so iso_transfer_callback
  *     can pop audio bytes on each transfer completion.
  *  3. Create LibusbEventThread — the thread starts immediately and begins
  *     calling libusb_handle_events_timeout_completed() in its loop.
  *  4. Return without submitting transfers. `nativeAttachUsbEngine()` submits
  *     after the native decoder pump pre-fills the ring; the enhanced Kotlin
- *     writer submits after its first real-audio ring push.
+ *     writer submits once it has one queue of audio or reaches EOF.
  *  5. On any failure, clean up all newly created resources and leave the pool
  *     allocated (nativeRelease() will free it) but not streaming.
  *
@@ -1079,10 +1082,10 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
     // The correct sequence is:
     //   nativeStartPlayback   → ring created, pool attached, event thread running
     //                           NO transfer submission here ← THIS STEP
-    //   nativeAttachUsbEngine → pump starts, ring pre-fills to ~50%, THEN
+    //   nativeAttachUsbEngine → pump starts, ring pre-fills one queue, THEN
     //                           IsoTransferPool::submit_all_transfers() is called
     //   nativeWriteToRingBuffer → enhanced PCM is converted/pushed, THEN the
-    //                           transfer pool is submitted on its first write
+    //                           transfer pool is submitted at prefill or EOF
     //
     // See engine_swap_bridge.cpp nativeAttachUsbEngine for the pre-fill wait
     // and the submit_all_transfers() call that actually starts the ISO pipeline.
@@ -1322,7 +1325,8 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
         }
     }
 
-    prefill_dsd_silence(ctx->ring_buffer.get(), ctx->dsd_wire_mode);
+    prefill_dsd_silence(ctx->ring_buffer.get(), ctx->dsd_wire_mode,
+                        ctx->transfer_pool->config().sample_rate_hz);
 
     // ── Step G0: Cold-boot the ISO streaming interface ────────────────────────
     //
@@ -1336,7 +1340,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
     //
     // Moving the cold boot to nativeAttachUsbEngine (as previously implemented)
     // was wrong because nativeStartDsdPlayback's Step G (below) already submits
-    // all 16 silence slots to keep the DAC clock alive.  Any SET_INTERFACE after
+    // all silence slots to keep the DAC clock alive.  Any SET_INTERFACE after
     // that submit loop operates on live in-flight ISO transfers, causing the USB
     // host controller to abort them with LIBUSB_ERROR_IO (-1).
     //
@@ -1422,11 +1426,13 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
     bool         any_fail       = false;
     uint32_t     submitted      = 0;
 
+    ctx->transfer_pool->begin_timing_capture();
     for (std::size_t i = 0; i < transfers.size(); ++i) {
         slots[i].in_flight.store(true, std::memory_order_release);
 
         const int rc = libusb_submit_transfer(transfers[i]);
         if (rc != LIBUSB_SUCCESS) {
+            ctx->transfer_pool->note_initial_submit_failure();
             ULOGE("nativeStartDsdPlayback: libusb_submit_transfer slot[%zu] failed: "
                   "%s (%d)", i, libusb_error_name(rc), rc);
             slots[i].in_flight.store(false, std::memory_order_release);
@@ -1437,6 +1443,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_UsbAudioBridge_
         }
     }
 
+    ctx->event_thread->initial_submission_finished();
     if (any_fail) {
         if (ctx->dsd_manager) {
             ULOGE("nativeStartDsdPlayback: %zu/%zu slot(s) submitted — "

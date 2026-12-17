@@ -191,17 +191,54 @@ public:
     // ── Status ────────────────────────────────────────────────────────────────
 
     /**
-     * Returns true once the decoder has signalled EOF.
+     * Returns true once the decoded tail has had time to leave the USB queue.
      *
      * The Kotlin layer should poll this (or use the on_eof callback) to detect
      * end-of-track and enqueue the next item.
      *
-     * @return  true after read_pcm/read_dsd returns kDecoderEof.
+     * @return true once playback can advance to the next track.
      */
     bool is_eof() const noexcept
     {
         return eof_.load(std::memory_order_acquire);
     }
+
+    /**
+     * Indicates that startup can submit a short track with a partially filled ring.
+     * End-of-track notification still waits for the buffered audio to play.
+     */
+    bool decoder_reached_eof() const noexcept
+    {
+        return decoder_eof_.load(std::memory_order_acquire);
+    }
+
+    /**
+     * Sets the ISO queue time that remains after the last byte leaves the ring.
+     * Set before starting the pump.
+     *
+     * @param duration_ms Rounded-up duration of all in-flight transfers.
+     */
+    void set_iso_queue_duration_ms(uint32_t duration_ms) noexcept
+    {
+        iso_queue_duration_ms_ = duration_ms;
+    }
+
+    /**
+     * Limits native DSD decode-ahead while the DAC can still switch to DoP.
+     * Set before starting the pump.
+     *
+     * @param duration_ms Native DSD stall observation window in milliseconds.
+     */
+    void set_native_dsd_observation_ms(uint32_t duration_ms) noexcept
+    {
+        native_dsd_observation_ms_ = duration_ms;
+    }
+
+    /**
+     * Drops queued pre-seek audio on the ISO consumer thread.
+     * Call while the decoder pump is stopped.
+     */
+    void discard_pending_audio() noexcept;
 
     /**
      * Returns the cumulative count of recoverable decode errors since start().
@@ -320,6 +357,9 @@ private:
     std::thread                 pump_thread_;
     std::atomic<bool>           should_stop_{false};
     std::atomic<bool>           eof_{false};
+    std::atomic<bool>           decoder_eof_{false};
+    uint32_t                    iso_queue_duration_ms_ = 0;
+    uint32_t                    native_dsd_observation_ms_ = 0;
     std::atomic<uint32_t>       recoverable_error_count_{0};
     std::function<void()>       on_eof_callback_;
 

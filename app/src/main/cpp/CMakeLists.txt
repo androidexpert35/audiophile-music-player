@@ -14,6 +14,8 @@
 #   ffmpeg_audio_decoder.h/.cpp — FFmpeg implementation of IAudioDecoder
 #   decoder_to_ring_bridge.h/.cpp — pump thread: decoder → SpscRingBuffer
 #   engine_swap_bridge.cpp      — JNI for ACTION_USB_DEVICE_ATTACHED hot-plug
+#   usb_timing_history.cpp     — bounded ISO timing history
+#   usb_timing_report.cpp      — selected session snapshots and JNI export
 #
 # Two-mode build:
 #  - If app/src/main/jniLibs/<ABI>/libavformat.so exists, the full bridge
@@ -71,6 +73,8 @@ set(AUDIPHILE_TRANSPORT_SOURCES
     uac2_clock_control.cpp
     usb_device_controller.cpp
     usb_iso_transfer_pool.cpp
+    usb_timing_history.cpp
+    usb_timing_report.cpp
     spsc_ring_buffer.cpp
     pcm_wire_formatter.cpp
     usb_playback_state.cpp

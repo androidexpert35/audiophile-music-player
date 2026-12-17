@@ -8,50 +8,10 @@
 // and silenced at construction; no USB transaction is initiated until Step 5
 // calls libusb_submit_transfer() on each slot in the ring.
 //
-// ── USB High-Speed isochronous microframe arithmetic ────────────────────────
-//
-// USB 2.0 High-Speed divides time into 125 µs "microframes":
-//   8 microframes per 1 ms frame × 8000 frames/sec = 8000 µframes/sec
-//
-// Audio data rate at sample_rate_hz with bytes_per_audio_frame bytes/sample:
-//   bytes_per_sec = sample_rate_hz × bytes_per_audio_frame
-//   bytes_per_uframe_exact = bytes_per_sec / 8000
-//
-// Because some sample rates (e.g., 44.1 kHz, 88.2 kHz, 352.8 kHz) are not
-// evenly divisible by 8000, bytes_per_uframe is fractional.  The standard
-// approach is ceiling-division: allocate the maximum possible bytes per packet
-// and let the hardware (or a feedback endpoint in Step 5) regulate the actual
-// count.  This wastes ≤ 1 sample per microframe but never under-allocates.
-//
-//   bytes_per_uframe_ceil = ceil(sample_rate_hz / 8000) × bytes_per_audio_frame
-//
-// Reference calculations for common sample rates / 32-bit stereo (8 B/frame):
-//   44 100 Hz → ceil(5.5125)  ×8 =  6×8 =  48 B/µframe
-//   48 000 Hz → ceil(6.0)     ×8 =  6×8 =  48 B/µframe
-//   88 200 Hz → ceil(11.025)  ×8 = 12×8 =  96 B/µframe
-//   96 000 Hz → ceil(12.0)    ×8 = 12×8 =  96 B/µframe
-//  176 400 Hz → ceil(22.05)   ×8 = 23×8 = 184 B/µframe
-//  192 000 Hz → ceil(24.0)    ×8 = 24×8 = 192 B/µframe  ← design target
-//  352 800 Hz → ceil(44.1)    ×8 = 45×8 = 360 B/µframe  (DSD64 DoP)
-//  384 000 Hz → ceil(48.0)    ×8 = 48×8 = 384 B/µframe
-//
-// Buffer sizes at 8 packets/transfer:
-//   192 000 Hz → 192 B/µframe × 8 packets = 1 536 B/transfer
-//   384 000 Hz → 384 B/µframe × 8 packets = 3 072 B/transfer  (HS max packet!)
-//
-// ── Pool sizing rationale ────────────────────────────────────────────────────
-//
-// N transfers × P packets/transfer = N×P microframes of buffered audio.
-//
-// With N=16, P=8:
-//   16 × 8 = 128 µframes = 16 ms of pre-allocated audio in the ring.
-//   At 192 kHz this holds 16 × 1536 = 24 576 bytes ≈ 24 KB.
-//
-// 16 ms provides adequate safety margin against CPU scheduling jitter on
-// Android (SCHED_FIFO audio threads have ≤ 5 ms worst-case latency).
-// Increasing to N=32 doubles buffer RAM and latency but reduces dropout risk
-// on devices with poor USB host controller scheduling.
-//
+// The standard queue holds 32 × 2 ms of audio. The requested duration uses
+// 125 µs units. At allocation the negotiated bus speed and endpoint bInterval
+// determine the actual packet count. Buffers can hold the advertised maximum
+// whole frames, including occasional extra frames requested by the DAC.
 // ── Memory alignment ─────────────────────────────────────────────────────────
 //
 // Payload buffers are aligned to 64 bytes (ARM64 L1 cache line size).
@@ -80,8 +40,11 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "usb_packet_clock.h"
 
 #include "dsd_wire_mode.h"   // kPcmSilenceByte / kNativeDsdSilenceByte
+
+namespace usb_timing { class History; }
 
 // Forward declarations — the pool holds raw pointers but doesn't expose
 // libusb internals to callers above the data layer.
@@ -113,16 +76,23 @@ class SpscRingBuffer;
  * @property pool_size               Number of transfer slots in the ring (N).
  *                                   Typical values: 8 (low-latency), 16
  *                                   (balanced), 32 (dropout-resistant).
- * @property packets_per_transfer    ISO packets per libusb_transfer struct (P).
- *                                   Each packet is one 125 µs USB microframe
- *                                   worth of audio.  Typical: 8 (1 ms/transfer).
+ * @property packets_per_transfer    Requested duration in 125 µs units. The
+ *                                   resolved pool stores actual ISO packets.
  */
 struct IsoTransferPoolConfig {
     uint32_t sample_rate_hz          = 192'000;
     uint32_t bytes_per_audio_frame   = 8;      ///< e.g., 2ch × 4 bytes = 8
     uint8_t  endpoint_address        = 0;
-    uint32_t pool_size               = 16;     ///< N — number of transfer slots
-    uint32_t packets_per_transfer    = 8;      ///< P — microframes per transfer
+    uint32_t pool_size               = 32;
+    uint32_t packets_per_transfer    = 16;  ///< Requested in 125 µs units, resolved at creation.
+    int interface_number             = -1;
+    int alternate_setting            = -1;
+    int device_fd                    = -1;  ///< Borrowed, only used for wrapped-device speed lookup.
+    uint32_t intervals_per_second    = 0;
+    uint32_t max_frames              = 0;
+    bool high_speed                  = true;
+    uint8_t feedback_endpoint        = 0;
+    uint8_t feedback_bytes           = 0;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -327,12 +297,19 @@ public:
     [[nodiscard]] const IsoTransferPoolConfig &config() const noexcept { return cfg_; }
 
     /**
-     * Bytes per USB microframe (125 µs), ceiling-rounded for fractional rates.
-     *
-     * This is the configured `iso_packet_desc[i].length` on every packet of
-     * every transfer in the pool.
-     *
-     * @return  Bytes per micro-frame = ceil(sample_rate / 8000) × bytes_per_frame.
+     * Adds the accepted feedback rate and cumulative rejection count to USB diagnostics.
+     * A zero rate indicates that no current feedback estimate is available.
+     */
+    void set_timing_feedback(uint32_t rate_hz, uint32_t rejected_updates) noexcept;
+
+    /** Publishes this pool's history immediately before the initial submissions. */
+    void begin_timing_capture() noexcept;
+
+    /** Counts a failed initial submission for the exported USB timeline. */
+    void note_initial_submit_failure() noexcept;
+
+    /**
+     * Maximum whole-frame payload in bytes for one service interval.
      */
     [[nodiscard]] uint32_t bytes_per_uframe()        const noexcept { return bytes_per_uframe_; }
 
@@ -428,54 +405,11 @@ public:
         underrun_count_.fetch_add(1, std::memory_order_relaxed);
     }
 
-    /**
-     * Increment the cumulative ISO callback invocation counter and return its
-     * previous value (0-based: first call returns 0).
-     *
-     * Used exclusively by the first-5-callbacks diagnostic trace inside
-     * `iso_transfer_callback`.  Silenced automatically once `count >= 5` by
-     * the caller so the counter imposes zero overhead during steady-state audio.
-     *
-     * @return  Zero-based invocation index before this increment.
-     */
-    uint32_t increment_callback_fire_count() noexcept {
-        return callback_fire_count_.fetch_add(1, std::memory_order_relaxed);
-    }
-
-    // ── Bresenham fractional-rate packet sizing ────────────────────────────────
-    //
-    // USB High-Speed delivers exactly 8000 microframes per second.  For sample
-    // rates that are NOT integer multiples of 8000 (44.1, 88.2, 176.4, 352.8 kHz
-    // and DSD64/DSD128 byte rates), the ideal samples-per-µframe is fractional.
-    //
-    // The naive ceiling approach allocates ceil(sr/8000) samples per every µframe,
-    // which over-delivers data:
-    //   44 100 Hz × 8 B/frame → ideal 352 800 B/s
-    //   Ceiling: ceil(5.5125) = 6 → 6 × 8000 × 8 = 384 000 B/s  (+8.8% ≡ pitch shift)
-    //
-    // The Bresenham (integer-DDA) accumulator distributes floor/ceil packet sizes
-    // so the long-term average exactly matches the nominal sample rate:
-    //   accumulator += sample_rate_hz          (add nominal rate each µframe)
-    //   frames_this_µframe = acc / 8000        (integer floor)
-    //   acc %= 8000                            (carry fractional remainder forward)
-    //   bytes_this_µframe = frames × bpf
-    //
-    // Over any multiple of (8000 / gcd(sr, 8000)) consecutive µframes the
-    // total byte count equals exactly sample_rate_hz × bytes_per_audio_frame /
-    // 8000 per µframe — no pitch shift, no buffer overflow.
 
     /**
-     * Compute per-packet byte counts for the next transfer using the Bresenham
-     * phase accumulator, then advance the accumulator state.
-     *
-     * Called once per transfer resubmission from `iso_transfer_callback` (on the
-     * libusb event thread) and once per slot from `allocate()` (on the JNI init
-     * thread, before any submissions).  Both call sites are serialised — no
-     * concurrent access to `fractional_accumulator_` is possible.
-     *
-     * The maximum bytes for any single packet is `ceil(sample_rate / 8000) ×
-     * bytes_per_audio_frame = bytes_per_uframe_`, which is ≤ the allocated
-     * `buffer_size_per_xfer_ / packets_per_transfer`.  No buffer overflow can occur.
+     * Advance the packet clock across one transfer. Initial allocation seeds
+     * nominal lengths. Only the libusb event thread subsequently changes phase
+     * or applies feedback. Each length fits the negotiated endpoint payload.
      *
      * @param packet_lengths_out  Caller-provided array of at least
      *                            `packets_per_transfer` uint32_t elements.
@@ -485,6 +419,14 @@ public:
      *                            new `libusb_transfer::length` when resubmitting.
      */
     uint32_t compute_next_transfer_lengths(uint32_t *packet_lengths_out) noexcept;
+
+    /** Poll an explicit sync endpoint from the event thread, at most once per OUT completion. */
+    void poll_feedback() noexcept;
+    /** Stop accepting new clock reads before draining either a session or a DSD alternate. */
+    void stop_feedback() noexcept;
+    bool feedback_pending() const noexcept {
+        return feedback_pending_.load(std::memory_order_acquire);
+    }
 
     // ── Initial transfer submission ────────────────────────────────────────────
 
@@ -496,9 +438,9 @@ public:
      *
      * This function MUST be called AFTER:
      *   1. `attach_ring_buffer()` — the callback needs a ring to drain.
-     *   2. The LibusbEventThread is running — the event loop must be alive to
-     *      receive the first completion callbacks.
-     *   3. The SPSC ring contains at least 50% capacity of real audio data —
+     *   2. The LibusbEventThread is waiting at its startup gate. Release it
+     *      after this function returns, including on partial failure.
+     *   3. The SPSC ring has one queue of real audio or reached EOF —
      *      submitting with an empty ring causes the first callbacks to output
      *      sustained silence.  UAC2 DACs may respond with LIBUSB_TRANSFER_STALL
      *      after prolonged silence in their active streaming alt setting, which
@@ -660,6 +602,10 @@ public:
     static constexpr int64_t kDsdObservationWindowNs = 200'000'000LL;
 
 private:
+    friend void iso_transfer_callback(libusb_transfer *transfer);
+
+    std::shared_ptr<usb_timing::History> timing_history_;
+
     /**
      * Private constructor — only callable from `create()`.
      * Sets derived constants from cfg; does NOT allocate libusb resources.
@@ -687,14 +633,14 @@ private:
     uint32_t                           bytes_per_uframe_     = 0;
     uint32_t                           buffer_size_per_xfer_ = 0;
 
-    /// Bresenham phase accumulator for fractional-sample-rate packet sizing.
-    ///
-    /// Holds the running fractional remainder (always in [0, USB_HS_UFRAMES_PER_SEC))
-    /// across all microframe packets submitted by this pool.  Modified exclusively by
-    /// compute_next_transfer_lengths(), which is called only from allocate() (before any
-    /// submission) and from iso_transfer_callback (on the single libusb event thread).
-    /// No atomic needed — both call sites are serialised.
-    uint32_t                           fractional_accumulator_ = 0U;
+    UsbPacketClock clock_;
+    libusb_transfer *feedback_ = nullptr;
+    uint8_t feedback_data_[4]{};
+    std::atomic<bool> feedback_pending_{false};
+    std::atomic<bool> feedback_stopped_{false};
+    uint32_t feedback_rejections_ = 0;
+    uint32_t intervals_without_feedback_ = 0;
+    static void feedback_complete(libusb_transfer *transfer) noexcept;
 
     /// libusb_transfer* ring — one entry per pool slot.
     std::vector<libusb_transfer *>     transfers_;
@@ -720,11 +666,6 @@ private:
     /// transfer; read by the monitoring layer via underrun_count().
     std::atomic<uint64_t>              underrun_count_{0};
 
-    /// Cumulative ISO callback invocation count.
-    /// Incremented (relaxed) inside iso_transfer_callback for the first-5-
-    /// callbacks diagnostic trace.  Not a correctness-critical counter;
-    /// relaxed ordering is sufficient since no audio data ordering is implied.
-    std::atomic<uint32_t>              callback_fire_count_{0};
 
     // ── DSD stall observation window (Step 13) ────────────────────────────────
 
@@ -784,15 +725,10 @@ private:
  *     loop on a broken USB bus.
  *
  *  4. **iso_packet_desc walk** — only on COMPLETED and recoverable ERROR.
- *     Checks each packet's individual status and actual_length.  Short packets
- *     (actual_length < descriptor length) are noted via an atomic counter
- *     on the pool for Step 6 feedback-endpoint adjustment.
+ *     Preserve individual packet errors and short lengths in the timing history.
  *
- *  5. **Silent buffer refill** — `memset(transfer->buffer, 0, transfer->length)`
- *     fills the entire transfer's buffer with mathematical zeros before
- *     re-submission.  This guarantees absolute digital silence when the audio
- *     producer ring has no data ready, and ensures no stale audio data is
- *     re-sent on error paths.
+ *  5. **Audio refill** — take whole frames from the ring and fill any
+ *     missing bytes with the selected format's idle pattern.
  *
  *  6. **`libusb_submit_transfer()`** — re-enqueues the transfer on the USB host
  *     controller's isochronous schedule.  If submit fails (e.g. LIBUSB_ERROR_NO_DEVICE),

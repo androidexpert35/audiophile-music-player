@@ -34,7 +34,7 @@
 //       c. Registers an optional JNI EOF callback.
 //       d. Sets the initial software volume scalar.
 //       e. Starts the bridge pump thread so the ring begins filling.
-//       f. Waits (up to 2 s) for the ring to reach 50% capacity.
+//       f. Waits up to 2 s for one PCM queue or decoder EOF.
 //       g. Submits PCM transfers after pre-fill, or leaves already-running DSD
 //          transfers untouched.
 //
@@ -90,6 +90,7 @@
 #include "dsd_playback_manager.h"
 #include "jni_global_ref.h"          // RAII global-ref ownership for callbacks
 #include "libusb/libusb.h"
+#include "usb_session_transport.h"
 
 // ── Logging ───────────────────────────────────────────────────────────────────
 
@@ -132,6 +133,24 @@ static constexpr std::size_t RING_WRITE_CHUNK_BYTES = 16U * 1024U;
 static constexpr int RING_WRITE_TIMEOUT_MS = 2000;
 /// Back-pressure polling interval, aligned with the existing native pump cadence.
 static constexpr useconds_t RING_WRITE_POLL_US = 500U;
+
+/// Upper bound for the audio already queued in the kernel after the ring empties.
+static uint32_t iso_queue_duration_ms(const IsoTransferPoolConfig &config) noexcept
+{
+    if (config.intervals_per_second == 0U) return 0U;
+    const uint64_t intervals = static_cast<uint64_t>(config.pool_size) *
+            config.packets_per_transfer;
+    return static_cast<uint32_t>(
+            (intervals * 1000U + config.intervals_per_second - 1U) /
+            config.intervals_per_second);
+}
+
+static std::size_t pcm_prefill_bytes(const UsbDriverContext &ctx) noexcept
+{
+    const auto &config = ctx.transfer_pool->config();
+    return std::min(ctx.ring_buffer->capacity() / 2U, usb_transport_buffer_bytes(
+            config.sample_rate_hz, config.bytes_per_audio_frame, iso_queue_duration_ms(config)));
+}
 
 // Handle validation (including the ARM64 MTE / HWASan tagged-pointer contract)
 // is shared with usb_audio_bridge.cpp via usb_handle_validation.h.
@@ -324,8 +343,8 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     //   nativeInitWithFileDescriptor → nativeClaimInterface →
     //   nativeAllocateTransferPool   → nativeStartPlayback (ring + ISO) →
     //   nativeAttachUsbEngine (this)
-    if (!ctx->ring_buffer) {
-        ESBLOGE("nativeAttachUsbEngine: ring_buffer is null — "
+    if (!ctx->ring_buffer || !ctx->transfer_pool) {
+        ESBLOGE("nativeAttachUsbEngine: transport is not prepared — "
                 "call nativeStartPlayback before attaching the decoder");
         return static_cast<jlong>(SWAP_ERR_RING_NOT_READY);
     }
@@ -342,7 +361,11 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     }
     if (ctx->was_dsd_session) {
         bridge->set_dsd_wire_mode(ctx->dsd_wire_mode);
+        if (ctx->dsd_manager) {
+            bridge->set_native_dsd_observation_ms(DsdPlaybackManager::kObservationWindowMs);
+        }
     }
+    bridge->set_iso_queue_duration_ms(iso_queue_duration_ms(ctx->transfer_pool->config()));
     if (!ctx->producer_coordinator ||
         !ctx->producer_coordinator->attach(bridge.get())) {
         ESBLOGE("nativeAttachUsbEngine: a producer is already attached");
@@ -439,7 +462,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     }
     (void)ctx->playback_state.transition_to(UsbPlaybackState::Priming);
 
-    // ── Pre-fill wait: block until ring reaches ≥ 50% capacity ───────────────
+    // ── PCM pre-fill: buffer one queue of audio before the first submit ──────
     //
     // The pump thread started above is the SOLE producer for the ring buffer.
     // We wait here (on the JNI coordinator thread) until the pump has pushed
@@ -466,15 +489,15 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     // on any boolean flag.
     //
     // Bounds:
-    //   • Target  : ring_capacity / 2  (50 % = 64 KB for the default 128 KB ring)
+    //   • Target  : one full ISO queue at the negotiated wire data rate
     //   • Timeout : 2 000 ms            (generous for slow decoders / cold start)
     //   • Poll    : 2 ms                (low CPU, 1000× faster than timeout)
     //
     // If the timeout expires we log a warning and continue — an initial underrun
     // is preferable to blocking the coordinator thread indefinitely.
-    {
+    if (!ctx->was_dsd_session) {
         const std::size_t ring_cap     = ctx->ring_buffer->capacity();
-        const std::size_t prefill_goal = ring_cap / 2;  // 50% = 64 KB for 128 KB ring
+        const std::size_t prefill_goal = pcm_prefill_bytes(*ctx);
 
         constexpr int kTimeoutMs  = 2000;
         constexpr int kPollUs     = 2000;   // 2 ms
@@ -486,7 +509,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
                 "(goal=%zu KB / %zu KB capacity) ...",
                 prefill_goal / 1024UL, ring_cap / 1024UL);
 
-        while (ctx->ring_buffer->size() < prefill_goal) {
+        while (ctx->ring_buffer->size() < prefill_goal && !bridge->decoder_reached_eof()) {
             if (std::chrono::steady_clock::now() >= deadline) {
                 ESBLOGW("nativeAttachUsbEngine: pre-fill timeout after %d ms — "
                         "ring at %zu KB / %zu KB; proceeding without full pre-fill "
@@ -529,7 +552,12 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
             }
         }
 
-        if (any_in_flight) {
+        if (ctx->was_dsd_session && !any_in_flight) {
+            // All initial DSD slots may have stalled before the observation
+            // window opened. Never run the PCM preloader against retired slots.
+            if (!ctx->dsd_manager) return static_cast<jlong>(SWAP_ERR_SUBMIT_FAILED);
+            ctx->dsd_manager->notify_submit_failure();
+        } else if (any_in_flight) {
             // DSD path: nativeStartDsdPlayback already owns the ISO schedule.
             // The ring is now pre-filled so the very next callback resubmission
             // will pop real audio instead of the initial DSD silence frames.
@@ -546,6 +574,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
                     ctx->ring_buffer->size() / 1024UL);
 
             const int submit_result = ctx->transfer_pool->submit_all_transfers();
+            ctx->event_thread->initial_submission_finished();
 
             if (submit_result < 0) {
                 // submit_all_transfers() returns -1 on the first libusb_submit_transfer
@@ -564,7 +593,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
 
             ESBLOGI("nativeAttachUsbEngine: ISO pipeline started — "
                     "all %d transfer(s) submitted to libusb; "
-                    "ISO callbacks will begin firing at the DAC's 125 µs cadence",
+                    "ISO completion handling enabled",
                     submit_result);
         }
     }
@@ -654,13 +683,8 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
  * prevents the pump from pushing pre-seek bytes into the ring while the codec
  * is mid-flush, which would cause an audible glitch.
  *
- * Ring buffer bytes already in the ring at seek time are NOT cleared — the ISO
- * callback will drain them before the post-seek audio arrives.  For seamless
- * seeking the ring should be cleared externally (via SpscRingBuffer::reset())
- * ONLY if the caller is certain no concurrent ISO callback pop() is active.
- * Since clearing the ring mid-stream is inherently racy, this function leaves
- * the ring intact and relies on the brief silence gap (kDefaultRingBufferBytes
- * / bytes-per-second ≈ 43 ms) as a natural transition boundary.
+ * The ISO consumer discards queued pre-seek ring bytes at the next callback.
+ * Transfers already submitted to the USB host controller complete normally.
  *
  * @param env             JNI environment (unused).
  * @param clazz           EngineSwapBridge class (unused).
@@ -698,6 +722,7 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     const bool seek_ok = decoder->seek(static_cast<int64_t>(position_us));
 
     if (seek_ok) {
+        bridge->discard_pending_audio();
         // Resume pumping from the new position.
         if (!bridge->start()) {
             ESBLOGE("nativePumpBridgeSeek: seek succeeded but pump restart failed");
@@ -727,10 +752,8 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
  * attached (before nativeAttachUsbEngine, or after nativeDetachUsbEngine).
  *
  * Seeking BEFORE the attach matters: nativeAttachUsbEngine pre-fills the ring
- * from the decoder's current position and the ring is never cleared afterwards
- * (clearing races with the ISO consumer).  A pending seek applied only after
- * the attach therefore leaves start-of-track audio in the ring, which the DAC
- * audibly plays before jumping to the target position.
+ * from the decoder's current position. Starting at the correct frame avoids
+ * submitting any start-of-track audio to the DAC when restoring a saved seek.
  *
  * @param decoder_handle  jlong from nativeOpenDecoderForUsb.
  * @param position_us     Seek target in microseconds from stream start.
@@ -806,6 +829,21 @@ static bool has_in_flight_transfer(const IsoTransferPool &pool) noexcept
     return false;
 }
 
+static bool submit_enhanced_transfers(UsbDriverContext &ctx) noexcept
+{
+    const auto buffered = ctx.ring_buffer->size();
+    const int submitted = ctx.transfer_pool->submit_all_transfers();
+    ctx.event_thread->initial_submission_finished();
+    if (submitted < 1) {
+        ESBLOGE("enhanced PCM initial ISO submission failed (%zu buffered bytes)", buffered);
+        return false;
+    }
+    ctx.enhanced_transfers_started = true;
+    ESBLOGI("enhanced PCM ISO pipeline started with %zu bytes across %d slots",
+            buffered, submitted);
+    return true;
+}
+
 /**
  * Feeds float32 DSP output into the custom USB PCM transport.
  *
@@ -817,9 +855,8 @@ static bool has_in_flight_transfer(const IsoTransferPool &pool) noexcept
  * saturated, preventing NaN bit patterns or overshoots from reaching the DAC.
  *
  * `nativeStartPlayback()` deliberately leaves PCM transfers unsubmitted. On the
- * first successful ring push this function submits the pool, guaranteeing that
- * the first callback sees real audio instead of an empty-ring silence burst. This
- * is the Kotlin-writer counterpart of the native pump's prefill/submit sequence.
+ * writer pre-fills one ISO queue before it submits the pool. At EOF, the
+ * drain entry point submits any short track already buffered.
  */
 extern "C"
 JNIEXPORT jint JNICALL
@@ -870,7 +907,10 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     std::array<uint8_t, RING_WRITE_CHUNK_BYTES> wire_chunk{};
 
     std::size_t input_offset = 0U;
-    bool transfers_started = has_in_flight_transfer(*ctx->transfer_pool);
+    const auto prefill_bytes = pcm_prefill_bytes(*ctx);
+    const auto &config = ctx->transfer_pool->config();
+    const auto read_ahead = usb_transport_buffer_bytes(
+            config.sample_rate_hz, config.bytes_per_audio_frame, kUsbPcmReadAheadMs);
     auto backpressure_deadline = std::chrono::steady_clock::now() +
             std::chrono::milliseconds(RING_WRITE_TIMEOUT_MS);
 
@@ -890,13 +930,15 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
 
         std::size_t chunk_offset = 0U;
         while (chunk_offset < chunk_bytes) {
-            const std::size_t free_bytes = ctx->ring_buffer->free_space();
+            const auto used = ctx->ring_buffer->size();
+            const auto free_bytes = std::min(ctx->ring_buffer->free_space(),
+                    read_ahead - std::min(used, read_ahead));
             if (free_bytes == 0U) {
                 if (std::chrono::steady_clock::now() >= backpressure_deadline) {
                     ESBLOGE("nativeWriteToRingBuffer: back-pressure timeout "
                             "ring=%zu/%zu bytes inFlight=%s",
                             ctx->ring_buffer->size(), ctx->ring_buffer->capacity(),
-                            transfers_started ? "yes" : "no");
+                            has_in_flight_transfer(*ctx->transfer_pool) ? "yes" : "no");
                     return RING_WRITE_ERR_TIMEOUT;
                 }
                 usleep(RING_WRITE_POLL_US);
@@ -912,17 +954,10 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
             backpressure_deadline = std::chrono::steady_clock::now() +
                     std::chrono::milliseconds(RING_WRITE_TIMEOUT_MS);
 
-            if (!transfers_started) {
-                const int submitted = ctx->transfer_pool->submit_all_transfers();
-                if (submitted < 1) {
-                    ESBLOGE("nativeWriteToRingBuffer: initial ISO submission failed "
-                            "after %zu bytes of real-audio prefill", ctx->ring_buffer->size());
+            if (!ctx->enhanced_transfers_started && ctx->ring_buffer->size() >= prefill_bytes) {
+                if (!submit_enhanced_transfers(*ctx)) {
                     return RING_WRITE_ERR_SUBMIT_FAILED;
                 }
-                transfers_started = true;
-                ESBLOGI("nativeWriteToRingBuffer: enhanced PCM ISO pipeline started "
-                        "with %zu bytes prefilled across %d transfer slots",
-                        ctx->ring_buffer->size(), submitted);
             }
         }
 
@@ -930,6 +965,46 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
     }
 
     return byte_count;
+}
+
+/** Discards pre-seek audio from the enhanced writer's ring. */
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridge_nativeDiscardEnhancedRing(
+        JNIEnv *, jclass, jlong driver_handle)
+{
+    if (!is_valid_driver_handle(driver_handle)) return;
+    auto *ctx = reinterpret_cast<UsbDriverContext *>(driver_handle);
+    if (!ctx->ring_buffer) return;
+    if (ctx->enhanced_transfers_started) {
+        ctx->ring_buffer->request_discard();
+    } else {
+        // The ISO consumer has not been started, so neither cursor is live.
+        ctx->ring_buffer->reset();
+    }
+}
+
+/**
+ * Submits a short enhanced track at EOF and reports when its USB tail can finish.
+ * Returns -2 on failure, -1 while draining, or a nonnegative ISO wait in ms.
+ */
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridge_nativeEnhancedIsoTailMs(
+        JNIEnv *, jclass, jlong driver_handle)
+{
+    constexpr jint failed = -2;
+    if (!is_valid_driver_handle(driver_handle)) return failed;
+    auto *ctx = reinterpret_cast<UsbDriverContext *>(driver_handle);
+    if (!ctx->ring_buffer || !ctx->transfer_pool || !ctx->event_thread) return failed;
+
+    if (!ctx->enhanced_transfers_started) {
+        if (ctx->ring_buffer->size() == 0U) return 0;
+        if (!submit_enhanced_transfers(*ctx)) return failed;
+    }
+    if (!has_in_flight_transfer(*ctx->transfer_pool)) return failed;
+    if (ctx->ring_buffer->size() != 0U) return -1;
+    return static_cast<jint>(iso_queue_duration_ms(ctx->transfer_pool->config()));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -947,8 +1022,8 @@ Java_com_androidexpert35_audiophilemusicplayer_data_playback_usb_EngineSwapBridg
  * ### Thread-safety
  *
  * The atomic store uses relaxed ordering.  The pump thread reads the scalar at
- * the start of each chunk (~1 ms of audio) so volume changes take effect within
- * one chunk boundary — imperceptible for typical volume step sizes.
+ * the start of each chunk. Audio already formatted in the ring and in the
+ * controller queue retains its previous gain until consumed.
  *
  * ### Processing order (precision rationale)
  *

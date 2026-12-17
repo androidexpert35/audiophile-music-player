@@ -55,7 +55,7 @@
 //
 // Each call to libusb_handle_events_timeout_completed() blocks for at most
 // this duration if no events arrive.  Because USB HS isochronous transfers
-// fire every 1 ms (8 packets at 125 µs each), the thread wakes up effectively
+// complete about every 2 ms, the thread wakes up effectively
 // continuously during active playback.  The 100 ms timeout only matters when:
 //   • The pool is idle (no in-flight transfers — pre-playback or teardown).
 //   • The USB host controller has a scheduling gap.
@@ -73,23 +73,17 @@
 //
 // ── Thread scheduling ─────────────────────────────────────────────────────────
 //
-// The thread attempts to elevate to SCHED_FIFO with a low real-time priority
-// (sched_get_priority_min(SCHED_FIFO) + 1).  This is best-effort:
-//   • On unrooted Android with default SELinux policy the call will be denied
-//     (EPERM); the thread continues at normal priority.
-//   • On rooted devices or apps with the MODIFY_AUDIO_SETTINGS / real-time
-//     scheduling capability, SCHED_FIFO is granted and the event loop cannot
-//     be preempted by lower-priority UI threads.
-//
-// Even at normal priority the thread keeps up with 1 ms isochronous callbacks
-// on all tested Android devices, because Android's audio scheduling window is
-// 5 ms (SCHED_FIFO for AAudio threads).
+// The thread attempts to elevate to SCHED_FIFO at the minimum real-time priority.
+// If this is denied, request audio nice priority and log the effective value.
+// Neither priority nor wake locks guarantee a completion deadline.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
 #pragma once
 
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -207,6 +201,9 @@ public:
         return running_.load(std::memory_order_acquire);
     }
 
+    /** Release the event pump after the initial queue, including partial failure. */
+    void initial_submission_finished() noexcept;
+
     /**
      * Returns the OS thread identifier for diagnostic / profiling use.
      *
@@ -260,6 +257,9 @@ private:
     /// Set to `false` by `stop()` (release) to signal the loop to exit.
     /// Read by the event thread (acquire) each iteration.
     std::atomic<bool> keep_running_{false};
+    std::mutex startup_mutex_;
+    std::condition_variable startup_ready_;
+    bool submitted_ = false;
 
     // ── Liveness flag ────────────────────────────────────────────────────────
     /// Set to `false` by `thread_fn()` (release) just before it returns.

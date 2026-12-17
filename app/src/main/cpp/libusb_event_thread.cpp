@@ -10,14 +10,13 @@
 #include "libusb_event_thread.h"
 
 #include <android/log.h>
-#include <cerrno>
 #include <cstring>       // strerror
 #include <functional>
 #include <pthread.h>     // pthread_setname_np, pthread_setschedparam
 #include <sched.h>       // SCHED_FIFO, sched_get_priority_min
-#include <sys/resource.h> // setpriority, PRIO_PROCESS
 #include <unistd.h>      // gettid
 
+#include "cpu_affinity_policy.h"
 #include "libusb/libusb.h"
 
 // ─── Logging macros ───────────────────────────────────────────────────────────
@@ -119,6 +118,7 @@ void LibusbEventThread::stop() noexcept
     // memory_order_release: all prior stores (e.g., pool teardown writes) are
     // visible to the event thread when it loads keep_running_ with acquire.
     keep_running_.store(false, std::memory_order_release);
+    initial_submission_finished();
 
     // ── Step 2: wake the thread out of its current poll immediately ───────────
     // libusb_interrupt_event_handler() causes libusb_handle_events_timeout_completed()
@@ -155,6 +155,14 @@ LibusbEventThread::~LibusbEventThread() noexcept
     stop();
 }
 
+void LibusbEventThread::initial_submission_finished() noexcept {
+    {
+        std::lock_guard lock(startup_mutex_);
+        submitted_ = true;
+    }
+    startup_ready_.notify_one();
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // LibusbEventThread::thread_fn — event loop body
 // ─────────────────────────────────────────────────────────────────────────────
@@ -169,9 +177,7 @@ LibusbEventThread::~LibusbEventThread() noexcept
  *
  *  2. Attempt to elevate to SCHED_FIFO real-time scheduling at the minimum RT
  *     priority.  This is best-effort: failure (EPERM from SELinux on stock
- *     Android) is logged at WARN and execution continues at normal priority.
- *     On DAC-connected devices where the app has audio focus, this generally
- *     succeeds.
+ *     Android) is logged and falls back to Android's audio nice priority.
  *
  * ### Event loop
  *
@@ -217,21 +223,16 @@ void LibusbEventThread::thread_fn() noexcept
           keep_running_.load(std::memory_order_relaxed) ? 1 : 0);
 
     // ── 2. Best-effort real-time priority elevation ───────────────────────────
-    // Ask for the lowest available SCHED_FIFO priority (just above CFS normal).
-    // Higher priorities are reserved for the kernel USB interrupt handler and
-    // the Android audio mixer (both at SCHED_FIFO/prio >= 2).
-    //
-    // On most stock Android devices this returns EPERM (SELinux denies
-    // SCHED_FIFO for app-level processes) — continue at default priority.
-    // On devices where the app holds MODIFY_AUDIO_SETTINGS or on rooted builds
-    // the call succeeds, gaining immunity from UI-thread preemption.
+    // Stock Android commonly denies realtime scheduling for app threads.
+    // Try the same best-effort audio nice level as the decoder in that case.
     {
         struct sched_param sp{};
-        sp.sched_priority = sched_get_priority_min(SCHED_FIFO) + 1;
-        if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) != 0) {
-            ELOGW("SCHED_FIFO elevation denied (errno=%d %s) — "
-                  "continuing at default CFS priority",
-                  errno, strerror(errno));
+        sp.sched_priority = sched_get_priority_min(SCHED_FIFO);
+        const int fifo_error = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+        if (fifo_error != 0) {
+            ELOGW("SCHED_FIFO unavailable (error=%d %s) — trying audio nice priority",
+                  fifo_error, strerror(fifo_error));
+            configure_current_thread_priority();
         } else {
             ELOGI("SCHED_FIFO priority=%d granted", sp.sched_priority);
         }
@@ -240,13 +241,20 @@ void LibusbEventThread::thread_fn() noexcept
     // ── 3. Event loop ─────────────────────────────────────────────────────────
     // Poll timeout: {seconds=0, microseconds=100'000} = 100 ms.
     // During active isochronous playback the function returns almost immediately
-    // on every transfer completion (~every 1 ms), so the 100 ms limit is only
+    // on every transfer completion (about every 2 ms), so the 100 ms limit is only
     // reached when there are no pending events (idle state or teardown).
     struct timeval poll_timeout{};
     poll_timeout.tv_sec  = 0L;
     poll_timeout.tv_usec = kPollTimeoutUs;
 
     uint32_t consecutive_errors = 0;
+
+    // A preempted submitter must never let a refill overtake preloaded audio.
+    // Wait only once, outside libusb and the steady-state callback path.
+    {
+        std::unique_lock lock(startup_mutex_);
+        startup_ready_.wait(lock, [this] { return submitted_; });
+    }
 
     // memory_order_acquire on keep_running_: pairs with the release-store in
     // stop(), ensuring we observe all memory writes made before stop() returns.

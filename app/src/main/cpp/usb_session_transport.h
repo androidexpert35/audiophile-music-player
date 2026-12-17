@@ -10,21 +10,58 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 
 struct UsbDriverContext;
 
-/// Ring buffer capacity (bytes) created by usb_transport_prepare().
-/// 192 kHz / 32-bit stereo = 1 536 B per 1 ms transfer × 16 ms pool × 3× headroom
-/// → 73 728 B → next power of two = 131 072 B (128 KB ≈ 43 ms of audio).
-inline constexpr std::size_t kDefaultRingBufferBytes = 128UL * 1024UL;
+/// Prime about one ISO queue of audio or formatted silence at startup.
+inline constexpr uint32_t kUsbStartupPrefillMs = 64;
+
+// PCM volume is baked into the wire bytes. Limit queued, already-scaled PCM
+// independently of the physical ring capacity to keep volume changes responsive.
+inline constexpr uint32_t kUsbPcmReadAheadMs = 128;
+
+/**
+ * Converts a duration at the negotiated wire format to a whole-frame byte count.
+ * The duration rounds up to the next frame and the byte count saturates at SIZE_MAX.
+ */
+constexpr std::size_t usb_transport_buffer_bytes(
+        uint32_t sample_rate_hz, uint32_t bytes_per_frame, uint32_t duration_ms) noexcept
+{
+    const uint64_t frames =
+            (static_cast<uint64_t>(sample_rate_hz) * duration_ms + 999U) / 1000U;
+    constexpr auto max_bytes = std::numeric_limits<std::size_t>::max();
+    return bytes_per_frame != 0 && frames > max_bytes / bytes_per_frame
+            ? max_bytes
+            : static_cast<std::size_t>(frames * bytes_per_frame);
+}
+
+/**
+ * Sizes the power-of-two USB ring for roughly 500 ms of decoded audio.
+ * Keep at least 64 KiB for decoder chunks and cap the allocation at 16 MiB.
+ */
+constexpr std::size_t usb_transport_ring_bytes(
+        uint32_t sample_rate_hz, uint32_t bytes_per_frame) noexcept
+{
+    constexpr uint32_t kRingDurationMs = 500;
+    constexpr std::size_t kMaxRingBytes = 16U * 1024U * 1024U;
+    const auto target = usb_transport_buffer_bytes(
+            sample_rate_hz, bytes_per_frame, kRingDurationMs);
+    std::size_t capacity = 64U * 1024U;
+    while (capacity < target && capacity < kMaxRingBytes) {
+        capacity *= 2;
+    }
+    return capacity;
+}
 
 /**
  * Prepares the isochronous transport for a playback session:
  *
- *   1. Creates the SPSC ring buffer (kDefaultRingBufferBytes).
+ *   1. Sizes and creates the SPSC ring from the negotiated wire format.
  *   2. Attaches it to the transfer pool so the ISO callback can pop bytes.
- *   3. Starts the dedicated libusb event thread (must be running BEFORE any
- *      transfer is submitted, or the first completion callback never fires).
+ *   3. Starts the dedicated libusb thread behind its initial submission gate.
+ *      The submitter must release it even on partial submission failure.
  *
  * Does NOT submit ISO transfers — submission timing differs per session type
  * (PCM defers until the ring holds real audio; DSD submits silence-primed

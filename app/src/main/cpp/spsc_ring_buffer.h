@@ -55,15 +55,7 @@
 //
 // ── Buffer sizing ─────────────────────────────────────────────────────────────
 //
-// Recommended minimum for the USB audio use case (192 kHz / 32-bit stereo):
-//
-//   Transfer pool fills 16 ms worth of audio per trip (~24 KB per refill cycle).
-//   Decoding jitter headroom: 3× → 72 KB.
-//   Next power of two: 128 KB.
-//
-// 128 KB provides ~43 ms of audio at 192 kHz / 32-bit stereo before an audio
-// dropout occurs even if the decoder thread is fully preempted.  This is the
-// recommended default capacity passed to SpscRingBuffer::create().
+// The USB transport sizes this buffer from the negotiated wire data rate.
 //
 // ── Integer arithmetic overflow safety ───────────────────────────────────────
 //
@@ -221,6 +213,21 @@ public:
     std::size_t capacity() const noexcept { return capacity_; }
 
     /**
+     * Requests that the consumer discard audio already committed by the producer.
+     * Only the producer or a caller that stopped it may request a discard.
+     *
+     * @param alignment Discard quantum in bytes. Use two DoP frames to preserve
+     *                  marker parity, or one byte for PCM or Native DSD.
+     */
+    void request_discard(std::size_t alignment = 1U) noexcept;
+
+    /**
+     * Applies a pending seek discard on the consumer thread before counting
+     * bytes for the next USB transfer. Newly written audio remains queued.
+     */
+    void apply_pending_discard() noexcept;
+
+    /**
      * Reset both indices to zero.
      *
      * ⚠️  ONLY safe when no producer or consumer thread is concurrently active.
@@ -247,7 +254,7 @@ private:
     std::size_t mask_;
 
     /// Pre-allocated, plain byte storage for the ring payload.
-    /// Allocated once in the constructor via std::make_unique<uint8_t[]>.
+    /// Allocated once in the constructor.
     /// No further heap allocation occurs during push/pop.
     std::unique_ptr<uint8_t[]> buffer_;
 
@@ -274,6 +281,9 @@ private:
     /// Monotonically increasing read cursor.  Only the consumer increments this.
     /// Physical offset = read_idx_ & mask_.
     alignas(64) std::atomic<std::size_t> read_idx_{0};
+    alignas(64) std::atomic<bool> discard_pending_{false};
+    std::atomic<std::size_t> discard_idx_{0};
+    std::atomic<std::size_t> discard_alignment_{1};
 };
 
 

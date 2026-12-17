@@ -27,6 +27,7 @@
 // DoP formatter — used to produce valid DoP silence during Phase F.
 #include "dop_formatter.h"
 #include "uac2_clock_control.h"
+#include "usb_session_transport.h"
 
 // ── Logging helpers ───────────────────────────────────────────────────────────
 
@@ -314,6 +315,7 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
     // will complete (COMPLETED or CANCELLED); the callback will then clear
     // in_flight without re-submitting.
     if (ctx_->transfer_pool) {
+        ctx_->transfer_pool->stop_feedback();
         for (auto &slot : ctx_->transfer_pool->slots()) {
             slot.shutdown.store(true, std::memory_order_release);
         }
@@ -338,6 +340,7 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
                     break;
                 }
             }
+            all_drained = all_drained && !ctx_->transfer_pool->feedback_pending();
             if (all_drained) break;
             std::this_thread::sleep_for(milliseconds(1));
         }
@@ -371,6 +374,10 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
     IsoTransferPoolConfig dop_config = native_config;
     dop_config.sample_rate_hz = native_config.sample_rate_hz * 2U;
     dop_config.endpoint_address = capability_.pcm_endpoint;
+    dop_config.interface_number = capability_.pcm_interface;
+    dop_config.alternate_setting = capability_.pcm_alt_setting;
+    // The creation API takes 125 µs units. Resolve the new alternate independently.
+    dop_config.packets_per_transfer *= 8000U / native_config.intervals_per_second;
 
     const uint64_t required_bytes_per_uframe =
         ((static_cast<uint64_t>(dop_config.sample_rate_hz) + 7'999ULL) / 8'000ULL) *
@@ -527,11 +534,11 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
     // pool.  This ensures the DAC receives valid DoP markers immediately upon
     // stream resumption and prevents a click from marker-less PCM bytes.
     //
-    // Target: fill the ring to ~50 % capacity with silence.  At DSD64 DoP
-    // (176,400 fps × 8 bytes/frame) this is ~50 ms of silence — more than
-    // enough for the DAC's DoP detector to lock.
+    // Prime the DoP detector for a fixed duration at its new carrier rate.
+    // The existing ring remains owned by the session and retained by the pump.
     if (ctx_->ring_buffer) {
-        const std::size_t target = ctx_->ring_buffer->capacity() / 2u;
+        const auto target = usb_transport_buffer_bytes(
+                dop_config.sample_rate_hz, dop_config.bytes_per_audio_frame, kUsbStartupPrefillMs);
         push_dop_silence(target);
     }
 
@@ -548,6 +555,7 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
         auto       &slots     = ctx_->transfer_pool->slots();
         uint32_t    submitted = 0;
 
+        ctx_->transfer_pool->begin_timing_capture();
         for (std::size_t i = 0; i < transfers.size(); ++i) {
             // Reset per-slot state for clean re-entry.
             slots[i].shutdown.store(false, std::memory_order_release);
@@ -559,6 +567,7 @@ void DsdPlaybackManager::execute_fallback_to_dop() noexcept
 
             const int rc = libusb_submit_transfer(transfers[i]);
             if (rc != LIBUSB_SUCCESS) {
+                ctx_->transfer_pool->note_initial_submit_failure();
                 DMGRE("execute_fallback_to_dop: Phase G — slot[%zu] resubmit failed: "
                       "%s (%d) — slot left in shutdown state",
                       i, libusb_error_name(rc), rc);

@@ -393,6 +393,7 @@ void teardown_context(UsbDriverContext *ctx) noexcept
     // precede this release are visible to the callback when it reads shutdown=true.
     // ══════════════════════════════════════════════════════════════════════════
     if (ctx->transfer_pool) {
+        ctx->transfer_pool->stop_feedback();
         auto &slots  = ctx->transfer_pool->slots();
         const auto n = slots.size();
 
@@ -541,6 +542,7 @@ void teardown_context(UsbDriverContext *ctx) noexcept
                 }
             }
 
+            if (ctx->transfer_pool->feedback_pending()) ++remaining;
             if (remaining == 0) {
                 break;   // All callbacks received — fast exit path.
             }

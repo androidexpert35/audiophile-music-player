@@ -92,8 +92,8 @@ internal class LibusbPcmEnhancedSink(
      *
      * Unlike [LibusbPcmAudioSink], there is no decoder pump to attach here. The
      * SPSC ring and event thread were prepared by [UsbAudioBridge.nativeStartPlayback]
-     * inside [UsbAudioSinkFactory.createLibusbPcmEnhancedSink]; the first native
-     * ring write submits the ISO transfer pool after real audio has been buffered.
+     * inside [UsbAudioSinkFactory.createLibusbPcmEnhancedSink]; the native writer
+     * fills an ISO queue with real audio before submitting the transfer pool.
      *
      * No-op if already playing.
      *
@@ -137,14 +137,23 @@ internal class LibusbPcmEnhancedSink(
      * it stays consistent with the `sinkStartFrames` anchor used in
      * `calculateBitPerfectPlaybackPositionMs`.
      *
-     * **Brief ring-drain gap**: the SPSC ring is not cleared, so a short burst of
-     * pre-seek audio (~43 ms at ring capacity) may be heard before the Kotlin write
-     * loop delivers post-seek data. This is the same accepted behaviour as on the
-     * [LibusbPcmAudioSink] path and is not audible at normal seek rates.
+     * The ISO consumer discards buffered pre-seek audio before its next refill.
      */
     override fun flush() {
+        checkNotClosed()
+        EngineSwapBridge.nativeDiscardEnhancedRing(driverHandle)
         pausedAtFrames = 0L
         if (isPlaying) playStartWallClockMs = SystemClock.elapsedRealtime()
+    }
+
+    /**
+     * Finishes startup for short streams and checks the remaining audio at EOF.
+     *
+     * @return -2 on transport failure, -1 while draining, or the remaining ISO tail in ms.
+     */
+    fun endOfStreamTailMs(): Long {
+        checkNotClosed()
+        return EngineSwapBridge.nativeEnhancedIsoTailMs(driverHandle).toLong()
     }
 
     /**

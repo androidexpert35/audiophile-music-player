@@ -38,6 +38,7 @@
 #include <algorithm>    // std::min, std::clamp
 #include <array>
 #include <android/log.h>
+#include <chrono>
 #include <cmath>        // std::pow, std::log10
 #include <cstring>
 #include <limits>       // std::numeric_limits
@@ -48,8 +49,10 @@
 #include <vector>       // std::vector — pre-allocated S16→S32 expansion heap buffer
 
 #include "audio_gain.h"   // shared quadratic volume taper
+#include "cpu_affinity_policy.h"
 #include "spsc_ring_buffer.h"
 #include "usb_producer_coordinator.h"
+#include "usb_session_transport.h"
 #include "dop_formatter.h"
 
 // ── Logging ───────────────────────────────────────────────────────────────────
@@ -160,6 +163,7 @@ bool DecoderToRingBridge::start() noexcept
 
     should_stop_.store(false, std::memory_order_release);
     eof_.store(false, std::memory_order_release);
+    decoder_eof_.store(false, std::memory_order_release);
     recoverable_error_count_.store(0, std::memory_order_release);
 
     try {
@@ -370,9 +374,19 @@ float DecoderToRingBridge::volume() const noexcept
 
 // ─────────────────────────────────────────────────────────────────────────────
 
+void DecoderToRingBridge::discard_pending_audio() noexcept
+{
+    // Keep an even number of skipped DoP frames to preserve marker phase.
+    constexpr std::size_t kDopMarkerPairBytes = 2U * 8U;
+    ring_->request_discard(decoder_->format().is_dsd ? kDopMarkerPairBytes : 1U);
+}
+
 void DecoderToRingBridge::pump_loop() noexcept
 {
+    configure_current_thread_priority();
     const DecoderFormat &fmt = decoder_->format();
+    const auto dsd_observation_deadline = std::chrono::steady_clock::now() +
+            std::chrono::milliseconds(native_dsd_observation_ms_);
 
     // ── Universal 32-bit expansion decision ──────────────────────────────────
     //
@@ -419,6 +433,9 @@ void DecoderToRingBridge::pump_loop() noexcept
     const int wire_bpf = needs_s16_expansion
         ? (fmt.channel_count * 4)                          // S16 expanded to S32
         : (fmt.channel_count * fmt.bytes_per_sample);      // S32LE / float32 passthrough
+
+    const auto pcm_read_ahead = usb_transport_buffer_bytes(
+            fmt.sample_rate_hz, wire_bpf, kUsbPcmReadAheadMs);
 
     // ── Decoder format banner ─────────────────────────────────────────────────
     {
@@ -529,6 +546,7 @@ void DecoderToRingBridge::pump_loop() noexcept
     uint64_t total_bytes_pushed = 0;
     uint32_t full_ring_sleeps   = 0;
     uint32_t consecutive_decode_errors = 0;
+    bool observing_native_dsd = is_dsd && !use_dop && native_dsd_observation_ms_ != 0U;
 
     // Diagnostic counters for the first-read sniff and periodic heartbeat.
     uint32_t first_read_logged = 0;   // log decode_ret for the first 3 successful reads
@@ -588,7 +606,19 @@ void DecoderToRingBridge::pump_loop() noexcept
             : (is_dsd
                 ? (use_dop ? kChunkBytes * 2U : kChunkBytes + 8U)
                 : kChunkBytes);
-        const std::size_t free = ring_->free_space();
+        std::size_t free = ring_->free_space();
+        if (!is_dsd && ring_->capacity() - free >= pcm_read_ahead) free = 0;
+        if (observing_native_dsd) {
+            observing_native_dsd = std::chrono::steady_clock::now() < dsd_observation_deadline;
+            if (observing_native_dsd) {
+                // Fallback discards Native DSD wire bytes and resumes from the
+                // decoder cursor. Bound that read-ahead during the stall window.
+                constexpr std::size_t kNativeDsdObservationBytes = 128U * 1024U;
+                const std::size_t buffered = ring_->capacity() - free;
+                free = std::min(free,
+                        kNativeDsdObservationBytes - std::min(buffered, kNativeDsdObservationBytes));
+            }
+        }
         if (free < needed_ring_space) {
             ++full_ring_sleeps;
             usleep(static_cast<unsigned>(kPollIntervalUs));
@@ -604,10 +634,7 @@ void DecoderToRingBridge::pump_loop() noexcept
                     chunk.data(),
                     static_cast<int>(kChunkBytes));
 
-        if (decode_ret == kDecoderEof) {            // Stream exhausted — set the flag and notify the Kotlin layer via
-            // the optional callback.  The remaining bytes in the ring will be
-            // drained by the ISO callback naturally.
-            //
+        if (decode_ret == kDecoderEof) {
             // DSD starvation diagnostic: if we reach EOF very early (few bytes
             // pushed) this indicates FFmpeg could not decode the DSF/DSDIFF file —
             // either the file is corrupt, the codec is not compiled in, or the
@@ -630,9 +657,31 @@ void DecoderToRingBridge::pump_loop() noexcept
                             static_cast<unsigned long long>(total_bytes_pushed));
                 }
             }
-            eof_.store(true, std::memory_order_release);
-            DRBLOGI("pump_loop: EOF reached — total_bytes_pushed=%llu",
+            decoder_eof_.store(true, std::memory_order_release);
+            DRBLOGI("pump_loop: decoder EOF reached — total_bytes_pushed=%llu",
                     static_cast<unsigned long long>(total_bytes_pushed));
+            // Advancing the queue rebuilds this USB session. Give both the
+            // decoded ring and the submitted USB transfers time to play out.
+            // Keep the wait cancellable so pause, seek and release can join us.
+            using namespace std::chrono;
+            constexpr auto kMaxRingDrainWait = seconds(2);
+            constexpr useconds_t kDrainPollUs = 2000U;
+            const auto deadline = steady_clock::now() + kMaxRingDrainWait;
+            while (ring_->size() != 0U &&
+                   !should_stop_.load(std::memory_order_acquire) &&
+                   steady_clock::now() < deadline) {
+                usleep(kDrainPollUs);
+            }
+            if (ring_->size() == 0U && total_bytes_pushed != 0U) {
+                const auto iso_deadline = steady_clock::now() +
+                        milliseconds(iso_queue_duration_ms_);
+                while (!should_stop_.load(std::memory_order_acquire) &&
+                       steady_clock::now() < iso_deadline) {
+                    usleep(kDrainPollUs);
+                }
+            }
+            if (should_stop_.load(std::memory_order_acquire)) break;
+            eof_.store(true, std::memory_order_release);
             if (on_eof_callback_) {
                 on_eof_callback_();
             }

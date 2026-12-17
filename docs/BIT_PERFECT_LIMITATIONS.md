@@ -100,6 +100,17 @@ This capability is device- and descriptor-dependent. If neither endpoint is
 available, FFmpeg decimates DSD to PCM for audibility; that fallback is correctly
 reported as processed, not bit-perfect DSD.
 
+### Direct USB clock support
+
+The transport follows standard explicit feedback on asynchronous USB endpoints
+by scheduling whole original frames. It never resamples for clock correction.
+Synchronous, adaptive and unmarked endpoints use the nominal rate. Invalid or
+stale feedback cannot guarantee long-term lock. Declared implicit feedback
+requiring a companion capture stream on the selected alternate is unsupported
+by the custom transport. Devices with undocumented cross-interface feedback
+may still run at the nominal rate. The timing report observes host transfers,
+not the DAC's internal buffer or analogue output.
+
 ## 4a. Software volume is exact only at unity
 
 No digital attenuation can preserve source bits: multiplying by a gain below one
