@@ -34,8 +34,10 @@ dependencyResolutionManagement {
             url = uri("https://maven.pkg.github.com/androidexpert35/CoreUI")
             credentials {
                 username = providers.gradleProperty("gpr.user").orNull
+                    ?: providers.environmentVariable("GPR_USER").orNull
                     ?: localProperties.getProperty("gpr.user")
                 password = providers.gradleProperty("gpr.key").orNull
+                    ?: providers.environmentVariable("GPR_TOKEN").orNull
                     ?: localProperties.getProperty("gpr.key")
             }
         }

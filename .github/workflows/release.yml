@@ -1,200 +1,108 @@
 name: Release
 
-# Builds a signed release and publishes a GitHub Release whenever a commit
-# lands on the default branch. Split into three jobs so each gets only what
-# it needs:
-#   - unit-tests: fast feedback, no signing secrets, no protected environment
-#   - build: produces the signed AAB/APK; the only job with signing secrets
-#     and gated behind the protected `release` environment
-#   - publish: creates the GitHub Release from the build's artifacts; the
-#     only job with `contents: write`
-#
-# Required repository secrets (Settings → Secrets and variables → Actions):
-#   GPR_USER                  - GitHub username with read access to the
-#                               androidexpert35/CoreUI package registry
-#   GPR_TOKEN                 - PAT (classic, scope read:packages; or
-#                               fine-grained with Packages: Read on CoreUI)
-#                               for the private CoreUI dependency on GitHub
-#                               Packages (see settings.gradle.kts)
-#   RELEASE_KEYSTORE_BASE64   - base64 of your .jks/.keystore  (see note below)
-#   RELEASE_STORE_PASSWORD    - keystore password
-#   RELEASE_KEY_ALIAS         - key alias
-#   RELEASE_KEY_PASSWORD      - key password
-#
-# Create RELEASE_KEYSTORE_BASE64 locally with:
-#   macOS/Linux:  base64 -i upload-keystore.jks | pbcopy
-#   Windows PS :  [Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-keystore.jks")) | Set-Clipboard
-#
-# SECURITY: use your Play *upload* key here, not the app signing key held by
-# Google. A leaked upload key can be reset from the Play Console; the app
-# signing key cannot.
-
 on:
   push:
-    branches: [ main ]
-    # Skip runs that only touch docs so we don't cut a release for a README edit.
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+    branches: [main]
+  # Test signing on a development branch without publishing a tag or release.
   workflow_dispatch:
 
-# Prevent overlapping release runs racing to publish the same tag.
+permissions:
+  contents: read
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  unit-tests:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      # TEMPORARY: isolates whether the CoreUI 401 is a credentials problem or
-      # a Gradle-specific one, without spending a full Gradle run on it.
-      # Remove once GitHub Packages auth is confirmed working.
-      - name: Debug - verify GitHub Packages credentials
-        env:
-          GPR_USER: ${{ secrets.GPR_USER }}
-          GPR_TOKEN: ${{ secrets.GPR_TOKEN }}
-        run: |
-          echo "GPR_USER is set: $([ -n "$GPR_USER" ] && echo yes || echo no) (length: ${#GPR_USER})"
-          echo "GPR_TOKEN is set: $([ -n "$GPR_TOKEN" ] && echo yes || echo no) (length: ${#GPR_TOKEN})"
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -u "$GPR_USER:$GPR_TOKEN" \
-            "https://maven.pkg.github.com/androidexpert35/CoreUI/com/tony/coreui/coreui/1.0.5/coreui-1.0.5.pom")
-          echo "HTTP status from maven.pkg.github.com: $STATUS"
-
-      - name: Run unit tests
-        env:
-          GPR_USER: ${{ secrets.GPR_USER }}
-          GPR_TOKEN: ${{ secrets.GPR_TOKEN }}
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace --no-configuration-cache -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_TOKEN"
+  tests:
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      GPR_USER: ${{ secrets.GPR_USER }}
+      GPR_TOKEN: ${{ secrets.GPR_TOKEN }}
 
   build:
-    name: Build signed AAB and APK
-    needs: unit-tests
     runs-on: ubuntu-latest
-    # Gate the signing secrets behind a protected environment: add required
-    # reviewers under Settings → Environments → release so a bare push cannot
-    # trigger a signed build without approval. Remove this line to run unattended.
     environment: release
-    timeout-minutes: 30
+    timeout-minutes: 40
     outputs:
-      version-tag: ${{ steps.version.outputs.tag }}
-
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install CMake for the native (FFmpeg/libusb) build
-        run: sdkmanager "cmake;3.22.1"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Decode keystore and write local.properties
+          cache: gradle
+      - name: Validate release keystore
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 || secrets.RELEASE_STORE_FILE }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          {
-            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
-            echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
-            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS"
-            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
-          } >> local.properties
-
-      - name: Build signed AAB and APK
+          umask 077
+          : "${KEYSTORE:?Missing base64 keystore}" "${RELEASE_STORE_PASSWORD:?Missing store password}"
+          : "${RELEASE_KEY_ALIAS:?Missing alias}" "${RELEASE_KEY_PASSWORD:?Missing key password}"
+          if ! printf '%s' "$KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"; then
+            echo "::error::Set RELEASE_KEYSTORE_BASE64 to the base64 contents of the keystore file."
+            exit 1
+          fi
+          keytool -exportcert -keystore "$RUNNER_TEMP/release.jks" -storepass:env RELEASE_STORE_PASSWORD \
+            -alias "$RELEASE_KEY_ALIAS" > "$RUNNER_TEMP/release.der"
+          # Certificate of the published 1.1.2 APK. Updates require the same signer.
+          echo "b14faa5004343fa6757263dd5e4edf7310cc81cebc4841ba10e78a004d4ddab2  $RUNNER_TEMP/release.der" | sha256sum -c -
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.0.0" "cmake;3.22.1"
+      - name: Build signed APK and bundle
         env:
           GPR_USER: ${{ secrets.GPR_USER }}
           GPR_TOKEN: ${{ secrets.GPR_TOKEN }}
-        run: ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace --no-configuration-cache -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_TOKEN"
-
-      - name: Read app version
+          RELEASE_STORE_FILE: ${{ runner.temp }}/release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --no-configuration-cache
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/release.der"
+      - name: Verify signatures and read packaged version
         id: version
         run: |
-          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "tag=v${VERSION_NAME}+${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload release artifacts
-        uses: actions/upload-artifact@v4
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk dist/
+          cp app/build/outputs/bundle/release/app-release.aab dist/
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/app-release.apk
+          jarsigner -verify dist/app-release.aab | grep 'jar verified.'
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          tag="v${version// /-}+${GITHUB_RUN_NUMBER}"
+          git check-ref-format "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
         with:
-          name: release-artifacts
-          path: |
-            app/build/outputs/bundle/release/app-release.aab
-            app/build/outputs/apk/release/app-release.apk
+          name: signed-release
+          path: dist/
+          if-no-files-found: error
           retention-days: 7
 
   publish:
-    name: Publish GitHub Release
-    needs: build
+    needs: [tests, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
-      contents: write   # needed to create the GitHub Release and tag
-
+      contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download release artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: release-artifacts
-          path: release-artifacts
-
-      - name: Build release notes from the commit message
-        id: notes
+          name: signed-release
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
-          # Subject line (first line) of the triggering commit → Release title.
-          SUBJECT=$(git log -1 --format=%s "${{ github.sha }}")
-          {
-            echo "subject<<__EOF__"
-            echo "$SUBJECT"
-            echo "__EOF__"
-          } >> "$GITHUB_OUTPUT"
-          # Body only (everything after the subject line), exactly as authored.
-          git log -1 --format=%b "${{ github.sha }}" > commit_message.txt
-          # GitHub renders the release body as GFM, which collapses single
-          # newlines. To keep the layout identical to the commit as written we
-          # append a GFM hard break (two trailing spaces) to every non-empty
-          # line: blank lines stay as paragraph separators and list markers
-          # (-, *) still render as bullets.
-          sed -E 's/[[:space:]]+$//; /./ s/$/  /' commit_message.txt > RELEASE_NOTES.md
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
-        with:
-          tag_name: ${{ needs.build.outputs.version-tag }}
-          name: ${{ steps.notes.outputs.subject }}
-          body_path: RELEASE_NOTES.md
-          files: |
-            release-artifacts/app/build/outputs/bundle/release/app-release.aab
-            release-artifacts/app/build/outputs/apk/release/app-release.apk
+          flags=()
+          if [[ "$TAG" == *-RC* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" dist/app-release.apk dist/app-release.aab \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes "${flags[@]}"

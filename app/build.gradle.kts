@@ -7,17 +7,17 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// ── Load signing credentials from local.properties ────────────────────────────
+// ── Load signing credentials from CI or local.properties ────────────────────────────
 // local.properties is git-ignored; never hard-code credentials in this file.
 val localProps = Properties().apply {
     val propsFile = rootProject.file("local.properties")
     if (propsFile.exists()) load(propsFile.inputStream())
 }
 
-val releaseStoreFile: String   = localProps.getProperty("RELEASE_STORE_FILE",   "")
-val releaseStorePassword: String = localProps.getProperty("RELEASE_STORE_PASSWORD", "")
-val releaseKeyAlias: String    = localProps.getProperty("RELEASE_KEY_ALIAS",    "")
-val releaseKeyPassword: String = localProps.getProperty("RELEASE_KEY_PASSWORD", "")
+val releaseStoreFile: String   = providers.environmentVariable("RELEASE_STORE_FILE").orNull ?: localProps.getProperty("RELEASE_STORE_FILE", "")
+val releaseStorePassword: String = providers.environmentVariable("RELEASE_STORE_PASSWORD").orNull ?: localProps.getProperty("RELEASE_STORE_PASSWORD", "")
+val releaseKeyAlias: String    = providers.environmentVariable("RELEASE_KEY_ALIAS").orNull ?: localProps.getProperty("RELEASE_KEY_ALIAS", "")
+val releaseKeyPassword: String = providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull ?: localProps.getProperty("RELEASE_KEY_PASSWORD", "")
 
 android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
@@ -69,9 +69,6 @@ android {
     }
 
     signingConfigs {
-        // Release signing config — credentials are loaded from local.properties
-        // (git-ignored).  Falls back to the debug config when any required value
-        // is absent so local debug builds continue to work without credentials.
         create("release") {
             if (releaseStoreFile.isNotBlank()
                 && releaseStorePassword.isNotBlank()
@@ -82,14 +79,6 @@ android {
                 storePassword = releaseStorePassword
                 keyAlias      = releaseKeyAlias
                 keyPassword   = releaseKeyPassword
-            } else {
-                // Credentials not set — fall back to the debug keystore so the
-                // project still assembles on machines without a release keystore.
-                val debugConfig = signingConfigs.getByName("debug")
-                storeFile     = debugConfig.storeFile
-                storePassword = debugConfig.storePassword
-                keyAlias      = debugConfig.keyAlias
-                keyPassword   = debugConfig.keyPassword
             }
         }
     }
