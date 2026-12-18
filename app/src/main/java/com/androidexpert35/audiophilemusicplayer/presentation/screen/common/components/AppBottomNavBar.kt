@@ -71,14 +71,29 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 
-/** Height of one tab slot (and of the selection droplet at rest). */
-private val TabHeight = 56.dp
+// Sizes are tuned for OEM skins (ColorOS, One UI) that ship a larger default display
+// size than Pixels: a compact, iOS-like bar instead of slot-filling pills.
+
+/** Height of one tab slot. */
+private val TabHeight = 52.dp
 
 /** Horizontal inset between the bar edge and the first/last slot. */
 private val TabRowInset = 4.dp
 
-/** Droplet size when pressed, relative to its resting height (78dp / 56dp). */
-private const val DropletPressedScale = 78f / 56f
+/** Tab icon size. */
+private val TabIconSize = 24.dp
+
+/** Resting height of the selection droplet. */
+private val DropletHeight = 46.dp
+
+/** Widest the droplet gets; narrower slots use the slot width minus [DropletSlotInset]. */
+private val DropletMaxWidth = 88.dp
+
+/** Gap kept between the droplet and its slot edges on narrow bars. */
+private val DropletSlotInset = 6.dp
+
+/** Droplet size when pressed, relative to its resting size: a gentle swell, not a balloon. */
+private const val DropletPressedScale = 1.28f
 
 /** Maximum rubber-band offset of the bar while the droplet is dragged. */
 private val MaxRubberBand = 4.dp
@@ -135,7 +150,13 @@ fun AppBottomNavBar(
         val density = LocalDensity.current
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val maxWidthPx = constraints.maxWidth.toFloat()
-        val tabWidthPx = with(density) { (maxWidthPx - 2 * TabRowInset.toPx()) / tabsCount }
+        val insetPx = with(density) { TabRowInset.toPx() }
+        val tabWidthPx = (maxWidthPx - 2 * insetPx) / tabsCount
+        val dropletWidthPx = with(density) {
+            minOf(DropletMaxWidth.toPx(), tabWidthPx - 2 * DropletSlotInset.toPx())
+                .coerceAtLeast(DropletHeight.toPx())
+        }
+        val dropletWidth = with(density) { dropletWidthPx.toDp() }
         val lastIndex = (tabsCount - 1).toFloat()
 
         val animationScope = rememberCoroutineScope()
@@ -215,7 +236,7 @@ fun AppBottomNavBar(
             InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
-                    val center = (dampedDragAnimation.value + 0.5f) * latestTabWidthPx
+                    val center = insetPx + (dampedDragAnimation.value + 0.5f) * latestTabWidthPx
                     Offset(
                         x = (if (latestIsLtr) center else size.width - center) + panelOffset,
                         y = size.height / 2f
@@ -280,16 +301,17 @@ fun AppBottomNavBar(
             )
         }
 
-        // 3) The draggable glass droplet marking the selection.
+        // 3) The draggable glass droplet marking the selection: a compact capsule centred
+        //    in its slot (not filling it), like the iOS 26 tab bar.
         Box(
             modifier = Modifier
-                .padding(horizontal = TabRowInset)
                 .graphicsLayer {
                     val slotStart = dampedDragAnimation.value * tabWidthPx
+                    val centeredStart = insetPx + slotStart + (tabWidthPx - dropletWidthPx) / 2f
                     translationX = if (isLtr) {
-                        slotStart + panelOffset
+                        centeredStart + panelOffset
                     } else {
-                        size.width - slotStart - tabWidthPx + panelOffset
+                        maxWidthPx - centeredStart - dropletWidthPx + panelOffset
                     }
                 }
                 .then(interactiveHighlight.gestureModifier)
@@ -313,7 +335,7 @@ fun AppBottomNavBar(
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(radius = 8.dp * progress, alpha = progress)
+                        InnerShadow(radius = 6.dp * progress, alpha = progress)
                     },
                     layerBlock = {
                         scaleX = dampedDragAnimation.scaleX
@@ -329,8 +351,7 @@ fun AppBottomNavBar(
                         drawRect(Color.Black.copy(alpha = 0.03f * progress))
                     }
                 )
-                .height(TabHeight)
-                .fillMaxWidth(1f / tabsCount)
+                .size(width = dropletWidth, height = DropletHeight)
         )
     }
 }
@@ -401,7 +422,7 @@ private fun RowScope.TabIcons(
                 imageVector = destination.icon,
                 contentDescription = if (onClick != null) label else null,
                 tint = tint,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(TabIconSize)
             )
         }
     }
