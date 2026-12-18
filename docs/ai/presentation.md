@@ -102,6 +102,15 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
+- **Liquid Glass chrome** uses [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+  (`io.github.kyant0:backdrop` + `shapes`). `AppShell` captures the screen content with
+  `Modifier.layerBackdrop(shellBackdrop)`; `ShellBottomPanel` draws it as glass
+  (`drawBackdrop` → `vibrancy` + `blur` + `lens`). `AppBottomNavBar` adds the draggable
+  selection droplet (refraction + chromatic dispersion on press, spring snap to a slot on
+  release, which navigates). Gesture/animation helpers live in
+  `screen/common/components/liquidglass/` (adapted from the library's Apache-2.0 catalog).
+  Never sample a backdrop from inside the content it captures (recursion), and keep real
+  glass elements few per screen — every one re-samples and refracts each frame.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
 - `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
   add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle
