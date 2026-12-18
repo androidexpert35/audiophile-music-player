@@ -13,9 +13,9 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.PathType
 import com.androidexpert35.audiophilemusicplayer.data.playback.cancelAndClear
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioPlayerEngine
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
-import com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophile.BitPerfectPlaybackEngine.Companion.RECOVERABLE_ERROR_RETRY_DELAY_MS
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophile.BitPerfectPlaybackEngine.Companion.ROUTING_HEARTBEAT_TICKS
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
+import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioTrackSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelinePathReport
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.SueInfo
@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -189,7 +190,6 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
     private var playbackClockRateHz: Int = 0
 
     private var playWhenReady: Boolean = false
-    private var writeLoopRunning: Boolean = false
     private var pendingEnhancedTail: Runnable? = null
     private var activeDsdPlaybackContext: DsdPlaybackContext? = null
     private var currentPathType: PathType = PathType.STANDARD_PCM
@@ -210,25 +210,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
      */
     private var routingHeartbeatTick: Int = 0
 
-    // ── Pre-allocated Runnables (zero-allocation hot path) ───────────────────
-    //
-    // handler.post(::writeLoopIteration) would allocate a new Runnable wrapper on
-    // every decoded chunk — thousands per minute — causing GC pressure on the
-    // audio thread. Stable references here eliminate all hot-path heap churn.
-
-    /**
-     * Stable [Runnable] wrapping [writeLoopIteration], reused on every
-     * `handler.post(writeLoopRunnable)` call so the PCM-write path performs
-     * zero heap allocations.
-     */
-    private val writeLoopRunnable: Runnable = Runnable(::writeLoopIteration)
-
-    /**
-     * Stable [Runnable] for the [RECOVERABLE_ERROR_RETRY_DELAY_MS] retry path.
-     * Kept separate from [writeLoopRunnable] so [Handler.removeCallbacks] can
-     * target either scheduling slot independently.
-     */
-    private val writeLoopRecoveryRunnable: Runnable = Runnable(::writeLoopIteration)
+    private val writeLoop = BitPerfectWriteLoop(handler, ::writeLoopIteration)
+    private val reloadQueued = AtomicBoolean()
 
     // ── Public API ───────────────────────────────────────────────────────────
 
@@ -292,7 +275,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                 playWhenReady = true
                 _state.value = EnginePlaybackState.PLAYING
                 notifyEngineStateChanged()
-                startWriteLoopIfNeeded()
+                writeLoop.schedule()
                 startPositionTicker()
                 // Re-log routing on manual resume so logcat always shows the
                 // active path when audio starts flowing.
@@ -334,6 +317,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
     }
 
     private fun pauseAndReleaseOutputInternal(): Boolean {
+        writeLoop.cancel()
         playWhenReady = false
         cancelEnhancedTail()
         return try {
@@ -411,8 +395,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
         if (playWhenReady) {
             sink?.play()
-            writeLoopRunning = false
-            startWriteLoopIfNeeded()
+            writeLoop.cancel()
+            writeLoop.schedule()
         }
         notifyEngineStateChanged()
     }
@@ -434,13 +418,19 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
      * propagates to the telemetry collector so the telemetry dialog reflects the
      * new enhancement state immediately.
      */
-    fun reloadWithCurrentSettings() = handler.post {
-        val uri = _currentUri.value ?: return@post
-        val position = snapshotCurrentPlaybackPositionMs()
-        // Preserve play-when-ready so toggling a setting mid-playback resumes seamlessly.
-        val wasPlaying = playWhenReady || _state.value == EnginePlaybackState.PLAYING
-        Log.i(TAG, "Reloading track with updated settings: uri=$uri pos=${position}ms play=$wasPlaying")
-        doLoadTrack(uri, position, autoPlay = wasPlaying)
+    fun reloadWithCurrentSettings() {
+        // Read the latest preferences once for a burst of queued toggle events.
+        // Changes arriving during a rebuild still get a subsequent turn.
+        if (!reloadQueued.compareAndSet(false, true)) return
+        val accepted = handler.post {
+            reloadQueued.set(false)
+            val uri = _currentUri.value ?: return@post
+            val position = snapshotCurrentPlaybackPositionMs()
+            val wasPlaying = playWhenReady || _state.value == EnginePlaybackState.PLAYING
+            Log.i(TAG, "Reloading track with updated settings at $position ms play=$wasPlaying")
+            doLoadTrack(uri, position, autoPlay = wasPlaying)
+        }
+        if (!accepted) reloadQueued.set(false)
     }
 
     /**
@@ -480,8 +470,20 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     // ── Audio-thread implementation ──────────────────────────────────────────
 
-    private fun doLoadTrack(uri: String, startPositionMs: Long, autoPlay: Boolean) {
+    private fun doLoadTrack(
+        uri: String,
+        startPositionMs: Long,
+        autoPlay: Boolean,
+        atEndOfStream: Boolean = false,
+    ) {
         BitPerfectDiagnosticsLogger.onLoadStart(uri, autoPlay, startPositionMs)
+        // AudioTrack.stop() can drain queued audio. For an explicit replacement,
+        // pause and discard it first. Natural EOF must still play the final notes.
+        if (!atEndOfStream) {
+            (sink as? AudioTrackSink)?.let { track ->
+                runCatching { track.flush() }.onFailure { Log.w(TAG, "Cannot discard outgoing PCM", it) }
+            }
+        }
         doStopInternal(clearState = false, releaseWakeLock = !autoPlay)
         _state.value = EnginePlaybackState.LOADING
         notifyEngineStateChanged()
@@ -581,7 +583,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                     wakeLockController.acquire()
                     playWhenReady = true
                     _state.value = EnginePlaybackState.PLAYING
-                    startWriteLoopIfNeeded()
+                    writeLoop.schedule()
                     startPositionTicker()
                 }
             }.onFailure { throwable ->
@@ -804,25 +806,15 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     // ── Write loop ───────────────────────────────────────────────────────────
 
-    private fun startWriteLoopIfNeeded() {
-        if (writeLoopRunning) return
-        writeLoopRunning = true
-        handler.post(writeLoopRunnable)
-    }
-
     /**
      * Single iteration of the write loop. Posts itself back to the handler so
      * the audio thread's message queue remains responsive to control events
      * (pause / seek / stop) interleaved with sample writes.
      */
     private fun writeLoopIteration() {
-        if (!writeLoopRunning || pendingEnhancedTail != null) return
-        if (!playWhenReady) {
-            writeLoopRunning = false
-            return
-        }
-        val decoder = currentDecoder ?: run { writeLoopRunning = false; return }
-        val currentSink = sink ?: run { writeLoopRunning = false; return }
+        if (!playWhenReady || pendingEnhancedTail != null) return
+        val decoder = currentDecoder ?: return
+        val currentSink = sink ?: return
 
         // LibusbOutputSink drives all data delivery through its native pump thread.
         // The Kotlin write loop only polls for end-of-stream.
@@ -830,7 +822,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             if (currentSink.eofFlag.get()) {
                 onCurrentTrackEnded()
             } else {
-                handler.postDelayed(writeLoopRunnable, LIBUSB_EOF_POLL_INTERVAL_MS)
+                writeLoop.schedule(LIBUSB_EOF_POLL_INTERVAL_MS)
             }
             return
         }
@@ -840,7 +832,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         val read = if (dsdPlaybackContext != null) {
             decoder.readNextDsdBuffer(transportBuffers.dsdBuffer)
         } else {
-            decoder.readNextBuffer(transportBuffers.pcmBuffer)
+            decoder.readNextBuffer(transportBuffers.pcmReadView)
         }
         when {
             read > 0 -> {
@@ -858,17 +850,17 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                     dopSpillState = preparation.spillState
                     bytesToWrite = preparation.bytesToWrite
                 } else {
-                    val format = _currentFormat.value ?: run { writeLoopRunning = false; return }
+                    val format = _currentFormat.value ?: return
                     val payload = preparePcmWritePayload(format, read)
                     if (payload == null) {
-                        handler.post(writeLoopRunnable)
+                        writeLoop.schedule()
                         return
                     }
                     writeBuffer = payload.buffer
                     bytesToWrite = payload.bytesToWrite
                 }
                 if (bytesToWrite <= 0) {
-                    handler.post(writeLoopRunnable)
+                    writeLoop.schedule()
                     return
                 }
                 val written = try {
@@ -880,7 +872,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                             throwable = exception,
                         )
                     ) {
-                        handler.post(writeLoopRunnable)
+                        writeLoop.schedule()
                         return
                     }
                     reportPlaybackError(
@@ -888,7 +880,6 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                         userMessage = "Audio output write failed: ${exception.message}",
                         throwable = exception,
                     )
-                    writeLoopRunning = false
                     return
                 }
                 if (written < 0) {
@@ -897,22 +888,21 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                             failureReason = "code=$written",
                         )
                     ) {
-                        handler.post(writeLoopRunnable)
+                        writeLoop.schedule()
                         return
                     }
                     reportPlaybackError(
                         logMessage = "Audiophile sink write error: $written — stopping engine",
                         userMessage = "Audio output write failure (code=$written)",
                     )
-                    writeLoopRunning = false
                     return
                 }
-                handler.post(writeLoopRunnable)
+                writeLoop.schedule()
             }
             read == FFmpegDecoder.READ_EOF -> onCurrentTrackEnded()
             else -> {
                 // READ_RECOVERABLE_ERROR — retry on the next tick.
-                handler.postDelayed(writeLoopRecoveryRunnable, RECOVERABLE_ERROR_RETRY_DELAY_MS)
+                writeLoop.schedule(RECOVERABLE_ERROR_RETRY_DELAY_MS)
             }
         }
     }
@@ -971,7 +961,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             _positionMs.value = 0L
             engineListener?.onTrackAdvanced()
             notifyEngineStateChanged()
-            handler.post(writeLoopRunnable)
+            writeLoop.schedule()
             return
         }
 
@@ -999,7 +989,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                     pendingEnhancedTail = null
                     val reason = "Direct USB output failed while draining the final audio"
                     if (recoverFromDirectUsbWriteFailure(enhancedSink, reason)) {
-                        handler.post(writeLoopRunnable)
+                        writeLoop.schedule()
                     } else {
                         reportPlaybackError(logMessage = reason, userMessage = reason)
                     }
@@ -1032,14 +1022,14 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             // ORDERING FIX: run doLoadTrack to completion BEFORE notifying the listener so
             // the adapter index and engine state advance atomically.
             BitPerfectDiagnosticsLogger.onSequentialTransitionCheckpoint("load-start")
-            doLoadTrack(nextUri, 0L, autoPlay = true)
+            doLoadTrack(nextUri, 0L, autoPlay = true, atEndOfStream = true)
             if (_state.value == EnginePlaybackState.ERROR) {
                 // One immediate retry: EOF-time loads run while backgrounded, where
                 // transient ContentResolver / USB-renegotiation failures are more
                 // likely. A persistent failure still surfaces as ERROR (and is now
                 // recoverable from the play button via the adapter reload path).
                 BitPerfectDiagnosticsLogger.onSequentialLoadRetry(attempt = 1)
-                doLoadTrack(nextUri, 0L, autoPlay = true)
+                doLoadTrack(nextUri, 0L, autoPlay = true, atEndOfStream = true)
             }
             BitPerfectDiagnosticsLogger.onSequentialTransitionCheckpoint("load-done")
             BitPerfectDiagnosticsLogger.onSequentialTransitionCheckpoint("notify-after-load")
@@ -1069,7 +1059,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     /** Terminal EOF transition when no follower exists: park the engine in ENDED. */
     private fun endPlaybackAtEndOfQueue() {
-        writeLoopRunning = false
+        writeLoop.cancel()
         playWhenReady = false
         wakeLockController.release()
         _state.value = EnginePlaybackState.ENDED
@@ -1079,7 +1069,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     private fun doStopInternal(clearState: Boolean, releaseWakeLock: Boolean = true) {
         try {
-            writeLoopRunning = false
+            writeLoop.cancel()
             playWhenReady = false
             stopPositionTicker()
             releaseCurrentPlaybackResources()
@@ -1435,7 +1425,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
     ) {
         try {
             if (throwable == null) Log.e(TAG, logMessage) else Log.e(TAG, logMessage, throwable)
-            writeLoopRunning = false
+            writeLoop.cancel()
             playWhenReady = false
             stopPositionTicker()
             lastErrorMessage = userMessage

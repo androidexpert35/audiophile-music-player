@@ -162,15 +162,17 @@ class AudiophileSimpleBasePlayer @Inject constructor(
         }
 
         val enginePlayback = engine.state.value
-        val resolvedContentPositionMs = resolveContentPositionMs()
-        val mediaState = when {
-            playlist.isEmpty() -> STATE_IDLE
-            enginePlayback == EnginePlaybackState.LOADING -> STATE_BUFFERING
-            enginePlayback == EnginePlaybackState.ENDED -> STATE_ENDED
-            enginePlayback == EnginePlaybackState.IDLE -> STATE_IDLE
-            enginePlayback == EnginePlaybackState.ERROR -> STATE_IDLE
-            else -> STATE_READY
-        }
+        // A selection changes the playlist index before the audio thread
+        // opens its decoder. Never extrapolate the old playhead on a new item.
+        val selectedUri = playlist.getOrNull(currentMediaItemIndex)?.mediaItem
+            ?.localConfiguration?.uri?.toString()
+        val switching = selectedUri != null && selectedUri != engine.currentUri.value &&
+            (enginePlayback == EnginePlaybackState.PLAYING || enginePlayback == EnginePlaybackState.LOADING)
+        val resolvedContentPositionMs = if (switching) lastLoadedPositionMs else resolveContentPositionMs()
+        val mediaState = AudiophileSimpleBasePlayerStateFactory.resolveMediaState(
+            hasPlaylist = playlist.isNotEmpty(),
+            enginePlayback = if (switching) EnginePlaybackState.LOADING else enginePlayback,
+        )
 
         val commands = Player.Commands.Builder()
             .addAll(

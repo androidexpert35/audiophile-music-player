@@ -194,13 +194,17 @@ class SueStage(
         if (!isActive) return -1
         outputBuffer.clear()
         val maxOutputFrames = outputBuffer.capacity() / (channelCount * Float.SIZE_BYTES)
+        // av_buffersink_get_samples waits for the requested frame count.
+        // Request a playback block, not the entire scratch buffer including
+        // EOF headroom. Round up so fractional resampling cannot accumulate lag.
+        val blockFrames = (outputSampleRateHz + 49) / 50
         val framesOut = SueBridge.nativeProcessBytes(
             handle          = nativeHandle,
             inputBuffer     = inputBuffer,
             inputEncoding   = inputEncoding,
             inputFrames     = inputFrames,
             outputBuffer    = outputBuffer,
-            outputMaxFrames = maxOutputFrames,
+            outputMaxFrames = minOf(maxOutputFrames, blockFrames),
         )
         if (framesOut > 0) {
             outputBuffer.position(0)

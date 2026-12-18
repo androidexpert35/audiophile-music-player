@@ -31,6 +31,14 @@ internal class BitPerfectTransportBuffers {
         private set
 
     /**
+     * Frame-aligned view of [pcmBuffer] limiting each blocking write to one
+     * decode block. JNI uses capacity, so setting a ByteBuffer limit alone
+     * would still let a large FLAC packet monopolise the audio thread.
+     */
+    var pcmReadView: ByteBuffer = pcmBuffer
+        private set
+
+    /**
      * Raw DSD scratch buffer shared across write-loop iterations.
      *
      * Written by the native decoder on each [com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder.readNextDsdBuffer]
@@ -52,6 +60,10 @@ internal class BitPerfectTransportBuffers {
     fun ensureFor(format: AudioFormatInfo, dsdContext: DsdPlaybackContext?) {
         if (dsdContext == null) {
             ensurePcmBufferFor(format)
+            val frames = pcmBlockFrames(format.sampleRateHz)
+            pcmBuffer.clear()
+            pcmBuffer.limit(frames * format.bytesPerFrame)
+            pcmReadView = pcmBuffer.slice().order(ByteOrder.nativeOrder())
             return
         }
 

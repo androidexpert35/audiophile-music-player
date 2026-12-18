@@ -28,3 +28,7 @@ internal fun calculateBitPerfectPlaybackPositionMs(
 
 private const val MS_PER_SEC = 1_000L
 
+
+/** Bounds a PCM write to approximately 20 ms while respecting the DSP input capacity. */
+internal fun pcmBlockFrames(sampleRateHz: Int): Int =
+    (sampleRateHz / 50).coerceIn(1, 4096)
