@@ -1,7 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,11 +30,10 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemet
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdOutputMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdRate
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudioChipBackground
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.LossyGrey
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import java.util.Locale
 
 /**
@@ -46,9 +43,8 @@ import java.util.Locale
  * (or DSD rate / bit-clock for native-DSD material) — into one Material-style
  * pill chip. A trailing info icon opens the detailed telemetry dialog.
  *
- * The pill adopts the same borderless shape and colour logic used by the
- * quality tag in MiniPlayerBar: fully-rounded background pill, [HiResGold] /
- * [LossyGrey] accent colours, and `labelSmall + SemiBold` typography.
+ * A lightweight glass finish keeps the player controls visible behind the chip.
+ * The entire capsule opens the sheet, including the trailing info affordance.
  *
  * ## Telemetry isolation
  * [telemetryState] is read via [State.value] **inside this composable's body**, not
@@ -86,9 +82,7 @@ internal fun AudioInfoRow(
         resolvedSampleRateHz >= 48_000 ||
         dsdInfo != null
 
-    val tagColor = if (isHiRes) HiResGold else LossyGrey
-    val backgroundColor = if (isHiRes) AudioChipBackground else LossyGrey.copy(alpha = 0.1f)
-
+    val tagColor = if (isHiRes) HiResGold else AudiophileOnSurfaceVariant
 
     // Build a single combined label — segments joined by a centered dot separator.
     val combinedLabel = if (dsdInfo != null) {
@@ -108,16 +102,15 @@ internal fun AudioInfoRow(
     Row(
         modifier = modifier
             .padding(top = 2.dp)
-            .clip(MaterialTheme.shapes.small)
-            .border(width = 1.dp, color = AudiophileGlassHighlight, shape = MaterialTheme.shapes.small)
-            .background(backgroundColor)
-            .clickable(onClick = onInfoClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .glassCapsule(tagColor)
+            .clickable(role = Role.Button, onClick = onInfoClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (combinedLabel.isNotEmpty()) {
             Text(
+                modifier = Modifier.weight(1f, fill = false),
                 text = combinedLabel,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = tagColor
@@ -128,30 +121,30 @@ internal fun AudioInfoRow(
             imageVector = Icons.Outlined.Info,
             contentDescription = stringResource(R.string.cd_audio_info),
             tint = tagColor,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }
 
 private fun formatSampleRateLabel(sampleRateHz: Int): String {
-    if (sampleRateHz <= 0) return "-- KHZ"
+    if (sampleRateHz <= 0) return "-- kHz"
 
     val sampleRateKhz = sampleRateHz / 1000f
     return if (sampleRateKhz == sampleRateKhz.toLong().toFloat()) {
-        "${sampleRateKhz.toLong()} KHZ"
+        "${sampleRateKhz.toLong()} kHz"
     } else {
-        "${String.format(Locale.US, "%.1f", sampleRateKhz).replace('.', ',')} KHZ"
+        "${String.format(Locale.US, "%.1f", sampleRateKhz).replace('.', ',')} kHz"
     }
 }
 
 private fun formatBitDepthLabel(bitDepth: Int): String =
-    if (bitDepth > 0) "$bitDepth-BIT" else "-- BIT"
+    if (bitDepth > 0) "$bitDepth bit" else "-- BIT"
 
 private fun formatBitrateLabel(bitrateKbps: Int): String =
-    if (bitrateKbps > 0) "$bitrateKbps KBPS" else "-- KBPS"
+    if (bitrateKbps > 0) "$bitrateKbps kbps" else "-- kbps"
 
 /** Fixed 1-bit label for DSD source material. */
-private const val DSD_BIT_DEPTH_LABEL = "1-BIT"
+private const val DSD_BIT_DEPTH_LABEL = "1 bit"
 
 /** Separator token used between telemetry segments inside the combined chip label. */
 private const val CHIP_SEPARATOR = " · "
@@ -159,14 +152,14 @@ private const val CHIP_SEPARATOR = " · "
 /**
  * Formats the one-bit DSD bit-clock rate as a compact MHz label.
  *
- * DSD64 → 2822400 Hz → `"2,8 MHZ"`, DSD128 → `"5,6 MHZ"`, DSD256 → `"11,3 MHZ"`.
+ * DSD64 → 2822400 Hz → `"2,8 MHz"`, DSD128 → `"5,6 MHz"`, DSD256 → `"11,3 MHz"`.
  * The comma separator matches the rest of the info-row chips.
  */
 private fun formatDsdBitClockLabel(sampleRateHz: Int): String {
-    if (sampleRateHz <= 0) return "-- MHZ"
+    if (sampleRateHz <= 0) return "-- MHz"
     val mhz = sampleRateHz / 1_000_000f
     val formatted = String.format(Locale.US, "%.1f", mhz).replace('.', ',')
-    return "$formatted MHZ"
+    return "$formatted MHz"
 }
 
 @Preview(name = "Hi-Res FLAC — 24-bit 96 kHz", showBackground = true, backgroundColor = 0xFF090B10)
@@ -264,4 +257,3 @@ private fun AudioInfoRowDsdPreview() {
         }
     }
 }
-

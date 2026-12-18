@@ -77,16 +77,6 @@ val LossyGreyContainer = Color(0xFF2B3240)
 /** Overlay scrim used on top of blurred artwork backgrounds. */
 val AudiophileScrim = Color(0xCC091019)
 
-/**
- * Semi-transparent dark warm-brown pill background for audio-quality chips.
- *
- * Derived from the Tidal badge reference: the on-screen composite over black
- * measured as `#3B2E25`. At 80 % (0xCC) opacity the chip remains consistent
- * across artwork colours while still letting the blurred background bleed
- * through enough for the [AudiophileGlassHighlight] border to read as glass.
- */
-val AudioChipBackground = Color(0xCC3B2E25)
-
 /** Soft glass highlight used by elevated expressive panels. */
 val AudiophileGlassHighlight = Color(0x1FFFFFFF)
 

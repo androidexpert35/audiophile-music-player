@@ -167,7 +167,7 @@ private fun TelemetrySheetContent(
 
             (telemetry.streamInfo as? OutputStreamInfo.Dsd)?.let { dsdStream ->
                 Spacer(modifier = Modifier.height(paddingSMedium))
-                DsdPlaybackInfoSection(stream = dsdStream)
+                DsdPlaybackInfoSection(stream = dsdStream, backdrop = backdrop)
             }
             Spacer(modifier = Modifier.height(paddingSMedium))
             OutputDetails(telemetry)

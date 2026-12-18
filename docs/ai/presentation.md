@@ -259,7 +259,10 @@ the system font scale, insets and 48 dp minimum touch targets. Keep the override
 local to the sheet. Test at 360 and 384 dp as well as the reference width.
 
 The telemetry sheet captures only the artwork and fallback gradient in a dedicated
-backdrop. Only the format summary uses refraction. Its cached ribbon is decorative
+backdrop. The format summary and DSD playback panel share the refracting `TelemetrySection`.
+The DSD badges and player info chip use `glassCapsule` without additional backdrop
+captures. The same sheen fades into the navigation droplet lens on press.
+The summary’s cached ribbon is decorative
 and never samples playback. The connected stages use local `ic_signal_*` vector
 drawables. Keep the last app-owned PCM stage labelled **Engine Output**.
 The gold seal and teal connector require both `DIRECT_BIT_PERFECT` and an

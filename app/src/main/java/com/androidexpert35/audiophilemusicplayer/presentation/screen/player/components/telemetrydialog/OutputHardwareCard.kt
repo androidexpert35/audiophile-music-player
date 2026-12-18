@@ -24,15 +24,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioPathSta
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.shapes.RoundedRectangle
 
 /** Show the engine format alongside the route verdict, never a guessed Bluetooth format. */
 @Composable
@@ -41,24 +34,7 @@ internal fun OutputHardwareCard(telemetry: AudioTelemetry, backdrop: Backdrop) {
     val verdict = outputVerdict(telemetry)
     val accent = outputAccentColor(telemetry)
     val stream = telemetry.streamInfo
-    Box(
-        Modifier.padding(horizontal = paddingMedium).fillMaxWidth()
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { RoundedRectangle(24.dp) },
-                effects = {
-                    vibrancy()
-                    blur(LiquidGlassTokens.PanelBlur.toPx())
-                    lens(
-                        refractionHeight = LiquidGlassTokens.PanelLensHeight.toPx(),
-                        refractionAmount = LiquidGlassTokens.PanelLensAmount.toPx(),
-                        depthEffect = true,
-                    )
-                },
-                highlight = { Highlight.Default },
-                onDrawSurface = { drawRect(AudiophileNight.copy(alpha = 0.49f)) },
-            ),
-    ) {
+    TelemetrySection(backdrop) {
         Column(Modifier.fillMaxWidth().padding(top = paddingMedium)) {
             Column(
                 Modifier.padding(horizontal = 20.dp),

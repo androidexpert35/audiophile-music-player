@@ -55,6 +55,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.DragOutcome
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.InteractiveHighlight
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.capsuleSheen
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
@@ -134,6 +135,7 @@ fun AppBottomNavBar(
     val selectedIndex = destinations.indexOfFirst { it.isSelected(currentRoute) }
 
     val accentColor = MaterialTheme.colorScheme.primary
+    val selectionSheen = remember(accentColor) { capsuleSheen(accentColor) }
     val iconColor = MaterialTheme.colorScheme.onSurfaceVariant
     val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = LiquidGlassTokens.TintAlpha)
 
@@ -328,7 +330,7 @@ fun AppBottomNavBar(
                         )
                     },
                     highlight = {
-                        Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
+                        Highlight.Default.copy(alpha = lerp(0.52f, 1f, dampedDragAnimation.pressProgress))
                     },
                     shadow = {
                         Shadow(alpha = dampedDragAnimation.pressProgress)
@@ -347,7 +349,8 @@ fun AppBottomNavBar(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
-                        drawRect(Color.White.copy(alpha = 0.10f), alpha = 1f - progress)
+                        // Fade the resting sheen into the existing moving lens.
+                        drawRect(selectionSheen, alpha = 1f - progress)
                         drawRect(Color.Black.copy(alpha = 0.03f * progress))
                     }
                 )

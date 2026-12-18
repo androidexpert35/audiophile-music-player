@@ -1,6 +1,9 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.telemetrydialog
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.*
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerTelemetrySection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.androidexpert35.audiophilemusicplayer.R
@@ -73,6 +76,37 @@ class AudioTelemetryDialogTest {
         show(usb.copy(streamInfo = dop))
         label(R.string.telemetry_dop_pcm_rate).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("24-bit / 176.4 kHz").assertIsDisplayed()
+    }
+
+    @Test
+    fun playerChipOpensNativeDsdDetails() {
+        val native = OutputStreamInfo.Dsd(
+            AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.NativeDsd(DsdRate.DSD64)
+        )
+        compose.setContent {
+            AudiophileMusicPlayerTheme {
+                PlayerTelemetrySection(
+                    audioFormat = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true),
+                    telemetryState = remember { mutableStateOf(usb.copy(streamInfo = native)) },
+                    fallbackBitrateKbps = 0,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.cd_audio_info)).performClick()
+        label(R.string.telemetry_dsd_effective_rate).performScrollTo().assertIsDisplayed()
+        label(R.string.telemetry_dop_pcm_rate).assertDoesNotExist()
+    }
+
+    @Test
+    fun convertedDsdShowsReportedPcmFormat() {
+        val converted = OutputStreamInfo.Dsd(
+            AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.Unsupported,
+            OutputStreamInfo.Dsd.PcmOutput(96_000, 24),
+        )
+        show(usb.copy(streamInfo = converted, isBitPerfect = TelemetryStatus.INACTIVE))
+        label(R.string.telemetry_resampled_dsd_note).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("24-bit / 96 kHz").assertIsDisplayed()
+        label(R.string.telemetry_dop_pcm_rate).assertDoesNotExist()
     }
 
     @Test
