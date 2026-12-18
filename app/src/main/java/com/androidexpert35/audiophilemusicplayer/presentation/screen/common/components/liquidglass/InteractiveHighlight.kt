@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  *
  * Attach [modifier] to the glass surface (draws the glow) and [gestureModifier] to the
  * element that receives touches. [position] maps the raw touch offset to where the glow
- * should be centred (e.g. snapped to the droplet).
+ * should be centred; by default it follows the finger.
  */
 @Stable
 internal class InteractiveHighlight(

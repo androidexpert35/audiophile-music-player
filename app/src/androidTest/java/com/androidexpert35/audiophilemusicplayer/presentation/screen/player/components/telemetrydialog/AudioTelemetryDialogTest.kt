@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.*
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerTelemetrySection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.test.platform.app.InstrumentationRegistry
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.*
@@ -86,6 +87,8 @@ class AudioTelemetryDialogTest {
         compose.setContent {
             AudiophileMusicPlayerTheme {
                 PlayerTelemetrySection(
+                    // The chip samples the player card; an empty backdrop is enough to open it.
+                    backdrop = rememberLayerBackdrop(),
                     audioFormat = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true),
                     telemetryState = remember { mutableStateOf(usb.copy(streamInfo = native)) },
                     fallbackBitrateKbps = 0,

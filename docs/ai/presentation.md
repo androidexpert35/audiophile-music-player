@@ -110,7 +110,7 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   library's Apache-2.0 catalog).
   Never sample a backdrop from inside the content it captures (recursion), and keep real
   glass elements few per screen — every one re-samples and refracts each frame.
-- **Player Liquid Glass.** The player overlay is outside the shell's captured content, so
+- **Player Liquid Glass.** The shell captures no backdrop, so
   `PlayerContent` records its own backdrop of the background (fallback + `BlurredBackground`);
   the context action chips and `PlayerControlsCard` sample it. The artwork is not recorded:
   with blur ≤ lens band no glass samples past its own footprint, so it would be dead cost.

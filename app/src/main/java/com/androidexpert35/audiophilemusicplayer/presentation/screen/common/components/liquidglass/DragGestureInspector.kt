@@ -19,7 +19,7 @@ import androidx.compose.ui.util.fastFirstOrNull
 
 /**
  * Observes a press-and-drag gesture **without consuming it**, so the glass element can
- * react (press swell, highlight, droplet drag) while sibling click handlers keep working.
+ * react (press swell, highlight) while sibling click handlers keep working.
  *
  * A plain tap is reported as start → zero-length drag → end, which lets callers treat a
  * tap and a drag through the same code path.

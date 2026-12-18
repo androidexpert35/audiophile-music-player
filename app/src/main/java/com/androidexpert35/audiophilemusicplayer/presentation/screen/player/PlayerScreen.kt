@@ -155,8 +155,8 @@ fun PlayerScreen(
  * 5. Dialog visibility states live inside [PlayerContextSection] and
  *    `PlayerTelemetrySection` so toggling a dialog never recomposes this tree.
  *
- * **Liquid Glass.** The player overlay lives outside the shell's captured content, so it
- * captures its own backdrop: the background (solid fallback + [BlurredBackground]) is
+ * **Liquid Glass.** The player is the only Liquid Glass surface (the shell captures no
+ * backdrop), so it captures its own: the background (solid fallback + [BlurredBackground]) is
  * recorded with `layerBackdrop` and sampled by the glass action chips and the controls
  * card. The artwork is not recorded: no lens reaches past its glass footprint (blur ≤ lens
  * band leaves no sampling padding), so it would only cost a second recording per swipe
