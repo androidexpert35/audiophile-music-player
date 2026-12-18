@@ -1,3 +1,8 @@
+/*
+ * The three-layer droplet tab bar below is adapted from Kyant0/AndroidLiquidGlass
+ * (catalog/components/LiquidBottomTabs.kt). Copyright Kyant. Licensed under the
+ * Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+ */
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
 import androidx.compose.animation.core.Animatable
@@ -20,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,7 +52,9 @@ import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.DampedDragAnimation
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.DragOutcome
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.InteractiveHighlight
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
@@ -63,31 +71,39 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 
-/** Height of one tab slot (and of the selection droplet). */
+/** Height of one tab slot (and of the selection droplet at rest). */
 private val TabHeight = 56.dp
 
 /** Horizontal inset between the bar edge and the first/last slot. */
 private val TabRowInset = 4.dp
+
+/** Droplet size when pressed, relative to its resting height (78dp / 56dp). */
+private const val DropletPressedScale = 78f / 56f
+
+/** Maximum rubber-band offset of the bar while the droplet is dragged. */
+private val MaxRubberBand = 4.dp
 
 /**
  * Liquid Glass bottom navigation, rendered inside the glass [ShellBottomPanel].
  *
  * The selected destination is marked by a glass **droplet** (iOS 26 style):
  * - at rest it is a soft translucent pill showing the accent-tinted icon;
- * - when pressed it swells, wobbles, and turns into a clear lens that **refracts** the
- *   screen content underneath, with chromatic dispersion at its rim;
- * - it can be **dragged** across the bar — it follows the finger with a spring, stretches
- *   with velocity, and snaps to the nearest slot on release, which navigates there;
- * - dragging past the ends rubber-bands the whole bar.
+ * - when pressed it swells out of the bar, wobbles, and turns into a clear lens that
+ *   **refracts** the screen content underneath, with chromatic dispersion at its rim;
+ * - it can be **dragged** across the bar — it follows the finger with a spring,
+ *   stretches with velocity, and snaps to the nearest slot on release, which navigates
+ *   there. While dragging, the bar itself leans a few dp toward the finger.
  *
- * Tapping a destination navigates immediately; the droplet then glides to it once the
- * route changes. All effects use AGSL `RuntimeShader`s, available on every device this
- * app supports (minSdk 33).
+ * Tapping any destination (including the active one, from one of its sub-pages)
+ * navigates; the droplet then glides to the new slot once the route changes. A drag the
+ * system cancels never navigates. All effects use AGSL `RuntimeShader`s, available on
+ * every device this app supports (minSdk 33).
+ *
+ * The droplet ignores the now-playing overlay: the player covers the bar, and keeping
+ * the droplet on the real route avoids a visible glide when the player is dismissed.
  *
  * @param backdrop The screen content captured behind the shell (sampled by the glass).
  * @param currentRoute The currently active navigation route, used to resolve the selection.
- * @param isPlayerOpen Whether the now-playing overlay is visible; keeps
- *   [BottomNavDestination.LIBRARY] selected while the player is open.
  * @param onDestinationSelected Callback emitted when the user taps or drags to a destination.
  * @param modifier Optional [Modifier] applied to the root container.
  */
@@ -95,19 +111,16 @@ private val TabRowInset = 4.dp
 fun AppBottomNavBar(
     backdrop: Backdrop,
     currentRoute: String?,
-    isPlayerOpen: Boolean,
     onDestinationSelected: (BottomNavDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val destinations = BottomNavDestination.entries
     val tabsCount = destinations.size
-    val selectedIndex = destinations.indexOfFirst { destination ->
-        destination.isSelected(currentRoute = currentRoute, isPlayerOpen = isPlayerOpen)
-    }
+    val selectedIndex = destinations.indexOfFirst { it.isSelected(currentRoute) }
 
     val accentColor = MaterialTheme.colorScheme.primary
     val iconColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.35f)
+    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = LiquidGlassTokens.TintAlpha)
 
     // Accent-tinted copy of the tab row, exported as a backdrop so the droplet "sees"
     // highlighted icons through its lens.
@@ -128,42 +141,54 @@ fun AppBottomNavBar(
         val animationScope = rememberCoroutineScope()
         val currentOnDestinationSelected by rememberUpdatedState(onDestinationSelected)
         val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+        val latestRoute by rememberUpdatedState(currentRoute)
+        val latestTabWidthPx by rememberUpdatedState(tabWidthPx)
+        val latestIsLtr by rememberUpdatedState(isLtr)
 
-        // Rubber-band offset of the whole bar when the droplet is dragged past an end.
+        // Rubber-band offset of the whole bar while the droplet is dragged.
         val overscrollAnimation = remember { Animatable(0f) }
         val panelOffset by remember(density, maxWidthPx) {
             derivedStateOf {
                 val fraction = (overscrollAnimation.value / maxWidthPx).fastCoerceIn(-1f, 1f)
-                with(density) { 4.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
+                with(density) { MaxRubberBand.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
             }
         }
 
         var restingIndex by remember { mutableIntStateOf(selectedIndex.coerceAtLeast(0)) }
+        var hasResolvedSelection by remember { mutableStateOf(selectedIndex >= 0) }
 
-        val dampedDragAnimation = remember(animationScope, tabsCount, tabWidthPx, isLtr) {
+        // One instance for the bar's lifetime; size/direction are read through updated state.
+        val dampedDragAnimation = remember(animationScope, tabsCount) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = restingIndex.toFloat(),
                 valueRange = 0f..lastIndex,
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = 78f / 56f,
+                pressedScale = DropletPressedScale,
                 onDragStarted = {},
-                onDragStopped = {
-                    val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
-                    restingIndex = target
-                    animateToValue(target.toFloat())
+                onDragStopped = { outcome ->
                     animationScope.launch {
                         overscrollAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                     }
-                    if (target != currentSelectedIndex) {
-                        currentOnDestinationSelected(destinations[target])
+                    if (outcome == DragOutcome.Cancel) {
+                        animateToValue(restingIndex.toFloat())
+                        return@DampedDragAnimation
+                    }
+                    val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                    restingIndex = target
+                    animateToValue(target.toFloat())
+                    val destination = destinations[target]
+                    val switchesTab = target != currentSelectedIndex
+                    val returnsToTabRoot = outcome == DragOutcome.Tap && latestRoute != destination.route
+                    if (switchesTab || returnsToTabRoot) {
+                        currentOnDestinationSelected(destination)
                     }
                 },
                 onDrag = { _, dragAmount ->
-                    val direction = if (isLtr) 1f else -1f
+                    val direction = if (latestIsLtr) 1f else -1f
                     updateValue(
-                        (targetValue + dragAmount.x / tabWidthPx * direction)
+                        (targetValue + dragAmount.x / latestTabWidthPx * direction)
                             .fastCoerceIn(0f, lastIndex)
                     )
                     animationScope.launch {
@@ -174,20 +199,25 @@ fun AppBottomNavBar(
         }
 
         // Route changed (tap, back press, deep link): glide the droplet to the new slot.
+        // The very first resolved selection snaps, so launch/restore never animates.
         LaunchedEffect(selectedIndex, dampedDragAnimation) {
-            if (selectedIndex >= 0 && selectedIndex != restingIndex) {
-                restingIndex = selectedIndex
+            if (selectedIndex < 0 || selectedIndex == restingIndex && hasResolvedSelection) return@LaunchedEffect
+            restingIndex = selectedIndex
+            if (hasResolvedSelection) {
                 dampedDragAnimation.animateToValue(selectedIndex.toFloat())
+            } else {
+                hasResolvedSelection = true
+                dampedDragAnimation.snapToValue(selectedIndex.toFloat())
             }
         }
 
-        val interactiveHighlight = remember(animationScope, tabWidthPx, isLtr) {
+        val interactiveHighlight = remember(animationScope) {
             InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
-                    val center = (dampedDragAnimation.value + 0.5f) * tabWidthPx
+                    val center = (dampedDragAnimation.value + 0.5f) * latestTabWidthPx
                     Offset(
-                        x = (if (isLtr) center else size.width - center) + panelOffset,
+                        x = (if (latestIsLtr) center else size.width - center) + panelOffset,
                         y = size.height / 2f
                     )
                 }
@@ -195,6 +225,7 @@ fun AppBottomNavBar(
         }
 
         // 1) Hidden, accent-tinted glass row → recorded into [tabsBackdrop] only.
+        //    Same material as the panel so the droplet shows no seam at rest.
         Row(
             modifier = Modifier
                 .clearAndSetSemantics {}
@@ -207,7 +238,7 @@ fun AppBottomNavBar(
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         vibrancy()
-                        blur(8.dp.toPx())
+                        blur(LiquidGlassTokens.PanelBlur.toPx())
                         lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
                     },
                     highlight = {
@@ -307,17 +338,17 @@ fun AppBottomNavBar(
 /**
  * Whether this destination is the active one for [currentRoute].
  *
- * LIBRARY stays selected on catalogue sub-pages (album / artist / playlist) and while the
- * player overlay is open (the player sits on top of the library).
+ * LIBRARY stays selected on catalogue sub-pages (album / artist / playlist / facet tracks).
  */
-private fun BottomNavDestination.isSelected(currentRoute: String?, isPlayerOpen: Boolean): Boolean =
+private fun BottomNavDestination.isSelected(currentRoute: String?): Boolean =
     when (this) {
         BottomNavDestination.LIBRARY ->
-            isPlayerOpen ||
-                currentRoute == route ||
-                currentRoute?.startsWith(AppRoutes.AlbumOverview.routeDefinition.baseRoute) == true ||
-                currentRoute?.startsWith(AppRoutes.ArtistDescription.routeDefinition.baseRoute) == true ||
-                currentRoute?.startsWith(AppRoutes.PlaylistOverview.routeDefinition.baseRoute) == true
+            currentRoute == route || listOf(
+                AppRoutes.AlbumOverview,
+                AppRoutes.ArtistDescription,
+                AppRoutes.PlaylistOverview,
+                AppRoutes.LibraryFacetTracks
+            ).any { currentRoute?.startsWith(it.routeDefinition.baseRoute) == true }
         BottomNavDestination.SETTINGS -> currentRoute in AppRoutes.settingsRoutes
         else -> currentRoute == route
     }
@@ -375,4 +406,3 @@ private fun RowScope.TabIcons(
         }
     }
 }
-

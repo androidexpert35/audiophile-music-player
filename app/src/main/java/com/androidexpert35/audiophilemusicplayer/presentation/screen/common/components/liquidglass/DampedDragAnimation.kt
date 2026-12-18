@@ -44,7 +44,7 @@ internal class DampedDragAnimation(
     private val initialScale: Float,
     private val pressedScale: Float,
     private val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
-    private val onDragStopped: DampedDragAnimation.() -> Unit,
+    private val onDragStopped: DampedDragAnimation.(outcome: DragOutcome) -> Unit,
     private val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
 
@@ -71,21 +71,25 @@ internal class DampedDragAnimation(
     val velocity: Float get() = velocityAnimation.value
 
     /** Gesture modifier to attach to the droplet. Observes only; never consumes. */
-    val modifier: Modifier = Modifier.pointerInput(Unit) {
+    val modifier: Modifier = Modifier.pointerInput(this) {
+        val touchSlop = viewConfiguration.touchSlop
+        var dragDistance = 0f
         inspectDragGestures(
             onDragStart = { down ->
+                dragDistance = 0f
                 onDragStarted(down.position)
                 press()
             },
             onDragEnd = {
-                onDragStopped()
+                onDragStopped(if (dragDistance < touchSlop) DragOutcome.Tap else DragOutcome.Drag)
                 release()
             },
             onDragCancel = {
-                onDragStopped()
+                onDragStopped(DragOutcome.Cancel)
                 release()
             }
         ) { _, dragAmount ->
+            dragDistance += dragAmount.getDistance()
             onDrag(size, dragAmount)
         }
     }
@@ -113,6 +117,11 @@ internal class DampedDragAnimation(
             launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
             launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
         }
+    }
+
+    /** Jumps to [value] without animation (e.g. first resolved selection). */
+    fun snapToValue(value: Float) {
+        animationScope.launch { valueAnimation.snapTo(value.coerceIn(valueRange)) }
     }
 
     /** Moves the droplet toward [value] while the finger is dragging. */
@@ -144,4 +153,16 @@ internal class DampedDragAnimation(
         val targetVelocity = if (span > 0f) velocityTracker.calculateVelocity().x / span else 0f
         animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
     }
+}
+
+/** How a droplet gesture ended. */
+internal enum class DragOutcome {
+    /** Released without moving past the touch slop. */
+    Tap,
+
+    /** Released after a real drag. */
+    Drag,
+
+    /** Interrupted by the system (focus loss, heads-up, consumed pointer): never navigate. */
+    Cancel
 }

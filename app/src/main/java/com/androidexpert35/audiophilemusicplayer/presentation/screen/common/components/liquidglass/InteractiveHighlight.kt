@@ -89,7 +89,7 @@ half4 main(float2 coord) {
         drawContent()
     }
 
-    val gestureModifier: Modifier = Modifier.pointerInput(animationScope) {
+    val gestureModifier: Modifier = Modifier.pointerInput(this) {
         inspectDragGestures(
             onDragStart = { down ->
                 startPosition = down.position
