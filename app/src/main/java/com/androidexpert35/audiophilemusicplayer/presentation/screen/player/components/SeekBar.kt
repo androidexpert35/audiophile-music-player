@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassSlider
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
+import com.kyant.backdrop.Backdrop
 import kotlinx.coroutines.delay
 
 /**
- * Seek bar with elapsed / remaining time labels placed above the M3 [Slider].
+ * Seek bar with elapsed / remaining time labels placed above a [LiquidGlassSlider],
+ * whose glass thumb refracts the track and the player card while it is dragged.
  *
  * While the user is dragging, the slider shows the local drag value;
  * once released, it emits a [PlayerUiEvent.SeekTo] with the target
@@ -37,6 +38,7 @@ import kotlinx.coroutines.delay
  *
  * @param positionMs Lambda returning the current playback position in milliseconds.
  * @param durationMs Lambda returning the total track duration in milliseconds.
+ * @param backdrop The frosted player card the thumb refracts; must not contain this bar.
  * @param onEvent Callback to emit [PlayerUiEvent]s (specifically [PlayerUiEvent.SeekTo]).
  * @param modifier Optional [Modifier] for the root container.
  */
@@ -44,6 +46,7 @@ import kotlinx.coroutines.delay
 internal fun SeekBar(
     positionMs: () -> Long,
     durationMs: () -> Long,
+    backdrop: Backdrop,
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -135,7 +138,7 @@ internal fun SeekBar(
             )
         }
 
-        Slider(
+        LiquidGlassSlider(
             value = sliderValue,
             onValueChange = { isDragging = it },
             onValueChangeFinished = {
@@ -147,11 +150,12 @@ internal fun SeekBar(
                     isDragging = Float.NaN
                 }
             },
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = inactiveTrackColor
-            ),
+            // Interrupted scrub (gesture stolen or pointer cancelled): drop it, no seek.
+            onValueChangeCancelled = { isDragging = Float.NaN },
+            backdrop = backdrop,
+            activeColor = MaterialTheme.colorScheme.primary,
+            inactiveColor = inactiveTrackColor,
+            thumbColor = MaterialTheme.colorScheme.primary,
             modifier = Modifier.fillMaxWidth()
         )
     }

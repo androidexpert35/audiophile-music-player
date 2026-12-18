@@ -47,6 +47,9 @@ internal class InteractiveHighlight(
 
     private var startPosition = Offset.Zero
 
+    /** 0 → 1 while a finger is down; read in draw/layer phases to drive a press swell. */
+    val pressProgress: Float get() = pressProgressAnimation.value
+
     private val shader: RuntimeShader? =
         if (isRuntimeShaderSupported()) {
             RuntimeShader(
@@ -102,6 +105,14 @@ half4 main(float2 coord) {
             onDragCancel = { settle() }
         ) { change, _ ->
             animationScope.launch { positionAnimation.snapTo(change.position) }
+        }
+    }
+
+    /** Drops any press feedback at once (e.g. the button was disabled mid-press). */
+    fun reset() {
+        animationScope.launch {
+            launch { pressProgressAnimation.snapTo(0f) }
+            launch { positionAnimation.snapTo(startPosition) }
         }
     }
 

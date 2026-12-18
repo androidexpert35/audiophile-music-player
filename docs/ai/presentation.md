@@ -111,6 +111,17 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   `screen/common/components/liquidglass/` (adapted from the library's Apache-2.0 catalog).
   Never sample a backdrop from inside the content it captures (recursion), and keep real
   glass elements few per screen — every one re-samples and refracts each frame.
+- **Player Liquid Glass.** The player overlay is outside the shell's captured content, so
+  `PlayerContent` records its own backdrop of the background (fallback + `BlurredBackground`);
+  the context action chips and `PlayerControlsCard` sample it. The artwork is not recorded:
+  with blur ≤ lens band no glass samples past its own footprint, so it would be dead cost.
+  The card draws its glass on a background sibling and re-exports it
+  (`drawBackdrop(exportedBackdrop = …)`) so the like button, the audio-format pill
+  (`AudioInfoRow`) and the transport buttons (`LiquidGlassButton`: lens rim, press swell,
+  `InteractiveHighlight` glow) and the seek thumb (`LiquidGlassSlider`: solid at rest,
+  refracting chromatic droplet while held) sample the card. Material parameters live in
+  `LiquidGlassTokens`. The sheets and dialogs opened from the player (queue, lyrics,
+  telemetry, destinations) are separate windows and keep their previous styling.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
 - `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
   add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle

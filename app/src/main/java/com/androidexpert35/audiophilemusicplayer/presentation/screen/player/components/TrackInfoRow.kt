@@ -11,8 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassButton
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
+import com.kyant.backdrop.Backdrop
+import com.kyant.shapes.Capsule
 
 /**
  * Displays the now-playing metadata row with marquee text and a single trailing
@@ -30,12 +32,14 @@ import com.androidexpert35.audiophilemusicplayer.R
  *
  * The title uses bold `titleLarge` typography for strong visual hierarchy, while
  * the supporting text uses `bodyMedium` for clear separation between the two lines.
- * The heart icon reflects [isFavorite] and emits [onLikeClick] when tapped.
+ * The heart sits on a circular Liquid Glass button, like the transport controls: it
+ * reflects [isFavorite] (accent-container tint when liked) and emits [onLikeClick].
  *
  * @param title Track title text.
  * @param supportingText Secondary marquee text combining artist / album context.
  * @param isFavorite Whether the track is marked as a favorite (controls heart fill).
  * @param onLikeClick Callback invoked when the heart icon is tapped to toggle the like state.
+ * @param backdrop The frosted player card the heart button refracts; must not contain it.
  * @param modifier Optional [Modifier] applied to the root row.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -45,6 +49,7 @@ internal fun TrackInfoRow(
     supportingText: String,
     isFavorite: Boolean,
     onLikeClick: () -> Unit,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -79,12 +84,16 @@ internal fun TrackInfoRow(
             )
         }
 
-        IconButton(
+        LiquidGlassButton(
             onClick = onLikeClick,
-            modifier = Modifier.size(44.dp),
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
-            )
+            backdrop = backdrop,
+            shape = Capsule(),
+            surfaceColor = if (isFavorite) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = LiquidGlassTokens.ActiveButtonTintAlpha)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = LiquidGlassTokens.ButtonTintAlpha)
+            },
+            modifier = Modifier.size(44.dp)
         ) {
             Icon(
                 imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.telemetrydialog.AudioTelemetryDialog
+import com.kyant.backdrop.Backdrop
 
 /**
  * Self-contained player section that renders the audio telemetry chip row and owns
@@ -26,6 +27,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.comp
  *   telemetry becomes available.
  * @param albumId MediaStore album identifier forwarded to the telemetry sheet's
  *   blurred-background so the glass panel reflects the current album art.
+ * @param backdrop The frosted player card the glass chip refracts.
  * @param modifier Optional [Modifier] for the chip row.
  */
 @Composable
@@ -34,6 +36,7 @@ internal fun PlayerTelemetrySection(
     telemetryState: State<AudioTelemetry>,
     fallbackBitrateKbps: Int,
     albumId: Long = 0L,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier
 ) {
     // Local state — toggling the dialog recomposes only this composable.
@@ -44,6 +47,7 @@ internal fun PlayerTelemetrySection(
         telemetryState = telemetryState,
         fallbackBitrateKbps = fallbackBitrateKbps,
         onInfoClick = { showDialog = true },
+        backdrop = backdrop,
         modifier = modifier
     )
 

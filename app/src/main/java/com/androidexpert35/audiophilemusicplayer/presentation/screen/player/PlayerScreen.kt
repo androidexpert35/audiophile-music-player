@@ -58,6 +58,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerViewModel
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -153,6 +155,13 @@ fun PlayerScreen(
  * 5. Dialog visibility states live inside [PlayerContextSection] and
  *    `PlayerTelemetrySection` so toggling a dialog never recomposes this tree.
  *
+ * **Liquid Glass.** The player overlay lives outside the shell's captured content, so it
+ * captures its own backdrop: the background (solid fallback + [BlurredBackground]) is
+ * recorded with `layerBackdrop` and sampled by the glass action chips and the controls
+ * card. The artwork is not recorded: no lens reaches past its glass footprint (blur ≤ lens
+ * band leaves no sampling padding), so it would only cost a second recording per swipe
+ * frame. Neither glass element is inside the content it samples, which would recurse.
+ *
  * @param model Current immutable UI state (no telemetry — delivered separately).
  * @param positionState Live position + duration [State]. Read only inside `SeekBar`.
  * @param telemetryState Live telemetry [State]. Read only inside `AudioInfoRow`.
@@ -171,16 +180,24 @@ private fun PlayerContent(
 ) {
     val currentTrack = model.playbackState.currentTrack
 
+    val playerBackdrop = rememberLayerBackdrop()
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // Solid background fallback shown before BlurredBackground renders
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        )
+                .layerBackdrop(playerBackdrop)
+        ) {
+            // Solid background fallback shown before BlurredBackground renders
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            )
 
-        if (currentTrack != null) {
-            BlurredBackground(albumId = currentTrack.albumId)
+            if (currentTrack != null) {
+                BlurredBackground(albumId = currentTrack.albumId)
+            }
         }
 
         AnimatedVisibility(
@@ -226,6 +243,7 @@ private fun PlayerContent(
                         lyricsState = lyricsState,
                         positionMs = { positionState.value.first },
                         onEvent = onEvent,
+                        backdrop = playerBackdrop,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = paddingSmall)
                     )
 
@@ -261,6 +279,7 @@ private fun PlayerContent(
                         albumId = track.albumId,
                         positionState = positionState,
                         onEvent = onEvent,
+                        backdrop = playerBackdrop,
                         modifier = Modifier.fillMaxWidth()
                     )
 

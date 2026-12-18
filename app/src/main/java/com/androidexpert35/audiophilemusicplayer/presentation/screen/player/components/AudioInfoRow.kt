@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,10 +28,14 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemet
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdOutputMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdRate
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassButton
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.LossyGrey
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.emptyBackdrop
+import com.kyant.shapes.Capsule
 import java.util.Locale
 
 /**
@@ -41,10 +43,11 @@ import java.util.Locale
  *
  * Combines the most relevant playback figures — sample rate, bit depth, bitrate
  * (or DSD rate / bit-clock for native-DSD material) — into one Material-style
- * pill chip. A trailing info icon opens the detailed telemetry dialog.
+ * Liquid Glass capsule. A trailing info icon opens the detailed telemetry dialog.
  *
- * A lightweight glass finish keeps the player controls visible behind the chip.
- * The entire capsule opens the sheet, including the trailing info affordance.
+ * The capsule refracts the player card at its rim, swells gently and glows when pressed,
+ * and keeps the quality colour logic of the MiniPlayerBar tag: [HiResGold] / [LossyGrey]
+ * accent text over a matching translucent tint, with `labelSmall + SemiBold` typography.
  *
  * ## Telemetry isolation
  * [telemetryState] is read via [State.value] **inside this composable's body**, not
@@ -56,6 +59,7 @@ import java.util.Locale
  *   Reading [State.value] here — not in the parent — isolates recomposition to this row.
  * @param fallbackBitrateKbps Estimated encoded bitrate used until runtime telemetry becomes available.
  * @param onInfoClick Callback when the user taps the chip.
+ * @param backdrop The frosted player card the chip refracts; must not contain the chip.
  * @param modifier Optional [Modifier] for the root container.
  */
 @Composable
@@ -64,6 +68,7 @@ internal fun AudioInfoRow(
     telemetryState: State<AudioTelemetry>,
     fallbackBitrateKbps: Int,
     onInfoClick: () -> Unit,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier
 ) {
     val telemetry = telemetryState.value
@@ -82,7 +87,9 @@ internal fun AudioInfoRow(
         resolvedSampleRateHz >= 48_000 ||
         dsdInfo != null
 
-    val tagColor = if (isHiRes) HiResGold else AudiophileOnSurfaceVariant
+    val tagColor = if (isHiRes) HiResGold else LossyGrey
+    val backgroundColor = if (isHiRes) LiquidGlassTokens.HiResChipTint else LossyGrey.copy(alpha = 0.1f)
+
 
     // Build a single combined label — segments joined by a centered dot separator.
     val combinedLabel = if (dsdInfo != null) {
@@ -99,30 +106,36 @@ internal fun AudioInfoRow(
         ).joinToString(CHIP_SEPARATOR)
     }
 
-    Row(
-        modifier = modifier
-            .padding(top = 2.dp)
-            .glassCapsule(tagColor)
-            .clickable(role = Role.Button, onClick = onInfoClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+    LiquidGlassButton(
+        onClick = onInfoClick,
+        backdrop = backdrop,
+        shape = Capsule(),
+        surfaceColor = backgroundColor,
+        lensHeight = LiquidGlassTokens.ChipLensHeight,
+        lensAmount = LiquidGlassTokens.ChipLensAmount,
+        pressSwell = LiquidGlassTokens.ChipPressSwell,
+        modifier = modifier.padding(top = 2.dp)
     ) {
-        if (combinedLabel.isNotEmpty()) {
-            Text(
-                modifier = Modifier.weight(1f, fill = false),
-                text = combinedLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = tagColor
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (combinedLabel.isNotEmpty()) {
+                Text(
+                    text = combinedLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = tagColor
+                )
+                Spacer(modifier = Modifier.size(6.dp))
+            }
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = stringResource(R.string.cd_audio_info),
+                tint = tagColor,
+                modifier = Modifier.size(13.dp)
             )
-            Spacer(modifier = Modifier.size(6.dp))
         }
-        Icon(
-            imageVector = Icons.Outlined.Info,
-            contentDescription = stringResource(R.string.cd_audio_info),
-            tint = tagColor,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }
 
@@ -188,7 +201,8 @@ private fun AudioInfoRowHiResPreview() {
                     )
                 },
                 fallbackBitrateKbps = 4_608,
-                onInfoClick = {}
+                onInfoClick = {},
+                backdrop = emptyBackdrop()
             )
         }
     }
@@ -220,7 +234,8 @@ private fun AudioInfoRowLossyPreview() {
                     )
                 },
                 fallbackBitrateKbps = 320,
-                onInfoClick = {}
+                onInfoClick = {},
+                backdrop = emptyBackdrop()
             )
         }
     }
@@ -252,8 +267,10 @@ private fun AudioInfoRowDsdPreview() {
                     )
                 },
                 fallbackBitrateKbps = 0,
-                onInfoClick = {}
+                onInfoClick = {},
+                backdrop = emptyBackdrop()
             )
         }
     }
 }
+

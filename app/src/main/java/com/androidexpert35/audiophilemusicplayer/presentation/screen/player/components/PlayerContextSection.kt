@@ -12,6 +12,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.extractNavigableArtistNames
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.LyricsState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
+import com.kyant.backdrop.Backdrop
 
 /**
  * Self-contained player section that renders the context action chips (Queue, Lyrics, Go To)
@@ -32,6 +33,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  * @param positionMs Lambda returning the current playback position in milliseconds.
  *   Forwarded to [LyricsSheet] as a lambda to keep the caller stable.
  * @param onEvent Callback emitting player intents to the ViewModel.
+ * @param backdrop Player background sampled by the Liquid Glass action chips.
  * @param modifier Optional [Modifier] for the action chip row.
  */
 @Composable
@@ -41,6 +43,7 @@ internal fun PlayerContextSection(
     lyricsState: State<LyricsState>,
     positionMs: () -> Long,
     onEvent: (PlayerUiEvent) -> Unit,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier
 ) {
     // Local dialog / sheet states — changes here recompose only this narrow composable.
@@ -71,7 +74,8 @@ internal fun PlayerContextSection(
                 onEvent(PlayerUiEvent.RequestLyrics)
             }
         },
-        onDestinationClick = { showDestinationDialog = true }
+        onDestinationClick = { showDestinationDialog = true },
+        backdrop = backdrop
     )
 
     if (showQueueSheet) {
