@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 internal fun PlayerDragHandle(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .width(40.dp)
-            .height(4.dp)
+            .width(44.dp)
+            .height(5.dp)
             .clip(CircleShape)
             .background(
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f)
+                Color.White.copy(alpha = 0.72f)
             )
     )
 }

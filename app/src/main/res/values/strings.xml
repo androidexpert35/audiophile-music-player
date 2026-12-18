@@ -580,4 +580,6 @@
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <!-- Shown in place of a blank synced lyric line (instrumental passage marker). -->
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="cd_player_volume">Playback volume</string>
+    <string name="cd_player_seek">Playback position</string>
 </resources>

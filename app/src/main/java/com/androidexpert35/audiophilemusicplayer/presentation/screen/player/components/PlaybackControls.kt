@@ -7,214 +7,175 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.RepeatMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.ShuffleMode
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassButton
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
-import com.kyant.backdrop.Backdrop
-import com.kyant.shapes.Capsule
 
-/**
- * Transport controls row: Shuffle, Previous, Play/Pause, Next, Repeat.
+/** Gives listeners direct access to playback, shuffle, and repeat actions.
  *
- * Five evenly-spaced circular **Liquid Glass** buttons: each refracts the player card
- * behind it at its rim, swells and glows under the finger. The central play/pause is the
- * large accent-filled hero; skip buttons are generously sized for comfortable touch
- * targets while shuffle/repeat remain compact secondary actions and take the accent
- * container tint when active.
- *
- * @param playbackStatus Current [PlaybackStatus] — drives the play/pause icon.
- * @param shuffleMode Current [ShuffleMode] — highlights the shuffle icon when active.
- * @param repeatMode Current [RepeatMode] — cycles through OFF → ALL → ONE icons.
- * @param backdrop The frosted player card the buttons sample; must not contain this row.
- * @param onEvent Callback to emit [PlayerUiEvent]s for each control action.
- * @param modifier Optional [Modifier] for the root row.
+ * @param playbackStatus Current state used to choose play or pause.
+ * @param shuffleMode Current shuffle state.
+ * @param repeatMode Current repeat state.
+ * @param onEvent Emits the matching playback intent.
+ * @param modifier Modifier applied to the control row.
  */
 @Composable
 internal fun PlaybackControls(
     playbackStatus: PlaybackStatus,
     shuffleMode: ShuffleMode,
     repeatMode: RepeatMode,
-    backdrop: Backdrop,
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isPlaying = playbackStatus == PlaybackStatus.PLAYING
-    val colors = MaterialTheme.colorScheme
-    val idleTint = colors.surfaceContainerHigh.copy(alpha = LiquidGlassTokens.ButtonTintAlpha)
-    val activeTint = colors.primaryContainer.copy(alpha = LiquidGlassTokens.ActiveButtonTintAlpha)
+    val shuffleOn = shuffleMode == ShuffleMode.ON
+    val repeatOn = repeatMode != RepeatMode.OFF
+    val inactive = Color.White.copy(alpha = 0.58f)
+    val active = Color(0xFFFFF3D5)
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = modifier.fillMaxWidth().height(64.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // --- Shuffle ---
-        val shuffleOn = shuffleMode == ShuffleMode.ON
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            GlassIconButton(
-                icon = Icons.Filled.Shuffle,
-                contentDescription = stringResource(R.string.cd_shuffle),
-                backdrop = backdrop,
-                size = 44.dp,
-                iconSize = 20.dp,
-                surfaceColor = if (shuffleOn) activeTint else idleTint,
-                iconTint = if (shuffleOn) colors.primary else colors.onSurfaceVariant,
-                onClick = {
-                    val next = if (shuffleOn) ShuffleMode.OFF else ShuffleMode.ON
-                    onEvent(PlayerUiEvent.SetShuffleMode(next))
+        TransportIconButton(
+            icon = Icons.Rounded.Shuffle,
+            description = stringResource(R.string.cd_shuffle),
+            tint = if (shuffleOn) active else inactive,
+            iconSize = 26.dp
+        ) {
+            onEvent(PlayerUiEvent.SetShuffleMode(if (shuffleOn) ShuffleMode.OFF else ShuffleMode.ON))
+        }
+        TransportIconButton(
+            icon = Icons.Rounded.SkipPrevious,
+            description = stringResource(R.string.cd_skip_previous),
+            tint = Color.White,
+            iconSize = 42.dp
+        ) {
+            onEvent(PlayerUiEvent.SkipPrevious)
+        }
+        IconButton(
+            onClick = {
+                when (playbackStatus) {
+                    PlaybackStatus.PLAYING -> onEvent(PlayerUiEvent.Pause)
+                    else -> onEvent(PlayerUiEvent.Resume)
                 }
-            )
-        }
-
-        // --- Skip Previous ---
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            GlassIconButton(
-                icon = Icons.Filled.SkipPrevious,
-                contentDescription = stringResource(R.string.cd_skip_previous),
-                backdrop = backdrop,
-                size = 52.dp,
-                iconSize = 28.dp,
-                surfaceColor = idleTint,
-                iconTint = colors.onSurface,
-                onClick = { onEvent(PlayerUiEvent.SkipPrevious) }
-            )
-        }
-
-        // --- Play / Pause (hero button) ---
-        Box(modifier = Modifier.weight(1.4f), contentAlignment = Alignment.Center) {
-            LiquidGlassButton(
-                onClick = {
-                    when (playbackStatus) {
-                        PlaybackStatus.PLAYING -> onEvent(PlayerUiEvent.Pause)
-                        // During BUFFERING the engine is loading. If the user taps play
-                        // anyway (e.g. the track has been silent for longer than expected),
-                        // issuing a Resume gives PlaybackController a chance to run
-                        // maybeRecoverResumeStall and nudge a stalled pipeline back to life.
-                        else -> onEvent(PlayerUiEvent.Resume)
-                    }
+            },
+            modifier = Modifier.size(60.dp)
+        ) {
+            AnimatedContent(
+                targetState = isPlaying,
+                transitionSpec = {
+                    (fadeIn(tween(MotionTokens.DurationShort)) +
+                        scaleIn(tween(MotionTokens.DurationShort), initialScale = 0.75f))
+                        .togetherWith(fadeOut(tween(MotionTokens.DurationShort)) +
+                            scaleOut(tween(MotionTokens.DurationShort), targetScale = 0.75f))
                 },
-                backdrop = backdrop,
-                shape = Capsule(),
-                surfaceColor = colors.primary.copy(alpha = LiquidGlassTokens.AccentButtonTintAlpha),
-                modifier = Modifier.size(72.dp)
-            ) {
-                AnimatedContent(
-                    targetState = isPlaying,
-                    transitionSpec = {
-                        (fadeIn(tween(MotionTokens.DurationShort)) +
-                            scaleIn(tween(MotionTokens.DurationShort), initialScale = 0.75f))
-                            .togetherWith(
-                                fadeOut(tween(150)) +
-                                    scaleOut(tween(150), targetScale = 0.75f)
-                            )
-                    },
-                    label = "play_pause_icon"
-                ) { playing ->
-                    Icon(
-                        imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = stringResource(
-                            if (playing) R.string.cd_pause else R.string.cd_play
-                        ),
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
+                label = "play_pause_icon"
+            ) { playing ->
+                PlayPauseGlyph(
+                    isPlaying = playing,
+                    description = stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
+                    modifier = Modifier.size(46.dp)
+                )
             }
         }
-
-        // --- Skip Next ---
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            GlassIconButton(
-                icon = Icons.Filled.SkipNext,
-                contentDescription = stringResource(R.string.cd_skip_next),
-                backdrop = backdrop,
-                size = 52.dp,
-                iconSize = 28.dp,
-                surfaceColor = idleTint,
-                iconTint = colors.onSurface,
-                onClick = { onEvent(PlayerUiEvent.SkipNext) }
-            )
+        TransportIconButton(
+            icon = Icons.Rounded.SkipNext,
+            description = stringResource(R.string.cd_skip_next),
+            tint = Color.White,
+            iconSize = 42.dp
+        ) {
+            onEvent(PlayerUiEvent.SkipNext)
         }
-
-        // --- Repeat ---
-        val repeatOn = repeatMode != RepeatMode.OFF
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            GlassIconButton(
-                icon = if (repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                contentDescription = stringResource(R.string.cd_repeat),
-                backdrop = backdrop,
-                size = 44.dp,
-                iconSize = 20.dp,
-                surfaceColor = if (repeatOn) activeTint else idleTint,
-                iconTint = if (repeatOn) colors.primary else colors.onSurfaceVariant,
-                onClick = {
-                    val next = when (repeatMode) {
-                        RepeatMode.OFF -> RepeatMode.ALL
-                        RepeatMode.ALL -> RepeatMode.ONE
-                        RepeatMode.ONE -> RepeatMode.OFF
-                    }
-                    onEvent(PlayerUiEvent.SetRepeatMode(next))
-                }
-            )
+        TransportIconButton(
+            icon = if (repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            description = stringResource(R.string.cd_repeat),
+            tint = if (repeatOn) active else inactive,
+            iconSize = 26.dp
+        ) {
+            val next = when (repeatMode) {
+                RepeatMode.OFF -> RepeatMode.ALL
+                RepeatMode.ALL -> RepeatMode.ONE
+                RepeatMode.ONE -> RepeatMode.OFF
+            }
+            onEvent(PlayerUiEvent.SetRepeatMode(next))
         }
     }
 }
 
-/** Circular glass button holding a single icon (shuffle, skip and repeat). */
 @Composable
-private fun GlassIconButton(
+private fun TransportIconButton(
     icon: ImageVector,
-    contentDescription: String,
-    backdrop: Backdrop,
-    size: Dp,
-    iconSize: Dp,
-    surfaceColor: Color,
-    iconTint: Color,
+    description: String,
+    tint: Color,
+    iconSize: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit
 ) {
-    LiquidGlassButton(
-        onClick = onClick,
-        backdrop = backdrop,
-        shape = Capsule(),
-        surfaceColor = surfaceColor,
-        modifier = Modifier.size(size)
-    ) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(
             imageVector = icon,
-            contentDescription = contentDescription,
-            tint = iconTint,
+            contentDescription = description,
+            tint = tint,
             modifier = Modifier.size(iconSize)
         )
+    }
+}
+
+@Composable
+private fun PlayPauseGlyph(isPlaying: Boolean, description: String, modifier: Modifier) {
+    Canvas(modifier.semantics { contentDescription = description }) {
+        val w = size.width
+        val h = size.height
+        if (isPlaying) {
+            val barWidth = w * 0.24f
+            drawRoundRect(
+                color = Color.White,
+                topLeft = androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.08f),
+                size = androidx.compose.ui.geometry.Size(barWidth, h * 0.84f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth * 0.3f)
+            )
+            drawRoundRect(
+                color = Color.White,
+                topLeft = androidx.compose.ui.geometry.Offset(w * 0.58f, h * 0.08f),
+                size = androidx.compose.ui.geometry.Size(barWidth, h * 0.84f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth * 0.3f)
+            )
+        } else {
+            val triangle = Path().apply {
+                moveTo(w * 0.23f, h * 0.08f)
+                lineTo(w * 0.90f, h * 0.50f)
+                lineTo(w * 0.23f, h * 0.92f)
+                close()
+            }
+            drawPath(triangle, Color.White)
+        }
     }
 }

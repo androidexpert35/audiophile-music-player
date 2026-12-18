@@ -552,4 +552,6 @@
     <string name="lyrics_fetch_failed">Impossibile caricare il testo. Riprova.</string>
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="cd_player_volume">Volume di riproduzione</string>
+    <string name="cd_player_seek">Posizione di riproduzione</string>
 </resources>

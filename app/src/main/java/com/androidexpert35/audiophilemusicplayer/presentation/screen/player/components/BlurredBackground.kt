@@ -1,7 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
 import android.content.ContentUris
-import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -35,23 +34,29 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTe
  * that lets foreground controls remain legible.
  *
  * @param albumId MediaStore album identifier used to resolve the album art URI.
+ * @param localArtUri Optional local cover URI, including embedded DSD artwork.
  * @param modifier Optional [Modifier] applied to the root container.
  */
 @Composable
 internal fun BlurredBackground(
     albumId: Long,
+    localArtUri: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
-    val artUri: Uri = remember(albumId) {
-        ContentUris.withAppendedId(
-            MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-            albumId
-        )
+    val artUri: Any = remember(albumId, localArtUri) {
+        if (!localArtUri.isNullOrBlank()) {
+            localArtUri
+        } else {
+            ContentUris.withAppendedId(
+                MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                albumId
+            )
+        }
     }
 
-    val imageRequest = remember(albumId) {
+    val imageRequest = remember(artUri) {
         ImageRequest.Builder(context)
             .data(artUri)
             .crossfade(300)
@@ -61,11 +66,11 @@ internal fun BlurredBackground(
     val scrimBrush = remember {
         Brush.verticalGradient(
             colorStops = arrayOf(
-                0.00f to AudiophileScrim.copy(alpha = 0.40f),
-                0.25f to AudiophileScrim.copy(alpha = 0.52f),
-                0.50f to AudiophileScrim.copy(alpha = 0.65f),
-                0.75f to AudiophileScrim.copy(alpha = 0.82f),
-                1.00f to Color.Black.copy(alpha = 0.94f)
+                0.00f to AudiophileScrim.copy(alpha = 0.34f),
+                0.25f to AudiophileScrim.copy(alpha = 0.38f),
+                0.50f to AudiophileScrim.copy(alpha = 0.48f),
+                0.75f to AudiophileScrim.copy(alpha = 0.57f),
+                1.00f to Color.Black.copy(alpha = 0.69f)
             )
         )
     }

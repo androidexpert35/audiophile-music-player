@@ -10,9 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
@@ -33,15 +35,17 @@ import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppNavi
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppStartDestination
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.overlay.PlayerOverlayManager
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.UsbVolumeOverlay
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.LocalPlayerVolumeSource
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerVolumeSource
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.tony.coreui.presentation.navigation.NavigationManager
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlin.math.roundToInt
 
 /**
  * Single-activity shell hosting the Compose navigation graph.
@@ -188,11 +192,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             AudiophileMusicPlayerTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    AppNavigator(
-                        navigationManager = navigationManager,
-                        playerOverlayManager = playerOverlayManager,
-                        startDestination = startDestination
-                    )
+                    val playerVolumeSource = remember {
+                        PlayerVolumeSource(
+                            usbVolume = usbVolumeController.volumePct,
+                            isUsbActive = { isLibusbActive },
+                            isLocked = { isDsdLocked },
+                            setVolume = ::setPlaybackVolume
+                        )
+                    }
+                    CompositionLocalProvider(LocalPlayerVolumeSource provides playerVolumeSource) {
+                        AppNavigator(
+                            navigationManager = navigationManager,
+                            playerOverlayManager = playerOverlayManager,
+                            startDestination = startDestination
+                        )
+                    }
 
                     UsbVolumeOverlay(
                         isVisible = showVolumeOverlay,
@@ -200,15 +214,7 @@ class MainActivity : ComponentActivity() {
                         isDsdLocked = isDsdLocked,
                         isUsbMode = isLibusbActive,
                         onVolumeChange = { pct ->
-                            overlayVolumePct = pct
-                            if (isLibusbActive) {
-                                usbVolumeController.setVolumePct(pct)
-                            } else {
-                                // Map the slider percentage to the nearest system
-                                // volume step and apply it silently (flags = 0
-                                // suppresses the system HUD).
-                                applySystemVolumePct(pct)
-                            }
+                            setPlaybackVolume(pct)
                             rescheduleOverlayDismiss()
                         },
                         modifier = Modifier.statusBarsPadding(),
@@ -355,7 +361,7 @@ class MainActivity : ComponentActivity() {
      * Two routing paths are supported:
      *
      * **libusb active (`isLibusbActive == true`)**
-     * Routes to [UsbVolumeController] so the quartic gain scalar applied in the
+     * Routes to [UsbVolumeController] so the quadratic gain scalar applied in the
      * C++ pump thread is updated. No [AudioManager] interaction occurs.
      *
      * **System AudioFlinger path (`isLibusbActive == false`)**
@@ -422,6 +428,17 @@ class MainActivity : ComponentActivity() {
         return (am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max * 100).roundToInt()
     }
 
+    /** Both sliders follow the same route and DSD lock as the physical volume buttons. */
+    private fun setPlaybackVolume(pct: Int) {
+        if (isDsdLocked) return
+        if (isLibusbActive) {
+            usbVolumeController.setVolumePct(pct)
+            overlayVolumePct = usbVolumeController.volumePct.value
+        } else {
+            applySystemVolumePct(pct)
+        }
+    }
+
     /**
      * Converts a slider percentage back to an [AudioManager] volume step and
      * applies it silently to [AudioManager.STREAM_MUSIC].
@@ -436,7 +453,12 @@ class MainActivity : ComponentActivity() {
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         if (max <= 0) return
         val step = (pct.toFloat() / 100f * max).roundToInt().coerceIn(0, max)
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+        try {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+        } catch (_: SecurityException) {
+            // Device policy may restrict changes. Keep the actual system level visible.
+        }
+        overlayVolumePct = readSystemVolumePct()
     }
 
     /**

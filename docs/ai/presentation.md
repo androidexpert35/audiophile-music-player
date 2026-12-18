@@ -110,17 +110,13 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   library's Apache-2.0 catalog).
   Never sample a backdrop from inside the content it captures (recursion), and keep real
   glass elements few per screen — every one re-samples and refracts each frame.
-- **Player Liquid Glass.** The shell captures no backdrop, so
-  `PlayerContent` records its own backdrop of the background (fallback + `BlurredBackground`);
-  the context action chips and `PlayerControlsCard` sample it. The artwork is not recorded:
-  with blur ≤ lens band no glass samples past its own footprint, so it would be dead cost.
-  The card draws its glass on a background sibling and re-exports it
-  (`drawBackdrop(exportedBackdrop = …)`) so the like button, the audio-format pill
-  (`AudioInfoRow`) and the transport buttons (`LiquidGlassButton`: lens rim, press swell,
-  `InteractiveHighlight` glow) and the seek thumb (`LiquidGlassSlider`: solid at rest,
-  refracting chromatic droplet while held) sample the card. Material parameters live in
-  `LiquidGlassTokens`. The queue, lyrics and destination sheets keep their previous
-  styling; the telemetry sheet has its own Liquid Glass layout (see below).
+- **Full-screen player.** A full-bleed carousel fades into the album backdrop.
+  The controls sit directly on that background. The overflow button opens the album
+  and artist chooser. Both the output format label and waveform open the same
+  telemetry sheet. In portrait the artwork extends behind the first 96 dp of controls.
+  Three masked blur passes share one cover capture, starting at the panel boundary
+  10 dp above the title. Keep all controls outside that capture. The lyrics
+  backdrop extends behind the status bar while the header respects safe drawing insets.
 - **Sheet motion.** The player overlay and the queue, lyrics and telemetry sheets share one
   calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`). `PlayerBottomSheet`
   lets the overlay's `translationY` spring alone carry a dismissed sheet away (never a
@@ -278,9 +274,10 @@ local to the sheet. Test at 360 and 384 dp as well as the reference width.
 
 The telemetry sheet captures only the artwork and fallback gradient in a dedicated
 backdrop. The format summary and DSD playback panel share the refracting `TelemetrySection`.
-The DSD badges use `glassCapsule` without additional backdrop captures. The player's audio-format chip
-(`AudioInfoRow`) is instead a `LiquidGlassButton` sampling the player card (press swell +
-glow), by design.
+The DSD badges use `glassCapsule` without additional backdrop captures. The player's inline label follows
+`AudioTelemetry.streamInfo` (engine output, including the DoP carrier or converted PCM).
+When telemetry is unavailable, keep the label neutral. Never substitute file metadata
+or infer the final Bluetooth codec format.
 The summary’s cached ribbon is decorative
 and never samples playback. The connected stages use local `ic_signal_*` vector
 drawables. Keep the last app-owned PCM stage labelled **Engine Output**.

@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.com
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
  * @param scrimColor Color of the scrim behind the sheet.
  * @param shape Sheet outline.
  * @param dragHandle Optional drag handle above the content.
+ * @param contentWindowInsets Insets consumed by the sheet content.
  * @param content Sheet body.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +58,7 @@ internal fun SmoothModalBottomSheet(
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appMotionScheme = MaterialTheme.motionScheme
@@ -70,6 +73,7 @@ internal fun SmoothModalBottomSheet(
             containerColor = containerColor,
             scrimColor = scrimColor,
             dragHandle = dragHandle,
+            contentWindowInsets = contentWindowInsets,
         ) {
             val columnScope = this
             // Restore the app's motion for everything inside the sheet.

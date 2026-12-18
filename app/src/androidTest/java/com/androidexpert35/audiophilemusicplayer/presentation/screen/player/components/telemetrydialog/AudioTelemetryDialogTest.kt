@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.*
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerTelemetrySection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.AudioInfoRow
 import androidx.test.platform.app.InstrumentationRegistry
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.*
@@ -80,19 +80,39 @@ class AudioTelemetryDialogTest {
     }
 
     @Test
-    fun playerChipOpensNativeDsdDetails() {
+    fun playerLabelFollowsEngineOutputWhenSwitchingToBluetooth() {
+        val telemetry = mutableStateOf(usb)
+        compose.setContent {
+            AudiophileMusicPlayerTheme {
+                AudioInfoRow(telemetry, onClick = {})
+            }
+        }
+        compose.onNodeWithText("24 bit · 96 kHz").assertIsDisplayed()
+        compose.runOnIdle {
+            telemetry.value = usb.copy(
+                streamInfo = OutputStreamInfo.Pcm(AudioCodec.AAC, 48_000, 16, 320),
+                bitPerfectDiagnostics = usb.bitPerfectDiagnostics?.copy(
+                    outputRouteKind = OutputRouteKind.BLUETOOTH,
+                    isDirectUsbBypass = false
+                )
+            )
+        }
+        compose.onNodeWithText("16 bit · 48 kHz").assertIsDisplayed()
+        compose.onNodeWithText("24 bit · 96 kHz").assertDoesNotExist()
+    }
+
+    @Test
+    fun playerQualityOpensNativeDsdDetails() {
         val native = OutputStreamInfo.Dsd(
             AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.NativeDsd(DsdRate.DSD64)
         )
         compose.setContent {
             AudiophileMusicPlayerTheme {
-                PlayerTelemetrySection(
-                    // The chip samples the player card; an empty backdrop is enough to open it.
-                    backdrop = rememberLayerBackdrop(),
-                    audioFormat = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true),
-                    telemetryState = remember { mutableStateOf(usb.copy(streamInfo = native)) },
-                    fallbackBitrateKbps = 0,
-                )
+                val format = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true)
+                val telemetry = remember { mutableStateOf(usb.copy(streamInfo = native)) }
+                PlayerTelemetrySection(format, telemetry, 0) { openDetails ->
+                    AudioInfoRow(telemetry, onClick = openDetails)
+                }
             }
         }
         compose.onNodeWithContentDescription(context.getString(R.string.cd_audio_info)).performClick()

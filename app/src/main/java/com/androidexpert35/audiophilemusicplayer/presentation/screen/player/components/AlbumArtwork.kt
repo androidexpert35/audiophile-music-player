@@ -4,22 +4,17 @@ import android.content.ContentUris
 import android.provider.MediaStore
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,7 +33,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSe
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
 
 /**
- * Displays the current track's album art as a large, clean rounded-corner square.
+ * Displays album art edge to edge, preserving the cover while blending its lower edge
+ * into the player's blurred backdrop.
  *
  * **Loading strategy**
  * 1. If [localArtUri] is provided and non-blank (e.g. a `file://` URI for DSD tracks
@@ -85,69 +81,60 @@ internal fun AlbumArtwork(
         }
     }
 
-    val artworkShape = RoundedCornerShape(28.dp)
-
     Box(
-        modifier = modifier,
+        modifier = modifier.clickable(enabled = onClick != null) { onClick?.invoke() },
         contentAlignment = Alignment.Center
     ) {
-        // Inner sizing box preserves the cover's square viewport without adding a halo.
+        // Phase 1: try the pre-computed local art URI (covers DSD file:// and MediaStore content://).
+        SubcomposeAsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(primaryArtData)
+                .crossfade(300)
+                .build(),
+            contentDescription = stringResource(R.string.cd_album_art, albumTitle),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+            loading = {
+                ArtworkPlaceholder()
+            },
+            success = {
+                SubcomposeAsyncImageContent()
+            },
+            error = {
+                // Phase 2: local URI returned no artwork — try Deezer remote URL
+                if (!remoteArtUrl.isNullOrBlank()) {
+                    SubcomposeAsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(remoteArtUrl)
+                            .crossfade(300)
+                            .build(),
+                        contentDescription = stringResource(R.string.cd_album_art, albumTitle),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        error = { ArtworkPlaceholder() },
+                        success = { SubcomposeAsyncImageContent() }
+                    )
+                } else {
+                    // Phase 3: no remote URL available — render the styled placeholder
+                    ArtworkPlaceholder()
+                }
+            }
+        )
+        // Keep status icons readable without dimming the main cover.
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            Card(
-                onClick = onClick ?: {},
-                enabled = onClick != null,
-                modifier = Modifier.fillMaxSize(),
-                shape = artworkShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Black.copy(alpha = 0.28f),
+                            0.12f to Color.Black.copy(alpha = 0.08f),
+                            0.22f to Color.Transparent,
+                            1f to Color.Transparent
+                        )
+                    )
                 )
-            ) {
-                // Phase 1: try the pre-computed local art URI (covers DSD file:// and MediaStore content://)
-                SubcomposeAsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(primaryArtData)
-                        .crossfade(300)
-                        .build(),
-                    contentDescription = stringResource(R.string.cd_album_art, albumTitle),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(artworkShape),
-                    loading = {
-                        ArtworkPlaceholder()
-                    },
-                    success = {
-                        SubcomposeAsyncImageContent()
-                    },
-                    error = {
-                        // Phase 2: local URI returned no artwork — try Deezer remote URL
-                        if (!remoteArtUrl.isNullOrBlank()) {
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(remoteArtUrl)
-                                    .crossfade(300)
-                                    .build(),
-                                contentDescription = stringResource(R.string.cd_album_art, albumTitle),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(artworkShape),
-                                error = { ArtworkPlaceholder() },
-                                success = { SubcomposeAsyncImageContent() }
-                            )
-                        } else {
-                            // Phase 3: no remote URL available — render the styled placeholder
-                            ArtworkPlaceholder()
-                        }
-                    }
-                )
-            }
-        }
+        )
     }
 }
 

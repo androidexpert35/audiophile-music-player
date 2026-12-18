@@ -8,8 +8,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
@@ -46,20 +52,15 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerArtworkCarousel
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerContextSection
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerControlsCard
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerDragHandle
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerEmptyState
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingMedium
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingSmall
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.LyricsState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerViewModel
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -140,27 +141,8 @@ fun PlayerScreen(
 }
 
 /**
- * Stateless content composable for the now-playing screen.
- *
- * Renders the full player layout using a fixed vertical [Column]. All recomposition
- * optimisations are applied here:
- * 1. `buildTrackSupportingText` and `estimateBitrateKbps` are wrapped in
- *    `remember(track.id)` to avoid re-allocating on every recomposition.
- * 2. [telemetryState] is passed down without reading `.value` here; only
- *    `PlayerTelemetrySection` → `AudioInfoRow` subscribes to telemetry ticks.
- * 3. [positionState] is passed to [PlayerControlsCard] as lambdas; only `SeekBar`
- *    reads the position inside its own `derivedStateOf` blocks.
- * 4. [lyricsState] is forwarded to [PlayerContextSection] without reading `.value`
- *    here; only `LyricsSheet` reads it inside its own composition body.
- * 5. Dialog visibility states live inside [PlayerContextSection] and
- *    `PlayerTelemetrySection` so toggling a dialog never recomposes this tree.
- *
- * **Liquid Glass.** The player is the only Liquid Glass surface (the shell captures no
- * backdrop), so it captures its own: the background (solid fallback + [BlurredBackground]) is
- * recorded with `layerBackdrop` and sampled by the glass action chips and the controls
- * card. The artwork is not recorded: no lens reaches past its glass footprint (blur ≤ lens
- * band leaves no sampling padding), so it would only cost a second recording per swipe
- * frame. Neither glass element is inside the content it samples, which would recurse.
+ * Splits the available space between the edge-to-edge cover and the controls.
+ * Position and telemetry are read only in their respective controls.
  *
  * @param model Current immutable UI state (no telemetry — delivered separately).
  * @param positionState Live position + duration [State]. Read only inside `SeekBar`.
@@ -170,7 +152,7 @@ fun PlayerScreen(
  * @param onEvent Callback emitting user intents to the ViewModel.
  */
 @Composable
-private fun PlayerContent(
+internal fun PlayerContent(
     model: PlayerUiModel,
     positionState: State<Pair<Long, Long>>,
     telemetryState: State<AudioTelemetry>,
@@ -180,24 +162,10 @@ private fun PlayerContent(
 ) {
     val currentTrack = model.playbackState.currentTrack
 
-    val playerBackdrop = rememberLayerBackdrop()
-
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(playerBackdrop)
-        ) {
-            // Solid background fallback shown before BlurredBackground renders
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-            )
-
-            if (currentTrack != null) {
-                BlurredBackground(albumId = currentTrack.albumId)
-            }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        if (currentTrack != null) {
+            BlurredBackground(albumId = currentTrack.albumId, localArtUri = currentTrack.artUri)
         }
 
         AnimatedVisibility(
@@ -214,76 +182,59 @@ private fun PlayerContent(
                 )
         ) {
             currentTrack?.let { track ->
-                // Allocation memoization: these calls use map/filter/joinToString and
-                // arithmetic — wrapping in remember(track.id) ensures they run once per
-                // track, not on every recomposition triggered by playback state changes.
-                val supportingText = remember(track.id) { buildTrackSupportingText(track) }
-                val estimatedBitrateKbps = remember(track.id) { estimateBitrateKbps(track) }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val artwork: @Composable (Modifier, Dp) -> Unit = { bounds, frostHeight ->
+                        PlayerArtworkCarousel(
+                            track = track,
+                            queueTracks = model.queueState.tracks,
+                            onTrackClick = { onEvent(PlayerUiEvent.NavigateToAlbum(it.albumId)) },
+                            onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
+                            onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
+                            modifier = bounds,
+                            frostHeight = frostHeight
+                        )
+                    }
+                    val controls: @Composable (Modifier) -> Unit = { bounds ->
+                        PlayerContextSection(
+                            track = track,
+                            model = model,
+                            lyricsState = lyricsState,
+                            telemetryState = telemetryState,
+                            positionState = positionState,
+                            onEvent = onEvent,
+                            modifier = bounds.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                            ).navigationBarsPadding()
+                        )
+                    }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(horizontal = paddingSmall),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    PlayerDragHandle()
-
-                    Spacer(modifier = Modifier.height(paddingMedium))
-
-                    // Dialog states live inside PlayerContextSection — toggling the queue
-                    // sheet, lyrics sheet, or destination dialog recomposes only that narrow
-                    // composable. lyricsState is forwarded without reading .value here.
-                    PlayerContextSection(
-                        track = track,
-                        queueState = model.queueState,
-                        lyricsState = lyricsState,
-                        positionMs = { positionState.value.first },
-                        onEvent = onEvent,
-                        backdrop = playerBackdrop,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = paddingSmall)
+                    if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                        Row(Modifier.fillMaxSize()) {
+                            artwork(Modifier.weight(1f).fillMaxSize(), 0.dp)
+                            controls(Modifier.weight(1.15f).fillMaxSize().statusBarsPadding())
+                        }
+                    } else {
+                        // Keep the five control rows reachable on compact screens.
+                        val panelHeight = (maxHeight * 0.46f).coerceIn(320.dp, 460.dp)
+                        val overlap = minOf(96.dp, (maxHeight - panelHeight).coerceAtLeast(0.dp))
+                        val artworkHeight = (maxHeight - panelHeight + overlap)
+                            .coerceAtLeast(0.dp)
+                            .coerceAtMost(maxHeight)
+                        artwork(
+                            Modifier.align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .height(artworkHeight),
+                            overlap
+                        )
+                        controls(
+                            Modifier.align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(panelHeight)
+                        )
+                    }
+                    PlayerDragHandle(
+                        Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 10.dp)
                     )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    PlayerArtworkCarousel(
-                        track = track,
-                        queueTracks = model.queueState.tracks,
-                        onTrackClick = { displayedTrack ->
-                            onEvent(PlayerUiEvent.NavigateToAlbum(displayedTrack.albumId))
-                        },
-                        onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
-                        onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    PlayerControlsCard(
-                        title = track.title,
-                        trackId = track.id,
-                        supportingText = supportingText,
-                        isFavorite = model.likedSongIds.contains(track.id),
-                        playbackStatus = model.playbackState.status,
-                        shuffleMode = model.queueState.shuffleMode,
-                        repeatMode = model.queueState.repeatMode,
-                        audioFormat = track.audioFormat,
-                        telemetryState = telemetryState,
-                        fallbackBitrateKbps = estimatedBitrateKbps,
-                        albumId = track.albumId,
-                        positionState = positionState,
-                        onEvent = onEvent,
-                        backdrop = playerBackdrop,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
         }

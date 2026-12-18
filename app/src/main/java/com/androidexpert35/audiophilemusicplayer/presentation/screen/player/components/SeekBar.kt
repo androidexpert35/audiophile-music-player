@@ -1,10 +1,9 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,17 +13,20 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassSlider
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
+import com.androidexpert35.audiophilemusicplayer.R
+import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
-import com.kyant.backdrop.Backdrop
 import kotlinx.coroutines.delay
 
 /**
- * Seek bar with elapsed / remaining time labels placed above a [LiquidGlassSlider],
- * whose glass thumb refracts the track and the player card while it is dragged.
+ * Thin seek bar with elapsed, output quality, and remaining time shown beneath it.
  *
  * While the user is dragging, the slider shows the local drag value;
  * once released, it emits a [PlayerUiEvent.SeekTo] with the target
@@ -35,11 +37,9 @@ import kotlinx.coroutines.delay
  * composable. Position ticks therefore recompose only this leaf, not the
  * surrounding player layout.
  *
- * Time labels sit above the track for a cleaner, less bottom-heavy look.
- *
  * @param positionMs Lambda returning the current playback position in milliseconds.
  * @param durationMs Lambda returning the total track duration in milliseconds.
- * @param backdrop The frosted player card the thumb refracts; must not contain this bar.
+ * @param quality Centered output format content shown between the time labels.
  * @param onEvent Callback to emit [PlayerUiEvent]s (specifically [PlayerUiEvent.SeekTo]).
  * @param modifier Optional [Modifier] for the root container.
  */
@@ -47,8 +47,8 @@ import kotlinx.coroutines.delay
 internal fun SeekBar(
     positionMs: () -> Long,
     durationMs: () -> Long,
-    backdrop: Backdrop,
     onEvent: (PlayerUiEvent) -> Unit,
+    quality: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Local drag state: NaN when not dragging, a fraction while the thumb is held
@@ -91,13 +91,6 @@ internal fun SeekBar(
         }
     }
 
-    // Capture the token before entering the remember lambda — MaterialTheme.colorScheme
-    // is @Composable and cannot be accessed inside a non-composable lambda.
-    val outlineColor = MaterialTheme.colorScheme.outline
-    // Pre-compute the inactive track color once per theme change so that copy(alpha)
-    // does not allocate a new Color object on every position-tick recomposition.
-    val inactiveTrackColor = remember(outlineColor) { outlineColor.copy(alpha = 0.35f) }
-
     val displayedPositionMs = SeekBarStateResolver.resolveDisplayedPositionMs(
         externalPositionMs = externalPositionMs,
         externalDurationMs = externalDurationMs,
@@ -115,35 +108,14 @@ internal fun SeekBar(
     }
 
     val elapsedText = formatDuration(displayedPositionMs)
-    val totalText = formatDuration(externalDurationMs)
+    val remainingText = "-${formatDuration((externalDurationMs - displayedPositionMs).coerceAtLeast(0L))}"
 
     Column(
-        // Labels hug the thin track; the inset keeps the bar's overall footprint (and so
-        // the card and artwork size) unchanged.
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = LiquidGlassTokens.SeekBarVerticalInset)
+        modifier = modifier.fillMaxWidth()
     ) {
-        // Time labels above the slider for a cleaner visual hierarchy
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = elapsedText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = totalText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        LiquidGlassSlider(
+        val description = stringResource(R.string.cd_player_seek)
+        PlayerSlider(
+            modifier = Modifier.semantics { contentDescription = description },
             value = sliderValue,
             onValueChange = { isDragging = it },
             onValueChangeFinished = {
@@ -155,16 +127,16 @@ internal fun SeekBar(
                     isDragging = Float.NaN
                 }
             },
-            // Interrupted scrub (gesture stolen or pointer cancelled): drop it, no seek.
-            onValueChangeCancelled = { isDragging = Float.NaN },
-            backdrop = backdrop,
-            activeColor = MaterialTheme.colorScheme.primary,
-            inactiveColor = inactiveTrackColor,
-            thumbColor = MaterialTheme.colorScheme.primary,
-            // The bottom inset stays touchable instead of being dead padding.
-            extraBottomTouch = LiquidGlassTokens.SeekBarVerticalInset,
-            modifier = Modifier.fillMaxWidth()
+            enabled = externalDurationMs > 0L
         )
+        // Bring the labels close to the track without shrinking the slider's touch target.
+        Box(Modifier.fillMaxWidth().offset(y = (-16).dp), contentAlignment = Alignment.Center) {
+            val labelStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp)
+            val labelColor = Color.White.copy(alpha = 0.72f)
+            Text(elapsedText, Modifier.align(Alignment.CenterStart), color = labelColor, style = labelStyle)
+            Box(Modifier.fillMaxWidth(0.60f), contentAlignment = Alignment.Center) { quality() }
+            Text(remainingText, Modifier.align(Alignment.CenterEnd), color = labelColor, style = labelStyle)
+        }
     }
 }
 
@@ -178,7 +150,7 @@ private fun formatDuration(ms: Long): String {
     val totalSeconds = (ms / 1000).coerceAtLeast(0)
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
-    return "%02d:%02d".format(minutes, seconds)
+    return "%d:%02d".format(minutes, seconds)
 }
 
 private const val PENDING_SEEK_TIMEOUT_MS = 2_000L
