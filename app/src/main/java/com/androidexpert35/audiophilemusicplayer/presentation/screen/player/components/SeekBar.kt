@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassSlider
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.LiquidGlassTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import com.kyant.backdrop.Backdrop
 import kotlinx.coroutines.delay
@@ -117,7 +118,11 @@ internal fun SeekBar(
     val totalText = formatDuration(externalDurationMs)
 
     Column(
-        modifier = modifier.fillMaxWidth()
+        // Labels hug the thin track; the inset keeps the bar's overall footprint (and so
+        // the card and artwork size) unchanged.
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = LiquidGlassTokens.SeekBarVerticalInset)
     ) {
         // Time labels above the slider for a cleaner visual hierarchy
         Row(
@@ -156,6 +161,8 @@ internal fun SeekBar(
             activeColor = MaterialTheme.colorScheme.primary,
             inactiveColor = inactiveTrackColor,
             thumbColor = MaterialTheme.colorScheme.primary,
+            // The bottom inset stays touchable instead of being dead padding.
+            extraBottomTouch = LiquidGlassTokens.SeekBarVerticalInset,
             modifier = Modifier.fillMaxWidth()
         )
     }

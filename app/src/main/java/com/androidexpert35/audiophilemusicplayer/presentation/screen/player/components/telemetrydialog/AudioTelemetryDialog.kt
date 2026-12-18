@@ -25,9 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -52,6 +50,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.BitPerfectDi
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
@@ -64,7 +63,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /**
- * Full-screen [ModalBottomSheet] displaying source, engine, and output telemetry.
+ * Full-screen [SmoothModalBottomSheet] displaying source, engine, and output telemetry;
+ * it slides with the same calm spring as the player overlay.
  *
  * The sheet keeps the polished liquid-glass style while reducing visual noise: the
  * verified output summary leads into the signal path and optional diagnostics.
@@ -86,11 +86,8 @@ internal fun AudioTelemetryDialog(
     albumId: Long = 0L,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

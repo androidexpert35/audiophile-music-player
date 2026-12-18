@@ -75,13 +75,19 @@ internal object LiquidGlassTokens {
     val SeekTrackHeight = 6.dp
 
     /**
-     * Height of the seek slider. The Material slider it replaced was 48 dp with a 16 dp
-     * track; this one is 42 dp with a 6 dp track (18 dp each side, 2 dp more than the old
-     * track edges). The 6 dp it gives up go to the player card's row spacing (+2 dp per gap),
-     * so the card keeps its old height and the artwork its old size (checked side by side
-     * on the Oppo). Fits the held thumb (20 dp × 1.5).
+     * Height of the seek slider: the 6 dp track sits 12 dp from the time labels above and
+     * exactly fits the held thumb (20 dp × 1.5). The Material slider it replaced took 48 dp;
+     * the difference is returned around the seek bar ([SeekBarVerticalInset]) and in the
+     * player card's row spacing, so the card and the artwork keep their original size
+     * (checked side by side on the Oppo).
      */
-    val SeekTouchHeight = 42.dp
+    val SeekTouchHeight = 30.dp
+
+    /**
+     * Space added above the time labels and below the slider, so tightening the labels to the
+     * track does not shrink the player card.
+     */
+    val SeekBarVerticalInset = 6.dp
 
     /** Rim band of the held seek thumb's lens. */
     val SeekThumbLensHeight = 10.dp

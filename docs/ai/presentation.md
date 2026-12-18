@@ -120,8 +120,16 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   (`AudioInfoRow`) and the transport buttons (`LiquidGlassButton`: lens rim, press swell,
   `InteractiveHighlight` glow) and the seek thumb (`LiquidGlassSlider`: solid at rest,
   refracting chromatic droplet while held) sample the card. Material parameters live in
-  `LiquidGlassTokens`. The sheets and dialogs opened from the player (queue, lyrics,
-  telemetry, destinations) are separate windows and keep their previous styling.
+  `LiquidGlassTokens`. The queue, lyrics and destination sheets keep their previous
+  styling; the telemetry sheet has its own Liquid Glass layout (see below).
+- **Sheet motion.** The player overlay and the queue, lyrics and telemetry sheets share one
+  calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`). `PlayerBottomSheet`
+  lets the overlay's `translationY` spring alone carry a dismissed sheet away (never a
+  second spring on the drag offset) and dismisses only on a deliberate flick or a drag past
+  a quarter of the screen. Modal sheets use `SmoothModalBottomSheet`, which gives
+  `ModalBottomSheet` that spring through a sheet-only `MotionScheme` (content keeps the
+  app's motion). Material3 1.5.0 ignores `SheetState.velocityThreshold`, so sheets still
+  dismiss on Material's own 125 dp/s fling threshold.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
 - `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
   add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle

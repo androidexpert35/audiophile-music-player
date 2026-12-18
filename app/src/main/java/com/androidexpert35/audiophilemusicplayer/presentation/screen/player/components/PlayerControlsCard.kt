@@ -112,9 +112,10 @@ internal fun PlayerControlsCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(paddingMedium),
-            // 16 dp (was 14): with the thinner glass seek track the card would lose 10 dp
-            // and the artwork would float in extra space; 3 gaps × 2 dp + the slider's
-            // 4 dp restore the original card height.
+            // 16 dp (was 14): with the thinner glass seek track the card would lose height
+            // and the artwork would float in extra space; 3 gaps × 2 dp plus the seek bar's
+            // own inset (see LiquidGlassTokens.SeekBarVerticalInset) restore the original
+            // card height.
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             TrackInfoRow(

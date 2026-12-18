@@ -94,8 +94,8 @@ object MotionTokens {
 
     /**
      * Downward release speed (per second) that counts as a deliberate dismiss flick for the
-     * player overlay (modal sheets cannot use it yet: Material3 1.5.0 ignores it). High enough that a slow, hesitant release snaps
-     * back instead of closing.
+     * player overlay (modal sheets cannot use it yet: Material3 1.5.0 ignores it). High
+     * enough that a slow, hesitant release snaps back instead of closing.
      */
     val SwipeDismissVelocityThreshold = 600.dp
 

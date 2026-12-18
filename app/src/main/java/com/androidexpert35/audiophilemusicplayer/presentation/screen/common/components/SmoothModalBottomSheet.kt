@@ -32,6 +32,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
  * motion scheme whose spatial and fast-effects specs are the player's slide spring
  * ([MotionTokens.PlayerSlideStiffness], no bounce) to the sheet only; its [content] gets the
  * app's own motion scheme back, so buttons and other components inside are unchanged.
+ * The nested [MaterialTheme] also re-provides the default ripple indication, text-selection
+ * colors and `bodyLarge` text style inside the sheet, so custom values of those set around
+ * the sheet by a caller would not reach its content.
  * Pair it with [rememberSmoothSheetState] for the player's dismiss thresholds.
  *
  * @param onDismissRequest Invoked once the sheet has been dismissed (swipe, scrim, Back).
@@ -105,9 +108,12 @@ internal fun rememberSmoothSheetState(): SheetState {
 /** [base] with the sheet's travel springs replaced by the player's slide spring. */
 @Suppress("UNCHECKED_CAST")
 private class SmoothSheetMotionScheme(private val base: MotionScheme) : MotionScheme by base {
-    private val slide = spring<Any>(
+    // Sheet travel is a Float offset in px: stop at 1 px instead of the default 0.01 px tail,
+    // which kept the dismissed dialog window (and its touch blocking) alive ~0.4 s longer.
+    private val slide = spring(
         dampingRatio = MotionTokens.PlayerSlideDamping,
         stiffness = MotionTokens.PlayerSlideStiffness,
+        visibilityThreshold = 1f,
     )
 
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = slide as FiniteAnimationSpec<T>

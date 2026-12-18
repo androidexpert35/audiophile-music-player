@@ -78,7 +78,6 @@ internal fun LyricsSheet(
     localArtUri: String? = null,
     remoteArtUrl: String? = null,
 ) {
-
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Color.Transparent,

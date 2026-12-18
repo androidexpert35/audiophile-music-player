@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,7 +46,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -86,6 +89,8 @@ import kotlinx.coroutines.launch
  * @param thumbColor Solid fill of the thumb at rest.
  * @param modifier Width and placement; the slider has a fixed touch height.
  * @param enabled When false the slider ignores input.
+ * @param extraBottomTouch Extra touch-sensitive space below the visual slider (e.g. layout
+ *   spacing the caller would otherwise add), so it still counts toward the touch target.
  */
 @Composable
 internal fun LiquidGlassSlider(
@@ -98,7 +103,8 @@ internal fun LiquidGlassSlider(
     inactiveColor: Color,
     thumbColor: Color,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    extraBottomTouch: Dp = 0.dp
 ) {
     val currentValue by rememberUpdatedState(value.coerceIn(0f, 1f))
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -116,7 +122,7 @@ internal fun LiquidGlassSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(LiquidGlassTokens.SeekTouchHeight)
+            .height(LiquidGlassTokens.SeekTouchHeight + extraBottomTouch)
             .onSizeChanged { widthPx.intValue = it.width }
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(currentValue, 0f..1f)
@@ -186,6 +192,8 @@ internal fun LiquidGlassSlider(
                     if (committed) currentOnValueChangeFinished() else currentOnValueChangeCancelled()
                 }
             }
+            // Visual slider sits above the extra touch band.
+            .padding(bottom = extraBottomTouch)
     ) {
         // Track, recorded into [trackBackdrop] so the held thumb bends it.
         Box(
