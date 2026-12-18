@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Shared material parameters of the app's Liquid Glass, so every glass surface (the shell
- * panel, the tab droplet, the player card and its controls) reads as one material.
+ * Shared material parameters of the app's Liquid Glass, so every glass surface (the player
+ * card, its controls and the audio-details sheet) reads as one material.
  */
 internal object LiquidGlassTokens {
     /** Frosted blur radius of the panel glass. */

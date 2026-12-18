@@ -102,13 +102,12 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
-- **Liquid Glass chrome** uses [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
-  (`io.github.kyant0:backdrop` + `shapes`). `AppShell` captures the screen content with
-  `Modifier.layerBackdrop(shellBackdrop)`; `ShellBottomPanel` draws it as glass
-  (`drawBackdrop` → `vibrancy` + `blur` + `lens`). `AppBottomNavBar` adds the draggable
-  selection droplet (refraction + chromatic dispersion on press, spring snap to a slot on
-  release, which navigates). Gesture/animation helpers live in
-  `screen/common/components/liquidglass/` (adapted from the library's Apache-2.0 catalog).
+- **Liquid Glass on the player only.** Liquid Glass ([Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass),
+  `io.github.kyant0:backdrop` + `shapes`) is used by the player and its sheets. The shell
+  (`AppShell`, `ShellBottomPanel`, `AppBottomNavBar`, `MiniPlayerBar`) keeps its Material
+  styling by design: glass tab bars (fused and Apple-Music-style split) were tried and
+  rejected. Glass helpers live in `screen/common/components/liquidglass/` (adapted from the
+  library's Apache-2.0 catalog).
   Never sample a backdrop from inside the content it captures (recursion), and keep real
   glass elements few per screen — every one re-samples and refracts each frame.
 - **Player Liquid Glass.** The player overlay is outside the shell's captured content, so
@@ -279,8 +278,7 @@ local to the sheet. Test at 360 and 384 dp as well as the reference width.
 
 The telemetry sheet captures only the artwork and fallback gradient in a dedicated
 backdrop. The format summary and DSD playback panel share the refracting `TelemetrySection`.
-The DSD badges use `glassCapsule` without additional backdrop captures; the same sheen
-fades into the navigation droplet lens on press. The player's audio-format chip
+The DSD badges use `glassCapsule` without additional backdrop captures. The player's audio-format chip
 (`AudioInfoRow`) is instead a `LiquidGlassButton` sampling the player card (press swell +
 glow), by design.
 The summary’s cached ribbon is decorative

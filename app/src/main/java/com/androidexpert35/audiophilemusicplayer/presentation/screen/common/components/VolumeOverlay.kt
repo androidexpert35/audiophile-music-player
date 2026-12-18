@@ -179,7 +179,7 @@ fun UsbVolumeOverlay(
 /**
  * Stateless glassmorphism card rendered inside [UsbVolumeOverlay].
  *
- * Uses the pre–Liquid Glass shell surface recipe (the [ShellBottomPanel] is now glass):
+ * Matches the [ShellBottomPanel] surface recipe:
  * - Fill  : `MaterialTheme.colorScheme.surfaceContainer`
  * - Border: 1 dp [AudiophileGlassHighlight] (translucent white edge)
  * - Shape : `RoundedCornerShape(32.dp)`

@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileNight
 
-/** Light catching the curved top edge of the player badges and selected tab. */
+/** Light catching the curved top edge of the player badges. */
 internal fun capsuleSheen(accent: Color): Brush = Brush.verticalGradient(
     0f to Color.White.copy(alpha = 0.21f),
     0.45f to accent.copy(alpha = 0.09f),
