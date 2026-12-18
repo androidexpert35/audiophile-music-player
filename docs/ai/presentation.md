@@ -279,8 +279,10 @@ local to the sheet. Test at 360 and 384 dp as well as the reference width.
 
 The telemetry sheet captures only the artwork and fallback gradient in a dedicated
 backdrop. The format summary and DSD playback panel share the refracting `TelemetrySection`.
-The DSD badges and player info chip use `glassCapsule` without additional backdrop
-captures. The same sheen fades into the navigation droplet lens on press.
+The DSD badges use `glassCapsule` without additional backdrop captures; the same sheen
+fades into the navigation droplet lens on press. The player's audio-format chip
+(`AudioInfoRow`) is instead a `LiquidGlassButton` sampling the player card (press swell +
+glow), by design.
 The summary’s cached ribbon is decorative
 and never samples playback. The connected stages use local `ic_signal_*` vector
 drawables. Keep the last app-owned PCM stage labelled **Engine Output**.
