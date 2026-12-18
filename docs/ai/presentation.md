@@ -110,12 +110,15 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   library's Apache-2.0 catalog).
   Never sample a backdrop from inside the content it captures (recursion), and keep real
   glass elements few per screen — every one re-samples and refracts each frame.
-- **Full-screen player.** A full-bleed carousel fades into the album backdrop.
-  The controls sit directly on that background. The overflow button opens the album
-  and artist chooser. Both the output format label and waveform open the same
-  telemetry sheet. In portrait the artwork extends behind the first 96 dp of controls.
-  Three masked blur passes share one cover capture, starting at the panel boundary
-  10 dp above the title. Keep all controls outside that capture. The lyrics
+- **Full-screen player.** Apple Music proportions over the blurred album background
+  (`BlurredBackground`): in portrait a rounded (28 dp), softly shadowed square cover spans
+  86.5 % of the width, 19 dp below the drag handle; the carousel viewport is full-width
+  and keeps `ARTWORK_SHADOW_ROOM` above and below the cover so the shadow is not clipped.
+  `PlayerContextSection` anchors its five rows at fixed fractions of the panel under the
+  cover (metadata .170, seek track .321, transport .565, volume .796, shortcuts .908,
+  measured on Apple Music) with an 8.4 % side inset; the shortcuts sit ±28 % of the width
+  from the centre. The overflow button opens the album and artist chooser. Both the
+  output format label and waveform open the same telemetry sheet. The lyrics
   backdrop extends behind the status bar while the header respects safe drawing insets.
 - **Sheet motion.** The player overlay and the queue, lyrics and telemetry sheets share one
   calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`). `PlayerBottomSheet`

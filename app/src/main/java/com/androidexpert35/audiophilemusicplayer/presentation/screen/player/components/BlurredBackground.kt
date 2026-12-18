@@ -66,11 +66,11 @@ internal fun BlurredBackground(
     val scrimBrush = remember {
         Brush.verticalGradient(
             colorStops = arrayOf(
-                0.00f to AudiophileScrim.copy(alpha = 0.34f),
-                0.25f to AudiophileScrim.copy(alpha = 0.38f),
-                0.50f to AudiophileScrim.copy(alpha = 0.48f),
-                0.75f to AudiophileScrim.copy(alpha = 0.57f),
-                1.00f to Color.Black.copy(alpha = 0.69f)
+                0.00f to AudiophileScrim.copy(alpha = 0.40f),
+                0.25f to AudiophileScrim.copy(alpha = 0.52f),
+                0.50f to AudiophileScrim.copy(alpha = 0.65f),
+                0.75f to AudiophileScrim.copy(alpha = 0.82f),
+                1.00f to Color.Black.copy(alpha = 0.94f)
             )
         )
     }

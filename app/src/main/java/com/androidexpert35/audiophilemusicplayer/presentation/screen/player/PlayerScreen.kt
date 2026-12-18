@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -34,8 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
@@ -48,6 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.playback.QueueStat
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.RepeatMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.ShuffleMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.ARTWORK_SHADOW_ROOM
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerArtworkCarousel
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerBottomSheet
@@ -141,7 +145,8 @@ fun PlayerScreen(
 }
 
 /**
- * Splits the available space between the edge-to-edge cover and the controls.
+ * Places a rounded, shadowed square cover over the blurred album background, with the
+ * controls anchored in the space beneath it (beside it on wide landscape windows).
  * Position and telemetry are read only in their respective controls.
  *
  * @param model Current immutable UI state (no telemetry — delivered separately).
@@ -183,18 +188,7 @@ internal fun PlayerContent(
         ) {
             currentTrack?.let { track ->
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val artwork: @Composable (Modifier, Dp) -> Unit = { bounds, frostHeight ->
-                        PlayerArtworkCarousel(
-                            track = track,
-                            queueTracks = model.queueState.tracks,
-                            onTrackClick = { onEvent(PlayerUiEvent.NavigateToAlbum(it.albumId)) },
-                            onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
-                            onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
-                            modifier = bounds,
-                            frostHeight = frostHeight
-                        )
-                    }
-                    val controls: @Composable (Modifier) -> Unit = { bounds ->
+                    val controls: @Composable (Modifier, FloatArray?) -> Unit = { bounds, anchors ->
                         PlayerContextSection(
                             track = track,
                             model = model,
@@ -202,39 +196,68 @@ internal fun PlayerContent(
                             telemetryState = telemetryState,
                             positionState = positionState,
                             onEvent = onEvent,
+                            anchors = anchors,
                             modifier = bounds.windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
                             ).navigationBarsPadding()
                         )
                     }
-
-                    if (maxWidth > maxHeight && maxWidth >= 600.dp) {
-                        Row(Modifier.fillMaxSize()) {
-                            artwork(Modifier.weight(1f).fillMaxSize(), 0.dp)
-                            controls(Modifier.weight(1.15f).fillMaxSize().statusBarsPadding())
-                        }
-                    } else {
-                        // Keep the five control rows reachable on compact screens.
-                        val panelHeight = (maxHeight * 0.46f).coerceIn(320.dp, 460.dp)
-                        val overlap = minOf(96.dp, (maxHeight - panelHeight).coerceAtLeast(0.dp))
-                        val artworkHeight = (maxHeight - panelHeight + overlap)
-                            .coerceAtLeast(0.dp)
-                            .coerceAtMost(maxHeight)
-                        artwork(
-                            Modifier.align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .height(artworkHeight),
-                            overlap
-                        )
-                        controls(
-                            Modifier.align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(panelHeight)
+                    val artwork: @Composable (Modifier, Dp) -> Unit = { bounds, horizontalInset ->
+                        PlayerArtworkCarousel(
+                            track = track,
+                            queueTracks = model.queueState.tracks,
+                            onTrackClick = { onEvent(PlayerUiEvent.NavigateToAlbum(it.albumId)) },
+                            onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
+                            onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
+                            horizontalInset = horizontalInset,
+                            modifier = bounds
                         )
                     }
-                    PlayerDragHandle(
-                        Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 10.dp)
-                    )
+                    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+                    val handleTop = if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                        Row(Modifier.fillMaxSize()) {
+                            artwork(
+                                Modifier.weight(1f).fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+                                24.dp
+                            )
+                            controls(Modifier.weight(1.15f).fillMaxSize().statusBarsPadding(), null)
+                        }
+                        statusBarHeight + DragHandleTop
+                    } else {
+                        // Apple Music proportions, as fractions of the whole screen height (the
+                        // reference and typical Android phones share a ~2.17 aspect ratio, so
+                        // screen-relative anchors reproduce its layout regardless of how tall the
+                        // system bars are): handle, square cover spanning 86.5 % of the width, then
+                        // each control row.
+                        val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                        val handle = maxOf(
+                            statusBarHeight + DragHandleTop,
+                            maxHeight * HandleCenterFraction - DragHandleHeight / 2
+                        )
+                        val artworkTop = maxOf(
+                            handle + DragHandleHeight + ArtworkTopGap,
+                            maxHeight * ArtworkTopFraction
+                        )
+                        val artworkInset = maxWidth * ArtworkInsetFraction
+                        val artworkSize = (maxWidth - artworkInset * 2)
+                            .coerceAtMost(maxHeight - artworkTop - navigationBarHeight - MinControlsHeight)
+                            .coerceAtLeast(0.dp)
+                        val panelTop = artworkTop + artworkSize
+                        val panelHeight = (maxHeight - panelTop - navigationBarHeight).coerceAtLeast(1.dp)
+                        val anchors = FloatArray(ScreenControlAnchors.size) { index ->
+                            (maxHeight * ScreenControlAnchors[index] - panelTop) / panelHeight
+                        }
+                        artwork(
+                            Modifier.padding(top = (artworkTop - ARTWORK_SHADOW_ROOM).coerceAtLeast(0.dp))
+                                .fillMaxWidth()
+                                .height(artworkSize + ARTWORK_SHADOW_ROOM * 2),
+                            artworkInset
+                        )
+                        controls(Modifier.padding(top = panelTop).fillMaxSize(), anchors)
+                        handle
+                    }
+                    PlayerDragHandle(Modifier.align(Alignment.TopCenter).padding(top = handleTop))
                 }
             }
         }
@@ -252,6 +275,19 @@ internal fun PlayerContent(
         )
     }
 }
+
+private val DragHandleTop = 10.dp
+private val DragHandleHeight = 5.dp
+private val ArtworkTopGap = 19.dp
+private const val ArtworkInsetFraction = 0.0675f
+private val MinControlsHeight = 330.dp
+
+// Measured on the Apple Music now-playing screen, as fractions of the full screen height.
+private const val HandleCenterFraction = 0.0853f
+private const val ArtworkTopFraction = 0.1105f
+
+/** Metadata, seek track, transport, volume and shortcut rows. */
+private val ScreenControlAnchors = floatArrayOf(0.5857f, 0.6539f, 0.7636f, 0.8676f, 0.918f)
 
 // ---------------------------------------------------------------------------
 // Previews

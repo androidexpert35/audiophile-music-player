@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
@@ -15,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -33,8 +36,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSe
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
 
 /**
- * Displays album art edge to edge, preserving the cover while blending its lower edge
- * into the player's blurred backdrop.
+ * Displays the current track's album art as a rounded-corner square lifted off the
+ * blurred backdrop by a soft shadow.
  *
  * **Loading strategy**
  * 1. If [localArtUri] is provided and non-blank (e.g. a `file://` URI for DSD tracks
@@ -82,7 +85,15 @@ internal fun AlbumArtwork(
     }
 
     Box(
-        modifier = modifier.clickable(enabled = onClick != null) { onClick?.invoke() },
+        modifier = modifier
+            .shadow(
+                elevation = ArtworkShadowElevation,
+                shape = ArtworkShape,
+                ambientColor = Color.Black.copy(alpha = 0.30f),
+                spotColor = Color.Black.copy(alpha = 0.55f)
+            )
+            .clip(ArtworkShape)
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
         contentAlignment = Alignment.Center
     ) {
         // Phase 1: try the pre-computed local art URI (covers DSD file:// and MediaStore content://).
@@ -120,23 +131,11 @@ internal fun AlbumArtwork(
                 }
             }
         )
-        // Keep status icons readable without dimming the main cover.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Black.copy(alpha = 0.28f),
-                            0.12f to Color.Black.copy(alpha = 0.08f),
-                            0.22f to Color.Transparent,
-                            1f to Color.Transparent
-                        )
-                    )
-                )
-        )
     }
 }
+
+private val ArtworkShape = RoundedCornerShape(16.dp)
+private val ArtworkShadowElevation = 20.dp
 
 /**
  * Stylish placeholder shown when album art is unavailable.

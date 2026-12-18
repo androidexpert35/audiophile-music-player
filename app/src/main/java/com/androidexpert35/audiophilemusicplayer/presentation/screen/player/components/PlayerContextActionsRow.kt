@@ -39,7 +39,8 @@ internal fun PlayerContextActionsRow(
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val sideInset = maxWidth * 0.05f
+        // Outer shortcuts sit 28 % of the width from the centre, as in Apple Music.
+        val sideInset = (maxWidth * (0.5f - SHORTCUT_CENTER_OFFSET) - 24.dp).coerceAtLeast(0.dp)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = sideInset),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -56,6 +57,8 @@ internal fun PlayerContextActionsRow(
         }
     }
 }
+
+private const val SHORTCUT_CENTER_OFFSET = 0.28f
 
 private enum class Shortcut { SIGNAL, LYRICS, QUEUE }
 
