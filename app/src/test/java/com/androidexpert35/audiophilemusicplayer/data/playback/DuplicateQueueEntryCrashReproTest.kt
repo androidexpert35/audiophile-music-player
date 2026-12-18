@@ -5,9 +5,13 @@ import androidx.media3.common.SimpleBasePlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
- * Play-Store crash reproduction (Media3 1.10.0):
+ * Play-Store crash reproduction (Media3 1.10.0). Runs under Robolectric because Media3
+ * 1.11+ builds `Player.Commands` on `android.util.SparseBooleanArray`, which the plain
+ * JVM android.jar stubs out:
  *
  * ```
  * java.lang.IllegalArgumentException
@@ -27,6 +31,7 @@ import org.junit.Test
  * the main thread on the next `invalidateState()` (typically an engine state
  * change), which matches the field stack traces exactly.
  */
+@RunWith(RobolectricTestRunner::class)
 class DuplicateQueueEntryCrashReproTest {
 
     /** Mirrors the UID derivation in AudiophileSimpleBasePlayer.getState(). */

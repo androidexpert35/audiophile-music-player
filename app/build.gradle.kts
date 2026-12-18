@@ -26,16 +26,18 @@ android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
     // CI uses an NDK already installed on the hosted runner. Local builds keep the AGP default.
     providers.gradleProperty("ciNdkVersion").orNull?.let { ndkVersion = it }
-    // Compose 1.13 (required by the Liquid Glass backdrop library) needs compileSdk 37.
-    // Only the compile SDK moves: targetSdk/minSdk — and runtime behaviour — are unchanged.
+    // Compose 1.13.1, Coil 3.7 and the Liquid Glass backdrop library declare
+    // minCompileSdk 37.2 in their AAR metadata.
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
         applicationId = "com.androidexpert35.audiophilemusicplayer"
         minSdk = 33
-        targetSdk = 36
+        targetSdk = 37
 
         // ── Versioning (single source of truth) ──
         // Bump these three values for each release; versionCode is derived automatically.
@@ -175,6 +177,9 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
+    // Real Android framework classes on the JVM, for tests that touch Media3 internals
+    // (Media3 1.11 uses android.util.SparseBooleanArray inside Player.Commands).
+    testImplementation(libs.robolectric)
 
     // Android Instrumented Testing
     androidTestImplementation(libs.androidx.junit)
@@ -185,4 +190,17 @@ dependencies {
     // Debug
     implementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Dagger/Hilt 2.61 ships kotlin-metadata-jvm 2.3.x, which cannot read Kotlin 2.5 class
+// metadata ("maximum supported version is 2.4.0"). Align it with the Kotlin compiler for
+// every processor classpath (KSP and Hilt's own aggregation/Java compile steps).
+// Drop this once a Hilt release depends on kotlin-metadata-jvm >= the project's Kotlin.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+            because("Hilt's bundled kotlin-metadata-jvm cannot read Kotlin 2.5 metadata")
+        }
+    }
 }
