@@ -26,10 +26,10 @@ android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
     // CI uses an NDK already installed on the hosted runner. Local builds keep the AGP default.
     providers.gradleProperty("ciNdkVersion").orNull?.let { ndkVersion = it }
+    // Compose 1.13 (required by the Liquid Glass backdrop library) needs compileSdk 37.
+    // Only the compile SDK moves: targetSdk/minSdk — and runtime behaviour — are unchanged.
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(37)
     }
 
     defaultConfig {
@@ -124,6 +124,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+
+    // Liquid Glass chrome: backdrop sampling + AGSL lens refraction (minSdk 33 → full effect
+    // on every supported device). Shapes supplies the continuous-corner Capsule/RoundedRectangle.
+    implementation(libs.backdrop)
+    implementation(libs.kyant.shapes)
 
     // Hilt DI
     implementation(libs.hilt.android)

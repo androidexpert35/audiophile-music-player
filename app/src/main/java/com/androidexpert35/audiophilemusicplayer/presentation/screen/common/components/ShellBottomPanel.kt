@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,21 +13,36 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import com.kyant.shapes.RoundedRectangle
+
+/** Continuous-corner (squircle) outline of the floating glass panel. */
+private val PanelShape = RoundedRectangle(32.dp)
 
 /**
- * Floating glassmorphism panel that composes the mini-player bar and bottom
+ * Floating **Liquid Glass** panel that composes the mini-player bar and bottom
  * navigation bar into a single surface anchored at the bottom of the screen.
+ *
+ * The panel samples the screen content behind it ([backdrop]) and renders it as glass:
+ * saturation boost (vibrancy), frosted blur, and an edge **lens** that bends the
+ * content near the rim — so lists visibly refract as they scroll underneath. A specular
+ * rim highlight and a soft drop shadow lift it off the page; a light surface tint keeps
+ * the controls legible over busy artwork.
  *
  * The outer [Box] is measured by [onHeightChanged] outside [AnimatedVisibility]
  * so the measured height remains stable during the fade-out transition and the
@@ -36,12 +50,13 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
  * value never jumps while the panel is animating.
  *
  * @param model Current immutable shell UI state supplying track, route, and playback status.
+ * @param backdrop Screen content captured behind the shell, sampled by the glass.
  * @param visible Whether the panel is shown; drives the outer [AnimatedVisibility].
  * @param onPlayPauseClick Callback for the mini-player play/pause action.
  * @param onSkipPreviousClick Callback for the mini-player skip-previous action.
  * @param onSkipNextClick Callback for the mini-player skip-next action.
  * @param onMiniPlayerClick Callback that opens the full player overlay.
- * @param onDestinationSelected Callback emitted when a bottom-nav item is tapped.
+ * @param onDestinationSelected Callback emitted when a bottom-nav destination is chosen.
  * @param onHeightChanged Reports the panel's measured pixel height so the parent
  *   can keep [com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding]
  *   up to date.
@@ -50,6 +65,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
 @Composable
 internal fun ShellBottomPanel(
     model: AppShellUiModel,
+    backdrop: Backdrop,
     visible: Boolean,
     onPlayPauseClick: () -> Unit,
     onSkipPreviousClick: () -> Unit,
@@ -60,7 +76,7 @@ internal fun ShellBottomPanel(
     modifier: Modifier = Modifier
 ) {
     val currentTrack = model.playbackState.currentTrack
-    val panelShape = RoundedCornerShape(32.dp)
+    val glassTint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.42f)
 
     // Measuring Box sits outside AnimatedVisibility so panelHeightPx stays stable
     // while the panel fades out, preventing a layout jump during the exit animation.
@@ -70,50 +86,61 @@ internal fun ShellBottomPanel(
             enter = fadeIn(tween(MotionTokens.DurationShort)),
             exit = fadeOut(tween(MotionTokens.DurationShort))
         ) {
-            Surface(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .border(width = 1.dp, color = AudiophileGlassHighlight, shape = panelShape),
-                shape = panelShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp,
-                shadowElevation = 12.dp
-            ) {
-                Column {
-                    AnimatedVisibility(
-                        visible = currentTrack != null,
-                        enter = expandVertically(
-                            animationSpec = tween(MotionTokens.DurationMedium),
-                            expandFrom = Alignment.Top
-                        ) + fadeIn(tween(MotionTokens.DurationMedium)),
-                        exit = shrinkVertically(
-                            animationSpec = tween(MotionTokens.DurationShort),
-                            shrinkTowards = Alignment.Top
-                        ) + fadeOut(tween(MotionTokens.DurationShort))
-                    ) {
-                        currentTrack?.let { track ->
-                            MiniPlayerBar(
-                                track = track,
-                                playbackStatus = model.playbackState.status,
-                                onPlayPauseClick = onPlayPauseClick,
-                                onSkipPreviousClick = onSkipPreviousClick,
-                                onSkipNextClick = onSkipNextClick,
-                                onMiniPlayerClick = onMiniPlayerClick
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { PanelShape },
+                        effects = {
+                            vibrancy()
+                            blur(10.dp.toPx())
+                            lens(
+                                refractionHeight = 20.dp.toPx(),
+                                refractionAmount = 32.dp.toPx(),
+                                depthEffect = true
                             )
-                        }
-                    }
-
-                    AppBottomNavBar(
-                        currentRoute = model.currentRoute,
-                        isPlayerOpen = model.isPlayerOpen,
-                        onDestinationSelected = onDestinationSelected,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        },
+                        highlight = { Highlight.Default },
+                        shadow = {
+                            Shadow(radius = 24.dp, color = Color.Black.copy(alpha = 0.35f))
+                        },
+                        onDrawSurface = { drawRect(glassTint) }
                     )
+            ) {
+                AnimatedVisibility(
+                    visible = currentTrack != null,
+                    enter = expandVertically(
+                        animationSpec = tween(MotionTokens.DurationMedium),
+                        expandFrom = Alignment.Top
+                    ) + fadeIn(tween(MotionTokens.DurationMedium)),
+                    exit = shrinkVertically(
+                        animationSpec = tween(MotionTokens.DurationShort),
+                        shrinkTowards = Alignment.Top
+                    ) + fadeOut(tween(MotionTokens.DurationShort))
+                ) {
+                    currentTrack?.let { track ->
+                        MiniPlayerBar(
+                            track = track,
+                            playbackStatus = model.playbackState.status,
+                            onPlayPauseClick = onPlayPauseClick,
+                            onSkipPreviousClick = onSkipPreviousClick,
+                            onSkipNextClick = onSkipNextClick,
+                            onMiniPlayerClick = onMiniPlayerClick
+                        )
+                    }
                 }
+
+                AppBottomNavBar(
+                    backdrop = backdrop,
+                    currentRoute = model.currentRoute,
+                    isPlayerOpen = model.isPlayerOpen,
+                    onDestinationSelected = onDestinationSelected,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                )
             }
         }
     }
 }
-

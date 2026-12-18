@@ -25,6 +25,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellViewModel
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /**
  * Global app shell that wraps all screen content with a floating bottom panel.
@@ -100,6 +102,7 @@ private fun AppShellContent(
 ) {
     val density = LocalDensity.current
     var panelHeightPx by remember { mutableIntStateOf(0) }
+    val shellBackdrop = rememberLayerBackdrop()
 
     // Stable lambda references — same instances across recompositions so child
     // composables can skip recomposition when unrelated shell state changes.
@@ -117,10 +120,18 @@ private fun AppShellContent(
         LocalShellBottomPadding provides with(density) { panelHeightPx.toDp() + 8.dp }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            content()
+            // Captured into shellBackdrop so the Liquid Glass panel can blur and refract it.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(shellBackdrop)
+            ) {
+                content()
+            }
 
             ShellBottomPanel(
                 model = model,
+                backdrop = shellBackdrop,
                 visible = showShellChrome,
                 onPlayPauseClick = onPlayPauseClick,
                 onSkipPreviousClick = onSkipPreviousClick,
