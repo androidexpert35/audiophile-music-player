@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.LyricLine
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.Lyrics
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -37,7 +36,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.L
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 
 /**
- * Full-height [ModalBottomSheet] rendering synchronized or plain-text lyrics for
+ * Full-height [SmoothModalBottomSheet] rendering synchronized or plain-text lyrics for
  * the currently playing track.
  *
  * This composable is a **thin orchestrator**: it owns the sheet shell (blurred
@@ -79,11 +78,9 @@ internal fun LyricsSheet(
     localArtUri: String? = null,
     remoteArtUrl: String? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

@@ -3,7 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens.DurationMedium
+import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens.EasingEmphasized
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens.EasingEmphasizedAccelerate
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens.EasingEmphasizedDecelerate
@@ -68,20 +68,38 @@ object MotionTokens {
     // ── Player overlay spring parameters ─────────────────────────────────────
 
     /**
-     * Spring stiffness for the full-screen player overlay slide-in/out.
+     * Spring stiffness for the full-screen player overlay slide-in/out (also carries a
+     * swipe-dismissed sheet off-screen).
      *
-     * [Spring.StiffnessMedium] (400 N/m) with critical damping settles in
-     * approximately 300 ms — matching [DurationMedium] in feel but without
-     * the slow-start artefact of a symmetric tween curve. The spring starts
-     * at maximum velocity and decelerates naturally, which is what makes a
-     * slide-in feel immediately responsive rather than "sticky".
+     * [Spring.StiffnessMediumLow] (400 N/m) with critical damping settles in about 330 ms
+     * (the previous Medium, 1500 N/m, took ~170 ms): a calm, iOS-like glide instead of a
+     * snap, still without the symmetric slow-start/slow-end of a tween.
      */
-    const val PlayerSlideStiffness = Spring.StiffnessMedium
+    const val PlayerSlideStiffness = Spring.StiffnessMediumLow
 
     /**
      * Damping ratio for the player overlay spring — critically damped so the
      * sheet settles smoothly without any overshoot or bounce.
      */
     const val PlayerSlideDamping = Spring.DampingRatioNoBouncy
+
+    /**
+     * Spring stiffness for the player sheet returning to the top after a drag that did not
+     * dismiss it: between Low (200) and MediumLow (400), ~380 ms, a soft settle (tuned on
+     * device).
+     */
+    const val PlayerSnapBackStiffness = 300f
+
+    // ── Swipe-to-dismiss (player overlay and modal sheets) ───────────────────
+
+    /**
+     * Downward release speed (per second) that counts as a deliberate dismiss flick for the
+     * player overlay (modal sheets cannot use it yet: Material3 1.5.0 ignores it). High enough that a slow, hesitant release snaps
+     * back instead of closing.
+     */
+    val SwipeDismissVelocityThreshold = 600.dp
+
+    /** Fraction of the window height a slow drag must pass to dismiss. */
+    const val SwipeDismissDistanceFraction = 0.25f
 }
 
