@@ -247,6 +247,16 @@ resolution → guarded transactional commit.
   `MetadataFallbackReader.readDocumentTags()` reads them through `MediaMetadataRetriever` on the
   document URI, releasing it in `finally`. A MediaStore failure becomes
   `MediaStoreScanMode.FAILED_SAF_FALLBACK`, not a scan failure.
+- **Scan speed.** Each document is opened **once**: the album cover is extracted in the same
+  `MediaMetadataRetriever` session as the tags (`readDocumentTags(…, artworkAlbumId)`,
+  `readTextMetadata(file, extractArtwork)`), only by the first track that claims its album, and
+  written to `album_art/` via a temp file + rename. Document reads and the MediaStore repair
+  pass (`applyMetadataFallback`, now `suspend`) run `DOCUMENT_READ_PARALLELISM` (4) at a time
+  through `mapBounded` (`data/scanner/BoundedParallelMap.kt`): a fixed pool of workers on the
+  injected dispatcher, results in **walk order**, counters tallied afterwards, progress callbacks
+  serialised. Do not raise the bound without measuring on USB/SD providers.
+  `ScanTracker` charges wall time to each `LibraryScanPhase`; the diagnostic line ends with
+  `phasesMs(ENUMERATION=…,METADATA=…,COMMIT=…)` — measure there before optimising further.
 - `DocumentAudioFileFactory` keeps MediaStore's `DURATION > 30000` rule for SAF-read files
   (30 000 ms exactly is excluded; unknown duration is excluded and counted). DSD keeps its own
   existing filter; no new one was added.

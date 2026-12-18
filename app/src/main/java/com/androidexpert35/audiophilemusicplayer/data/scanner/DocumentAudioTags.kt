@@ -19,6 +19,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
  * @property sampleRateHz Sample rate in Hertz, `0` when not measurable.
  * @property bitDepth Bits per sample, `0` when not measurable.
  * @property mimeType MIME type detected by the platform, `null` when unknown.
+ * @property embeddedArtUri Cached cover extracted in the same read, `null` when not requested or absent.
  */
 data class DocumentAudioTags(
     val title: String? = null,
@@ -34,4 +35,5 @@ data class DocumentAudioTags(
     val sampleRateHz: Int = 0,
     val bitDepth: Int = 0,
     val mimeType: String? = null,
+    val embeddedArtUri: String? = null,
 )

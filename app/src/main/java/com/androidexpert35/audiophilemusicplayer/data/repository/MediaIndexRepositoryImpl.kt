@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.util.EnumMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -473,7 +474,16 @@ private class ScanTracker(
     val audioPermissionGranted: Boolean,
     private val mountedVolumes: Int,
 ) {
+    private val phaseNanos = EnumMap<LibraryScanPhase, Long>(LibraryScanPhase::class.java)
+    private var phaseStartedAtNanos = System.nanoTime()
+
+    /** Current phase; each change charges the time since the previous change to the old phase. */
     var phase: LibraryScanPhase = LibraryScanPhase.SELECTION
+        set(value) {
+            if (value == field) return
+            closePhase()
+            field = value
+        }
     var staleRetries: Int = 0
     var playlists: Int = 0
     private var selection: MusicFolderSelection? = null
@@ -505,7 +515,15 @@ private class ScanTracker(
         this.dsdTracks = dsdTracks
     }
 
+    /** Adds the time since the last phase change to the current phase. */
+    private fun closePhase() {
+        val now = System.nanoTime()
+        phaseNanos.merge(phase, now - phaseStartedAtNanos, Long::plus)
+        phaseStartedAtNanos = now
+    }
+
     fun toAttempt(failure: LibraryResourceError?, failureClass: String?): LibraryScanAttempt {
+        closePhase()
         val entries = selection?.entries.orEmpty()
         val audio = audio
         return LibraryScanAttempt(
@@ -531,6 +549,7 @@ private class ScanTracker(
             playlists = playlists,
             staleSelectionRetries = staleRetries,
             durationMs = System.currentTimeMillis() - startedAtMs,
+            phaseDurationsMs = phaseNanos.mapValues { (_, nanos) -> nanos / 1_000_000L },
             mediaStoreMode = audio?.mediaStoreMode,
             mediaStoreFailureClass = audio?.mediaStoreFailureClass,
             mediaStoreUnmatched = audio?.mediaStoreUnmatched ?: 0,

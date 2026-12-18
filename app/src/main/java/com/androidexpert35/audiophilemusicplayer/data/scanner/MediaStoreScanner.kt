@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -174,49 +175,42 @@ class MediaStoreScanner @Inject constructor(
      * Runs after the rows were paired with documents, so every fallback read goes through the
      * document URI and works without the audio permission.
      *
-     * @param files Mutable list of paired MediaStore rows.
+     * Reads run [DOCUMENT_READ_PARALLELISM] at a time and the result keeps the input order.
+     *
+     * @param files Paired MediaStore rows.
      * @param onProgress Invoked after each file is visited (whether or not it needed the
-     *   fallback read) so callers can render step-by-step scan progress.
-     * @return The same list with ID3v2.2-affected entries replaced by enriched copies.
+     *   fallback read) so callers can render step-by-step scan progress; calls never overlap.
+     * @return The rows in the same order, ID3v2.2-affected entries replaced by enriched copies.
      */
-    fun applyMetadataFallback(
-        files: MutableList<ScannedAudioFile>,
+    suspend fun applyMetadataFallback(
+        files: List<ScannedAudioFile>,
         onProgress: (processed: Int, total: Int, filePath: String) -> Unit
-    ): List<ScannedAudioFile> {
-        // Track album IDs for which we already have or attempted embedded-art extraction
-        // so we only write one cache file per album rather than per track.
-        val enrichedAlbumArtIds = mutableSetOf<Long>()
+    ): List<ScannedAudioFile> = withContext(ioDispatcher) {
+        // Album IDs whose embedded-art extraction was already claimed, so only one cache file
+        // is written per album rather than per track, even with concurrent reads.
+        val enrichedAlbumArtIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
         val total = files.size
+        val progressLock = Any()
+        var processed = 0
 
-        for (i in files.indices) {
-            val file = files[i]
-            if (!fallbackReader.needsFallback(file)) {
-                onProgress(i + 1, total, file.filePath)
-                continue
-            }
-
-            // Recover missing text metadata (artist, album, year, title) from the raw file.
-            val enriched = fallbackReader.readTextMetadata(file)
-
-            // Attempt embedded-art extraction when the MediaStore album-art cache
-            // likely has no entry for this track (same root cause: ID3v2.2 PIC frame).
-            val artUri = if (enriched.artUri == null && enriched.albumId > 0L &&
-                enrichedAlbumArtIds.add(enriched.albumId)
-            ) {
-                fallbackReader.readEmbeddedArtUri(enriched) ?: enriched.artUri
+        val enrichedFiles = files.mapBounded { file ->
+            // Recover missing text metadata (artist, album, year, title) from the raw file and,
+            // when the MediaStore art cache likely has no entry for this album (same root cause:
+            // ID3v2.2 PIC frame), its embedded cover — both in one open of the document.
+            val result = if (fallbackReader.needsFallback(file)) {
+                val extractArtwork = file.artUri == null && file.albumId > 0L && enrichedAlbumArtIds.add(file.albumId)
+                fallbackReader.readTextMetadata(file, extractArtwork)
             } else {
-                enriched.artUri
+                file
             }
-
-            // Replace the original entry with the enriched copy.
-            files[i] = if (artUri != enriched.artUri) enriched.copy(artUri = artUri) else enriched
-            onProgress(i + 1, total, file.filePath)
+            synchronized(progressLock) { onProgress(++processed, total, file.filePath) }
+            result
         }
 
         // Final sentinel clean-up: replace any remaining MediaStore "<unknown>" or blank
         // values with human-friendly fallback strings for tracks where even the retriever
         // could not recover the field (e.g. truly untagged files).
-        return files.map { f ->
+        enrichedFiles.map { f ->
             val needsSentinelClean = f.artistName == "<unknown>" || f.artistName.isBlank() ||
                 f.albumTitle == "<unknown>" || f.albumTitle.isBlank()
             if (needsSentinelClean) {

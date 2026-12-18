@@ -27,9 +27,8 @@ class HybridAudioScannerTest {
 
     @Before
     fun setUp() {
-        every { mediaStoreScanner.applyMetadataFallback(any(), any()) } answers { firstArg() }
-        every { metadataReader.readDocumentTags(any(), any(), any()) } returns tags()
-        every { metadataReader.readEmbeddedArtUri(any()) } returns null
+        coEvery { mediaStoreScanner.applyMetadataFallback(any(), any()) } answers { firstArg() }
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } returns tags()
     }
 
     @Test
@@ -77,7 +76,7 @@ class HybridAudioScannerTest {
             // Plays from the document even when MediaStore described it.
             assertEquals(10L, paired.mediaStoreId)
             assertEquals("$AUTHORITY/primary:Music/a.flac", paired.documentKey)
-            verify(exactly = 1) { metadataReader.readDocumentTags("doc:b.flac", "b.flac", any()) }
+            verify(exactly = 1) { metadataReader.readDocumentTags("doc:b.flac", "b.flac", any(), any()) }
         }
 
     @Test
@@ -114,7 +113,7 @@ class HybridAudioScannerTest {
             val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
 
             assertEquals(1, result.reusedFromIndex)
-            verify(exactly = 0) { metadataReader.readDocumentTags(any(), any(), any()) }
+            verify(exactly = 0) { metadataReader.readDocumentTags(any(), any(), any(), any()) }
             assertEquals("Stored title", result.files.single().title)
         }
 
@@ -131,9 +130,9 @@ class HybridAudioScannerTest {
 
     @Test
     fun `given unreadable, short and unknown-length documents then each is counted and left out`() = runTest {
-        every { metadataReader.readDocumentTags("doc:bad.flac", any(), any()) } returns null
-        every { metadataReader.readDocumentTags("doc:jingle.mp3", any(), any()) } returns tags(durationMs = 5_000L)
-        every { metadataReader.readDocumentTags("doc:odd.ogg", any(), any()) } returns tags(durationMs = null)
+        every { metadataReader.readDocumentTags("doc:bad.flac", any(), any(), any()) } returns null
+        every { metadataReader.readDocumentTags("doc:jingle.mp3", any(), any(), any()) } returns tags(durationMs = 5_000L)
+        every { metadataReader.readDocumentTags("doc:odd.ogg", any(), any(), any()) } returns tags(durationMs = null)
 
         val result = scanner.scan(
             listOf(document("bad.flac"), document("jingle.mp3"), document("odd.ogg"), document("ok.flac")),
@@ -161,6 +160,28 @@ class HybridAudioScannerTest {
             )
 
             assertTrue(result.files.map { it.albumId }.distinct().size == 1)
+        }
+
+    @Test
+    fun `given several tracks of one album then the cover is extracted once, in the same read as the tags`() =
+        runTest {
+            every { metadataReader.readDocumentTags(any(), any(), any(), any()) } answers {
+                val claimAlbum = arg<(DocumentAudioTags) -> Long?>(3)
+                val read = tags()
+                read.copy(embeddedArtUri = claimAlbum(read)?.let { "file:///album_art/album_$it.jpg" })
+            }
+
+            val result = scanner.scan(
+                listOf(document("1.flac"), document("2.flac"), document("3.flac")),
+                listOf(MAPPED),
+                false,
+                emptyList(),
+            )
+
+            assertEquals(3, result.documentReads)
+            assertEquals(1, result.files.count { it.artUri != null })
+            // Walk order is kept even though reads may finish out of order.
+            assertEquals(listOf("doc:1.flac", "doc:2.flac", "doc:3.flac"), result.files.map { it.contentUri })
         }
 
     private fun tags(durationMs: Long? = 200_000L) = DocumentAudioTags(

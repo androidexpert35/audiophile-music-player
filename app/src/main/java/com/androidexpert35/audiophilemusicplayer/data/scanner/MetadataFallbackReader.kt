@@ -89,11 +89,13 @@ class MetadataFallbackReader @Inject constructor(
      * @return A copy of [file] with blank/sentinel fields replaced by
      *   retriever-sourced values, or the original [file] if the retriever fails.
      */
-    fun readTextMetadata(file: ScannedAudioFile): ScannedAudioFile {
+    fun readTextMetadata(file: ScannedAudioFile, extractArtwork: Boolean = false): ScannedAudioFile {
         val retriever = MediaMetadataRetriever()
         return try {
             val uri = file.contentUri.toUri()
             retriever.setDataSource(context, uri)
+            // Same retriever session as the tags: the document is opened and parsed once.
+            val artUri = if (extractArtwork) retriever.cacheEmbeddedArt(file.albumId) else null
 
             val artist = retriever
                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
@@ -121,7 +123,9 @@ class MetadataFallbackReader @Inject constructor(
                 ?.takeIf { it.isNotEmpty() }
 
             // Only copy() when at least one field was recovered to avoid unnecessary allocation.
-            if (artist == null && album == null && title == null && year == null && genre == null && composer == null) {
+            if (artist == null && album == null && title == null && year == null && genre == null &&
+                composer == null && artUri == null
+            ) {
                 file
             } else {
                 file.copy(
@@ -131,6 +135,7 @@ class MetadataFallbackReader @Inject constructor(
                     year = year ?: file.year,
                     genre = genre ?: file.genre,
                     composer = composer ?: file.composer,
+                    artUri = artUri ?: file.artUri,
                 )
             }
         } catch (_: Exception) {
@@ -153,12 +158,20 @@ class MetadataFallbackReader @Inject constructor(
      * @param contentUri Document URI of the file.
      * @param displayName File name, used to recognise FLAC for the Vorbis year fallback.
      * @param mimeType Provider MIME type, used for the same check.
+     * @param artworkAlbumId Given the tags just read, returns the album whose cover should be
+     *   extracted from this document, or `null` to skip it. The cover is read in the same
+     *   retriever session as the tags, so the document is opened only once.
      * @return The tags, or `null` when the document cannot be opened or parsed at all. A file
      *   that opens but lacks tags returns an instance with empty fields.
      */
     // SAMPLERATE and BITS_PER_SAMPLE keys exist from API 31; minSdk = 33.
     @SuppressLint("NewApi")
-    fun readDocumentTags(contentUri: String, displayName: String, mimeType: String): DocumentAudioTags? {
+    fun readDocumentTags(
+        contentUri: String,
+        displayName: String,
+        mimeType: String,
+        artworkAlbumId: (DocumentAudioTags) -> Long? = { null },
+    ): DocumentAudioTags? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, contentUri.toUri())
@@ -168,7 +181,7 @@ class MetadataFallbackReader @Inject constructor(
             val year = FlacVorbisCommentParser.parseYear(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR))
                 ?: runCatching { readFlacVorbisYear(contentUri, displayName, mimeType) }.getOrNull()
                 ?: 0
-            DocumentAudioTags(
+            val tags = DocumentAudioTags(
                 title = text(MediaMetadataRetriever.METADATA_KEY_TITLE),
                 artist = text(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.takeIf { it != mediaStoreSentinelArtist },
                 albumArtist = text(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
@@ -183,6 +196,8 @@ class MetadataFallbackReader @Inject constructor(
                 bitDepth = number(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE),
                 mimeType = text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE),
             )
+            val artUri = artworkAlbumId(tags)?.let { albumId -> retriever.cacheEmbeddedArt(albumId) }
+            if (artUri != null) tags.copy(embeddedArtUri = artUri) else tags
         } catch (_: Exception) {
             // Unreadable or revoked document: reported as such so the scan can count it
             // separately from a file that was deliberately excluded.
@@ -193,45 +208,27 @@ class MetadataFallbackReader @Inject constructor(
     }
 
     /**
-     * Extracts the embedded album-art picture from a track and writes it to a JPEG
-     * file in the app's private `album_art` cache directory.
+     * Writes the embedded picture of the document this retriever already has open to
+     * `album_art/album_<albumId>.jpg` and returns its `file://` URI.
      *
-     * **When to call this**: only after [readTextMetadata] recovered useful metadata
-     * (or when the existing [ScannedAudioFile.artUri] is `null`), because the most
-     * common scenario for a missing album art URI is an ID3v2.2-tagged file whose
-     * `PIC` frame was never ingested into the MediaStore album-art cache.
-     *
-     * The file is named `album_<albumId>.jpg` so multiple tracks on the same album
-     * reuse one cached file, matching MediaStore's own album-scoped art behaviour.
-     * If the file already exists on disk the extraction is skipped and the existing
-     * `file://` URI is returned immediately, keeping re-scan overhead negligible.
-     *
-     * @param file The [ScannedAudioFile] from which to extract embedded picture data.
-     * @return A `file://` URI [String] pointing to the extracted JPEG, or `null` if
-     *   no embedded picture was found or the extraction failed.
+     * Runs inside the caller's retriever session, so the cover never costs a second open of
+     * the document. An existing cache file is reused without reading the picture. The bytes
+     * go to a temporary file renamed into place, so a reader never sees a half-written cover.
+     * Never throws: a missing or unreadable picture returns `null` and leaves the tags intact.
      */
-    fun readEmbeddedArtUri(file: ScannedAudioFile): String? {
-        // Reuse a previously written cache file — do not re-extract on every scan.
-        val cacheFile = embeddedArtCacheFile(file.albumId)
+    private fun MediaMetadataRetriever.cacheEmbeddedArt(albumId: Long): String? {
+        val cacheFile = embeddedArtCacheFile(albumId)
         if (cacheFile.exists()) return cacheFile.toURI().toString()
-
-        val retriever = MediaMetadataRetriever()
+        val partial = File(cacheFile.parentFile, "${cacheFile.name}.part")
         return try {
-            val uri = file.contentUri.toUri()
-            retriever.setDataSource(context, uri)
-
-            val bytes = retriever.embeddedPicture ?: return null
-
-            // Ensure the cache directory exists before writing.
+            val bytes = embeddedPicture ?: return null
             cacheFile.parentFile?.mkdirs()
-            cacheFile.writeBytes(bytes)
-            cacheFile.toURI().toString()
+            partial.writeBytes(bytes)
+            if (partial.renameTo(cacheFile) || cacheFile.exists()) cacheFile.toURI().toString() else null
         } catch (_: Exception) {
-            // Partially-written files could confuse future reads; remove them.
-            runCatching { cacheFile.delete() }
             null
         } finally {
-            retriever.release()
+            runCatching { partial.delete() }
         }
     }
 

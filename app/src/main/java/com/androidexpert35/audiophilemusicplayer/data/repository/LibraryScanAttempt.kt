@@ -40,6 +40,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryReso
  * @property playlists Playlist files found.
  * @property staleSelectionRetries Times a result was discarded because the selection changed.
  * @property durationMs Wall-clock duration of the attempt.
+ * @property phaseDurationsMs Milliseconds spent in each phase reached, to show where a slow
+ *   scan spends its time (folder walk, MediaStore query, tag reads, merge, commit).
  */
 data class LibraryScanAttempt(
     val phase: LibraryScanPhase,
@@ -70,6 +72,7 @@ data class LibraryScanAttempt(
     val idsKept: Int = 0,
     val idsNew: Int = 0,
     val idCollisions: Int = 0,
+    val phaseDurationsMs: Map<LibraryScanPhase, Long> = emptyMap(),
 ) {
     /**
      * Renders the attempt as one stable `key=value` line for logcat and the session report.
@@ -106,5 +109,10 @@ data class LibraryScanAttempt(
         append(" playlists=").append(playlists)
         append(" staleRetries=").append(staleSelectionRetries)
         append(" durationMs=").append(durationMs)
+        if (phaseDurationsMs.isNotEmpty()) {
+            append(" phasesMs(")
+            append(phaseDurationsMs.entries.sortedBy { it.key.ordinal }.joinToString(",") { "${it.key.name}=${it.value}" })
+            append(')')
+        }
     }
 }

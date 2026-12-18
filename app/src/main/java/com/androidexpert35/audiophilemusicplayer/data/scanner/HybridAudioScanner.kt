@@ -5,12 +5,11 @@ import com.androidexpert35.audiophilemusicplayer.data.mapper.toScannedAudioFile
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ensureActive
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
 
 /**
  * Builds the conventional-audio part of the catalogue from the documents the folder walk found,
@@ -61,8 +60,10 @@ class HybridAudioScanner @Inject constructor(
         onProgress: (processed: Int, total: Int, filePath: String) -> Unit = { _, _, _ -> },
     ): HybridAudioScanResult = withContext(ioDispatcher) {
         val total = documents.size
+        val progressLock = Any()
         var processed = 0
-        fun step(path: String) = onProgress(++processed, total, path)
+        // Reads finish on several threads; progress is still reported one file at a time.
+        fun step(path: String) = synchronized(progressLock) { onProgress(++processed, total, path) }
 
         // ── 1. Optional MediaStore rows ───────────────────────────────────────
         var mode = MediaStoreScanMode.NOT_NEEDED
@@ -129,45 +130,60 @@ class HybridAudioScanner @Inject constructor(
         }
 
         // ── 3. Read or reuse the documents MediaStore did not describe ────────
-        val documentFiles = ArrayList<ScannedAudioFile>()
-        val artAttemptedAlbums = HashSet<Long>()
+        // Reads run DOCUMENT_READ_PARALLELISM at a time; results come back in walk order and the
+        // counters are tallied afterwards, so the catalogue is identical to a sequential pass.
+        // Whichever track of an album claims it first extracts the shared cover.
+        val artAttemptedAlbums: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+        val outcomes = unpaired.mapBounded { document ->
+            val previous = previousByDocumentKey[document.documentKey]
+            val outcome = if (previous != null && canReuse(previous, document)) {
+                DocumentResult.Reused(
+                    previous.toScannedAudioFile().copy(
+                        contentUri = document.documentUri,
+                        filePath = document.displayPath,
+                        // Raw mtime, like a fresh read; the reconciler keeps the stored first-seen date.
+                        dateAdded = document.lastModifiedMs / 1_000L,
+                        documentKey = document.documentKey,
+                        mediaStoreKey = MediaStoreFileKey.of(document),
+                        sourceLastModifiedMs = document.lastModifiedMs,
+                        rootKey = document.folder.rootKey,
+                    )
+                )
+            } else {
+                // The cover is extracted in the same open of the file as the tags.
+                val tags = metadataReader.readDocumentTags(document.documentUri, document.displayName, document.mimeType) { read ->
+                    (DocumentAudioFileFactory.create(document, read) as? DocumentAudioOutcome.Included)
+                        ?.file?.albumId?.takeIf(artAttemptedAlbums::add)
+                }
+                DocumentResult.Read(DocumentAudioFileFactory.create(document, tags), tags?.embeddedArtUri)
+            }
+            step(document.displayPath)
+            outcome
+        }
+
+        val documentFiles = ArrayList<ScannedAudioFile>(outcomes.size)
         var reads = 0
         var reused = 0
         var readFailures = 0
         var excludedShort = 0
         var unknownDuration = 0
-        for (document in unpaired) {
-            coroutineContext.ensureActive()
-            val previous = previousByDocumentKey[document.documentKey]
-            if (previous != null && canReuse(previous, document)) {
-                reused++
-                documentFiles += previous.toScannedAudioFile().copy(
-                    contentUri = document.documentUri,
-                    filePath = document.displayPath,
-                    // Raw mtime, like a fresh read; the reconciler keeps the stored first-seen date.
-                    dateAdded = document.lastModifiedMs / 1_000L,
-                    documentKey = document.documentKey,
-                    mediaStoreKey = MediaStoreFileKey.of(document),
-                    sourceLastModifiedMs = document.lastModifiedMs,
-                    rootKey = document.folder.rootKey,
-                )
-                step(document.displayPath)
-                continue
-            }
-
-            reads++
-            val tags = metadataReader.readDocumentTags(document.documentUri, document.displayName, document.mimeType)
-            when (val outcome = DocumentAudioFileFactory.create(document, tags)) {
-                is DocumentAudioOutcome.Included -> {
-                    val file = outcome.file
-                    val artUri = if (artAttemptedAlbums.add(file.albumId)) metadataReader.readEmbeddedArtUri(file) else null
-                    documentFiles += if (artUri != null) file.copy(artUri = artUri) else file
+        for (result in outcomes) {
+            when (result) {
+                is DocumentResult.Reused -> {
+                    reused++
+                    documentFiles += result.file
                 }
-                DocumentAudioOutcome.TooShort -> excludedShort++
-                DocumentAudioOutcome.UnknownDuration -> unknownDuration++
-                DocumentAudioOutcome.Unreadable -> readFailures++
+                is DocumentResult.Read -> {
+                    reads++
+                    when (val outcome = result.outcome) {
+                        is DocumentAudioOutcome.Included -> documentFiles +=
+                            result.artUri?.let { outcome.file.copy(artUri = it) } ?: outcome.file
+                        DocumentAudioOutcome.TooShort -> excludedShort++
+                        DocumentAudioOutcome.UnknownDuration -> unknownDuration++
+                        DocumentAudioOutcome.Unreadable -> readFailures++
+                    }
+                }
             }
-            step(document.displayPath)
         }
 
         HybridAudioScanResult(
@@ -215,6 +231,15 @@ class HybridAudioScanner @Inject constructor(
 
     private fun albumKey(album: String, artist: String): String =
         "${album.lowercase(Locale.ROOT)}\u0000${artist.lowercase(Locale.ROOT)}"
+
+    /** What happened to one unpaired document, tallied in walk order after the parallel pass. */
+    private sealed interface DocumentResult {
+        /** Unchanged since the last scan: stored tags reused, file not opened. */
+        data class Reused(val file: ScannedAudioFile) : DocumentResult
+
+        /** Opened and read; [artUri] is the cover extracted in the same read, if any. */
+        data class Read(val outcome: DocumentAudioOutcome, val artUri: String?) : DocumentResult
+    }
 
     private companion object {
         /** MediaStore-served URIs need the audio permission to open. */
