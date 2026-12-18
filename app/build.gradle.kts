@@ -43,7 +43,7 @@ android {
         val minor = 5
         val patch = 1
         versionCode = major * 10000 + minor * 100 + patch   // e.g. 1.2.3 → 10203
-        versionName = "$major.$minor.$patch RC"
+        versionName = "$major.$minor.$patch"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
