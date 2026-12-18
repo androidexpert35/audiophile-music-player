@@ -177,7 +177,13 @@ private fun PanelContent(
             backdrop = backdrop,
             currentRoute = model.currentRoute,
             onDestinationSelected = onDestinationSelected,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+            // Tight under the mini-player; same top/bottom margin when the bar is alone.
+            modifier = Modifier.padding(
+                start = 6.dp,
+                end = 6.dp,
+                top = if (currentTrack != null) 0.dp else 4.dp,
+                bottom = 4.dp
+            )
         )
     }
 }
