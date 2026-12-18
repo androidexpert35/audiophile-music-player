@@ -51,6 +51,7 @@ internal fun TelemetryValueRow(
         // Secondary label — 60 % white matches the glass text hierarchy used
         // across the sheet (drag handle, supporting text, etc.).
         Text(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.60f),
@@ -81,6 +82,7 @@ internal fun TelemetryValueRow(
         } else {
             Text(
                 text = value,
+                modifier = Modifier.weight(1.2f, fill = false),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 // Primary value text at 92 % white — crisp but softer than pure white.
                 color = Color.White.copy(alpha = 0.92f),
@@ -123,11 +125,13 @@ internal fun TelemetryStatusRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.60f),
         )
         Row(
+            modifier = Modifier.weight(1.2f, fill = false),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -163,4 +167,3 @@ internal fun TelemetryStatusRow(
         }
     }
 }
-

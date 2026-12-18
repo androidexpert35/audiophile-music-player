@@ -20,7 +20,7 @@ internal fun formatSampleRate(sampleRateHz: Int): String {
 
 /** Formats bit depth with a unit suffix. */
 internal fun formatBitDepth(bitDepth: Int): String =
-    if (bitDepth > 0) "$bitDepth-bit" else "—"
+    if (bitDepth > 0) "${bitDepth}\u00A0bit" else "—"
 
 /** Formats bitrate with a unit suffix. */
 internal fun formatBitrate(bitrateKbps: Int): String =
@@ -34,7 +34,7 @@ internal fun formatChannelCount(channelCount: Int): String = when (channelCount)
     else -> "—"
 }
 
-/** Formats a PCM shape as `bit-depth / sample-rate` for compact pipeline cards. */
+/** Formats a PCM shape as `sample-rate · bit-depth` for compact pipeline cards. */
 internal fun formatPcmShape(bitDepth: Int, sampleRateHz: Int): String {
     val depth = formatBitDepth(bitDepth)
     val rate = formatSampleRate(sampleRateHz)
@@ -42,7 +42,7 @@ internal fun formatPcmShape(bitDepth: Int, sampleRateHz: Int): String {
         depth == "—" && rate == "—" -> "—"
         depth == "—" -> rate
         rate == "—" -> depth
-        else -> "$depth / $rate"
+        else -> "$rate · $depth"
     }
 }
 
@@ -72,4 +72,3 @@ internal fun formatDopCarrier(bitDepth: Int, sampleRateHz: Int): String {
     if (bitDepth <= 0 || sampleRateHz <= 0) return "—"
     return "${bitDepth}-bit / ${formatSampleRate(sampleRateHz)}"
 }
-

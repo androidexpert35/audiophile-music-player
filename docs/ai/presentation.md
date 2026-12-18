@@ -253,12 +253,19 @@ in this folder and stateless.
 
 The player currently exposes no explicit release-DAC or exit-application UI effects.
 
-The telemetry dialog calls the last app-owned PCM stage **Engine Output**. When the
-active route is Bluetooth, the output card uses the neutral **System managed** state
-and never guesses the codec's final sample rate or bit depth. Keep that Bluetooth
-card compact: device, transport label, system-managed badge, and the app-output
-disclaimer only; do not add expandable routing diagnostics. Confirmed USB/direct
-paths retain the gold bit-perfect treatment. For every non-Bluetooth route, the
-collapsed output card leads with one plain-language verdict (confirmed bit-perfect,
-direct, Android-managed, or checking); individual direct-path and bit-perfect flags
-belong under **Technical details** rather than in the primary summary.
+The telemetry sheet sizes its content against a 411.43 dp reference width.
+`TelemetryViewport` compensates for display zoom down to 80% scale, preserving
+the system font scale, insets and 48 dp minimum touch targets. Keep the override
+local to the sheet. Test at 360 and 384 dp as well as the reference width.
+
+The telemetry sheet captures only the artwork and fallback gradient in a dedicated
+backdrop. Only the format summary uses refraction. Its cached ribbon is decorative
+and never samples playback. The connected stages use local `ic_signal_*` vector
+drawables. Keep the last app-owned PCM stage labelled **Engine Output**.
+The gold seal and teal connector require both `DIRECT_BIT_PERFECT` and an
+`ACTIVE` collector verdict. USB bypass alone cannot confirm unchanged samples
+when software volume or DSP intervenes. Keep the individual flags under
+**Technical details**. Bluetooth always shows **System managed**, the device and
+the app-output disclaimer without expandable routing diagnostics. Never infer
+the codec's final sample rate or bit depth. Keep the DSD source rate separate
+from the DoP carrier and converted PCM output.

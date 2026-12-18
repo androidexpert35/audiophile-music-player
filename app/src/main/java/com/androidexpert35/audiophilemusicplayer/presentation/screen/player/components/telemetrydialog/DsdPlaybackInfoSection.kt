@@ -53,7 +53,9 @@ internal fun DsdPlaybackInfoSection(stream: OutputStreamInfo.Dsd) {
         }
         stream.pcmOutput?.let { pcm ->
             TelemetryValueRow(
-                label = stringResource(R.string.telemetry_dop_carrier),
+                label = stringResource(
+                    if (stream.isDoP) R.string.telemetry_dop_pcm_rate else R.string.telemetry_dop_carrier
+                ),
                 value = formatDopCarrier(
                     bitDepth = pcm.bitDepth,
                     sampleRateHz = pcm.sampleRateHz,
@@ -69,4 +71,3 @@ internal fun DsdPlaybackInfoSection(stream: OutputStreamInfo.Dsd) {
         }
     }
 }
-
