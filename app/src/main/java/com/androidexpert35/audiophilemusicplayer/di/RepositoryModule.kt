@@ -87,6 +87,14 @@ abstract class RepositoryModule {
     ): MediaIndexRepository
 
     /**
+     * Binds the Room-backed runner that commits the catalogue and imported playlists together.
+     */
+    @Binds
+    abstract fun bindLibraryTransactionRunner(
+        impl: com.androidexpert35.audiophilemusicplayer.data.local.RoomLibraryTransactionRunner
+    ): com.androidexpert35.audiophilemusicplayer.data.local.LibraryTransactionRunner
+
+    /**
      * Binds [MusicFolderRepositoryImpl] as the singleton [MusicFolderRepository] provider.
      *
      * Scoped as a singleton because it fronts the same persisted document-tree grants the

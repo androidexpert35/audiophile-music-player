@@ -15,9 +15,11 @@ package com.androidexpert35.audiophilemusicplayer.domain.model.library
  * @property displayPath Human-readable path relative to its storage volume, e.g.
  *   `Music/DSD`. Blank when the user selected the whole volume.
  * @property storageLabel Name of the volume the folder lives on, e.g. `Internal storage`.
+ * @property status Current readability, so Settings can offer the matching recovery action.
  */
 data class MusicFolder(
     val id: String,
     val displayPath: String,
     val storageLabel: String,
+    val status: MusicFolderStatus = MusicFolderStatus.AVAILABLE,
 )

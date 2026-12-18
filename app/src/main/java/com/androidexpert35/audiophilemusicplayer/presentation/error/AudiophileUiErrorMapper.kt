@@ -44,6 +44,8 @@ class AudiophileUiErrorMapper @Inject constructor(
                 LibraryResourceError.SCAN_PERMISSION_DENIED -> R.string.library_error_scan_permission
                 LibraryResourceError.SCAN_FAILED -> R.string.library_error_scan_failed
                 LibraryResourceError.FOLDER_FAILED -> R.string.library_error_folder_failed
+                LibraryResourceError.FOLDER_PICKER_UNAVAILABLE ->
+                    R.string.library_error_folder_picker_unavailable
             }),
             type = resource,
             retryAction = retryAction.takeIf { resource.isRecoverable }

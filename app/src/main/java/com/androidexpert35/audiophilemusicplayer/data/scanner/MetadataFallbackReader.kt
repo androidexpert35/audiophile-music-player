@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.data.scanner
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import androidx.core.net.toUri
@@ -10,7 +11,10 @@ import javax.inject.Singleton
 
 /**
  * Provides a best-effort metadata fallback for audio files whose tags were not
- * fully parsed by Android's MediaStore indexer.
+ * fully parsed by Android's MediaStore indexer, and reads the tags of files the
+ * library knows only through their document URI ([readDocumentTags]): folders scanned
+ * without the audio permission, opaque providers, or files MediaStore has not indexed.
+ * Every read opens the document through the folder grant and releases the retriever.
  *
  * **Why this is needed**
  *
@@ -85,11 +89,13 @@ class MetadataFallbackReader @Inject constructor(
      * @return A copy of [file] with blank/sentinel fields replaced by
      *   retriever-sourced values, or the original [file] if the retriever fails.
      */
-    fun readTextMetadata(file: ScannedAudioFile): ScannedAudioFile {
+    fun readTextMetadata(file: ScannedAudioFile, extractArtwork: Boolean = false): ScannedAudioFile {
         val retriever = MediaMetadataRetriever()
         return try {
             val uri = file.contentUri.toUri()
             retriever.setDataSource(context, uri)
+            // Same retriever session as the tags: the document is opened and parsed once.
+            val artUri = if (extractArtwork) retriever.cacheEmbeddedArt(file.albumId) else null
 
             val artist = retriever
                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
@@ -117,7 +123,9 @@ class MetadataFallbackReader @Inject constructor(
                 ?.takeIf { it.isNotEmpty() }
 
             // Only copy() when at least one field was recovered to avoid unnecessary allocation.
-            if (artist == null && album == null && title == null && year == null && genre == null && composer == null) {
+            if (artist == null && album == null && title == null && year == null && genre == null &&
+                composer == null && artUri == null
+            ) {
                 file
             } else {
                 file.copy(
@@ -127,6 +135,7 @@ class MetadataFallbackReader @Inject constructor(
                     year = year ?: file.year,
                     genre = genre ?: file.genre,
                     composer = composer ?: file.composer,
+                    artUri = artUri ?: file.artUri,
                 )
             }
         } catch (_: Exception) {
@@ -140,45 +149,86 @@ class MetadataFallbackReader @Inject constructor(
     }
 
     /**
-     * Extracts the embedded album-art picture from a track and writes it to a JPEG
-     * file in the app's private `album_art` cache directory.
+     * Reads every tag the library needs from an audio document that has no MediaStore row.
      *
-     * **When to call this**: only after [readTextMetadata] recovered useful metadata
-     * (or when the existing [ScannedAudioFile.artUri] is `null`), because the most
-     * common scenario for a missing album art URI is an ID3v2.2-tagged file whose
-     * `PIC` frame was never ingested into the MediaStore album-art cache.
+     * Used for files in folders MediaStore cannot describe (opaque providers, missing audio
+     * permission, files MediaStore never indexed). The retriever opens the document URI through
+     * the folder grant, is queried once and is always released; nothing is copied to the cache.
      *
-     * The file is named `album_<albumId>.jpg` so multiple tracks on the same album
-     * reuse one cached file, matching MediaStore's own album-scoped art behaviour.
-     * If the file already exists on disk the extraction is skipped and the existing
-     * `file://` URI is returned immediately, keeping re-scan overhead negligible.
-     *
-     * @param file The [ScannedAudioFile] from which to extract embedded picture data.
-     * @return A `file://` URI [String] pointing to the extracted JPEG, or `null` if
-     *   no embedded picture was found or the extraction failed.
+     * @param contentUri Document URI of the file.
+     * @param displayName File name, used to recognise FLAC for the Vorbis year fallback.
+     * @param mimeType Provider MIME type, used for the same check.
+     * @param artworkAlbumId Given the tags just read, returns the album whose cover should be
+     *   extracted from this document, or `null` to skip it. The cover is read in the same
+     *   retriever session as the tags, so the document is opened only once.
+     * @return The tags, or `null` when the document cannot be opened or parsed at all. A file
+     *   that opens but lacks tags returns an instance with empty fields.
      */
-    fun readEmbeddedArtUri(file: ScannedAudioFile): String? {
-        // Reuse a previously written cache file — do not re-extract on every scan.
-        val cacheFile = embeddedArtCacheFile(file.albumId)
-        if (cacheFile.exists()) return cacheFile.toURI().toString()
-
+    // SAMPLERATE and BITS_PER_SAMPLE keys exist from API 31; minSdk = 33.
+    @SuppressLint("NewApi")
+    fun readDocumentTags(
+        contentUri: String,
+        displayName: String,
+        mimeType: String,
+        artworkAlbumId: (DocumentAudioTags) -> Long? = { null },
+    ): DocumentAudioTags? {
         val retriever = MediaMetadataRetriever()
         return try {
-            val uri = file.contentUri.toUri()
-            retriever.setDataSource(context, uri)
+            retriever.setDataSource(context, contentUri.toUri())
+            fun text(key: Int): String? = retriever.extractMetadata(key)?.trim()?.takeIf { it.isNotEmpty() }
+            fun number(key: Int): Int = text(key)?.substringBefore('/')?.trim()?.toIntOrNull() ?: 0
 
-            val bytes = retriever.embeddedPicture ?: return null
-
-            // Ensure the cache directory exists before writing.
-            cacheFile.parentFile?.mkdirs()
-            cacheFile.writeBytes(bytes)
-            cacheFile.toURI().toString()
+            val year = FlacVorbisCommentParser.parseYear(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR))
+                ?: runCatching { readFlacVorbisYear(contentUri, displayName, mimeType) }.getOrNull()
+                ?: 0
+            val tags = DocumentAudioTags(
+                title = text(MediaMetadataRetriever.METADATA_KEY_TITLE),
+                artist = text(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.takeIf { it != mediaStoreSentinelArtist },
+                albumArtist = text(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
+                album = text(MediaMetadataRetriever.METADATA_KEY_ALBUM)?.takeIf { it != mediaStoreSentinelArtist },
+                trackNumber = number(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER),
+                discNumber = number(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER),
+                durationMs = text(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull(),
+                year = year,
+                genre = text(MediaMetadataRetriever.METADATA_KEY_GENRE),
+                composer = text(MediaMetadataRetriever.METADATA_KEY_COMPOSER),
+                sampleRateHz = number(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE),
+                bitDepth = number(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE),
+                mimeType = text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE),
+            )
+            val artUri = artworkAlbumId(tags)?.let { albumId -> retriever.cacheEmbeddedArt(albumId) }
+            if (artUri != null) tags.copy(embeddedArtUri = artUri) else tags
         } catch (_: Exception) {
-            // Partially-written files could confuse future reads; remove them.
-            runCatching { cacheFile.delete() }
+            // Unreadable or revoked document: reported as such so the scan can count it
+            // separately from a file that was deliberately excluded.
             null
         } finally {
-            retriever.release()
+            runCatching { retriever.release() }
+        }
+    }
+
+    /**
+     * Writes the embedded picture of the document this retriever already has open to
+     * `album_art/album_<albumId>.jpg` and returns its `file://` URI.
+     *
+     * Runs inside the caller's retriever session, so the cover never costs a second open of
+     * the document. An existing cache file is reused without reading the picture. The bytes
+     * go to a temporary file renamed into place, so a reader never sees a half-written cover.
+     * Never throws: a missing or unreadable picture returns `null` and leaves the tags intact.
+     */
+    private fun MediaMetadataRetriever.cacheEmbeddedArt(albumId: Long): String? {
+        val cacheFile = embeddedArtCacheFile(albumId)
+        if (cacheFile.exists()) return cacheFile.toURI().toString()
+        val partial = File(cacheFile.parentFile, "${cacheFile.name}.part")
+        return try {
+            val bytes = embeddedPicture ?: return null
+            cacheFile.parentFile?.mkdirs()
+            partial.writeBytes(bytes)
+            if (partial.renameTo(cacheFile) || cacheFile.exists()) cacheFile.toURI().toString() else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { partial.delete() }
         }
     }
 
@@ -192,13 +242,17 @@ class MetadataFallbackReader @Inject constructor(
         File(context.cacheDir, "album_art/album_$albumId.jpg")
 
     /** Reads a FLAC's Vorbis DATE/YEAR tag when Android's metadata APIs omit it. */
-    private fun readFlacVorbisYear(file: ScannedAudioFile): Int? {
-        val isFlac = file.mimeType.equals("audio/flac", ignoreCase = true) ||
-            file.filePath.endsWith(".flac", ignoreCase = true)
+    private fun readFlacVorbisYear(file: ScannedAudioFile): Int? =
+        readFlacVorbisYear(file.contentUri, file.filePath, file.mimeType)
+
+    /** Reads a FLAC's Vorbis DATE/YEAR tag from [contentUri] when the name or MIME says FLAC. */
+    private fun readFlacVorbisYear(contentUri: String, name: String, mimeType: String): Int? {
+        val isFlac = mimeType.equals("audio/flac", ignoreCase = true) ||
+            name.endsWith(".flac", ignoreCase = true)
         if (!isFlac) return null
 
         return context.contentResolver
-            .openInputStream(file.contentUri.toUri())
+            .openInputStream(contentUri.toUri())
             ?.use(FlacVorbisCommentParser::readYear)
     }
 }

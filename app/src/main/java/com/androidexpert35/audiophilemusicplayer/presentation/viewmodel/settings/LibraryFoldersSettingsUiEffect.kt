@@ -13,4 +13,11 @@ sealed interface LibraryFoldersSettingsUiEffect {
 
     /** Requests that the Compose layer open the system folder chooser. */
     data object PickMusicFolder : LibraryFoldersSettingsUiEffect
+
+    /**
+     * Requests a transient confirmation, such as the outcome of a retried scan.
+     *
+     * @property message Human-readable message shown to the user.
+     */
+    data class ShowMessage(val message: String) : LibraryFoldersSettingsUiEffect
 }

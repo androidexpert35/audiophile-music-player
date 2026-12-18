@@ -6,17 +6,18 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.onboard
 sealed interface OnboardingUiEvent {
 
     /**
-     * Signals that the screen has been composed and permission state is known.
+     * Signals that the screen has been composed and the optional permission state is known.
      *
-     * @property hasMediaPermission Whether the required media permission is already granted.
+     * @property hasMediaPermission Whether the optional audio permission is already granted.
      */
     data class Initialize(val hasMediaPermission: Boolean) : OnboardingUiEvent
 
-    /** Requests that the UI launch the platform permission dialog. */
+    /** Requests that the UI launch the platform dialog for the optional audio permission. */
     data object RequestPermissionTapped : OnboardingUiEvent
 
     /**
-     * Delivers the result from the platform permission dialog.
+     * Delivers the result from the platform permission dialog. A denial changes nothing else:
+     * the folders the user picks are enough to index and play the library.
      *
      * @property granted Whether the permission request succeeded.
      */
@@ -33,9 +34,15 @@ sealed interface OnboardingUiEvent {
      */
     data class MusicFolderPicked(val folderId: String?) : OnboardingUiEvent
 
+    /** Reports that the system folder chooser is missing or refused to open. */
+    data object MusicFolderPickerUnavailable : OnboardingUiEvent
+
+    /** Starts indexing the folders selected so far. */
+    data object ContinueWithSelectedFolders : OnboardingUiEvent
+
     /** Retries the scan-and-index flow after an indexing failure. */
     data object RetryIndexing : OnboardingUiEvent
+
     /** Prepares a diagnostic attachment and opens an email draft for user review. */
     data object ReportBug : OnboardingUiEvent
 }
-

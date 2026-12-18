@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -64,9 +65,19 @@ fun LibraryFoldersSettingsScreen(viewModel: LibraryFoldersSettingsViewModel = hi
                 is LibraryFoldersSettingsUiEffect.ToggleError ->
                     snackbarHostState.showSnackbar(effect.message)
 
+                is LibraryFoldersSettingsUiEffect.ShowMessage ->
+                    snackbarHostState.showSnackbar(effect.message)
+
                 // No initial URI: the chooser opens where the user last browsed, which
                 // beats a hardcoded Music/ root for anyone keeping albums elsewhere.
-                LibraryFoldersSettingsUiEffect.PickMusicFolder -> folderPickerLauncher.launch(null)
+                LibraryFoldersSettingsUiEffect.PickMusicFolder -> try {
+                    folderPickerLauncher.launch(null)
+                } catch (_: ActivityNotFoundException) {
+                    // Some builds disable or strip the system documents UI.
+                    viewModel.onEvent(LibraryFoldersSettingsUiEvent.MusicFolderPickerUnavailable)
+                } catch (_: SecurityException) {
+                    viewModel.onEvent(LibraryFoldersSettingsUiEvent.MusicFolderPickerUnavailable)
+                }
             }
         }
     }
@@ -149,6 +160,10 @@ private fun LibraryFoldersSettingsContent(
                     MusicFolderRow(
                         folder = folder,
                         onRemove = { onEvent(LibraryFoldersSettingsUiEvent.RemoveMusicFolder(folder.id)) },
+                        onRetry = { onEvent(LibraryFoldersSettingsUiEvent.RetryMusicFolder(folder.id)) },
+                        onSelectAgain = {
+                            onEvent(LibraryFoldersSettingsUiEvent.SelectMusicFolderAgain(folder.id))
+                        },
                     )
                 }
             }

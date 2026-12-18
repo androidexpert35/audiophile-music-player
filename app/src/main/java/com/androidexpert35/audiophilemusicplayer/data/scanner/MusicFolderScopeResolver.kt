@@ -1,87 +1,106 @@
 package com.androidexpert35.audiophilemusicplayer.data.scanner
 
-import android.content.Context
 import android.net.Uri
-import android.os.storage.StorageManager
 import android.provider.DocumentsContract
-import android.provider.MediaStore
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.androidexpert35.audiophilemusicplayer.R
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Translates a document-tree grant into the addressing scheme each scan pass speaks.
+ * Translates a document-tree grant into the addressing schemes each scan pass speaks.
  *
- * The system folder chooser hands back a tree URI whose document ID encodes the
- * storage volume and the path inside it (`primary:Music/DSD`). MediaStore, by contrast,
- * addresses the same folder as a volume name plus a slash-terminated relative path
- * (`external_primary` + `Music/DSD/`). This resolver is the single place that bridges
- * the two, so a folder the user picks filters MediaStore rows and drives the document
- * walk consistently.
+ * The tree URI is always usable through the Storage Access Framework. MediaStore coordinates
+ * are added only when they can be verified: the tree must come from the AOSP external-storage
+ * provider, its document ID must follow the `volume:path` form (`primary:Music/DSD`), and the
+ * volume must be attached and mounted with a MediaStore name. Every other provider — vendor
+ * file managers, DAP-specific storage providers, cloud shortcuts — is treated as opaque: its
+ * document ID is never split, and the folder is read through SAF only.
  *
- * @property context Application context used to resolve localised storage-volume names.
+ * @property environment Platform view of volumes and provider metadata.
  */
 @Singleton
 class MusicFolderScopeResolver @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    private val environment: LibraryStorageEnvironment,
 ) {
 
     /**
-     * Resolves a persisted tree URI into a fully-addressed [MusicFolderScope].
+     * Resolves a persisted tree URI into a [MusicFolderScope].
      *
      * @param treeUri Document-tree URI previously returned by the system folder chooser.
-     * @return The resolved scope, or `null` when the URI is not a document tree or its
-     *   document ID does not follow the `volume:path` form used by external storage.
+     * @return The resolved scope, or `null` only when [treeUri] is not a document tree at all.
+     *   An opaque or unmapped tree still resolves, with a `null` MediaStore location.
      */
-    fun resolve(treeUri: Uri): MusicFolderScope? = runCatching {
-        val documentId = DocumentsContract.getTreeDocumentId(treeUri) ?: return null
+    fun resolve(treeUri: Uri): MusicFolderScope? {
+        val authority = treeUri.authority?.takeIf { it.isNotEmpty() } ?: return null
+        val documentId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+        val category = DocumentProviderCategory.fromAuthority(authority)
+
+        return if (category == DocumentProviderCategory.EXTERNAL_STORAGE) {
+            resolveExternalStorage(treeUri, authority, documentId)
+        } else {
+            null
+        } ?: resolveOpaque(treeUri, authority, documentId, category)
+    }
+
+    /**
+     * Resolves an external-storage tree whose document ID has the documented `volume:path`
+     * shape, or returns `null` so the caller treats it as opaque.
+     */
+    private fun resolveExternalStorage(
+        treeUri: Uri,
+        authority: String,
+        documentId: String,
+    ): MusicFolderScope? {
         val separatorIndex = documentId.indexOf(':')
-        if (separatorIndex < 0) return null
+        if (separatorIndex <= 0) return null
 
         val volumeId = documentId.substring(0, separatorIndex)
         val displayPath = documentId.substring(separatorIndex + 1).trim('/')
-        val volumeName = toMediaStoreVolumeName(volumeId)
+        val volume = environment.findVolume(volumeId)
+        val mediaStoreVolumeName = volume?.takeIf { it.isMounted }?.mediaStoreVolumeName
 
-        MusicFolderScope(
+        return MusicFolderScope(
             treeUri = treeUri,
-            volumeName = volumeName,
-            relativePath = if (displayPath.isEmpty()) "" else "$displayPath/",
+            providerAuthority = authority,
+            treeDocumentId = documentId,
+            providerCategory = DocumentProviderCategory.EXTERNAL_STORAGE,
+            mediaStoreLocation = mediaStoreVolumeName?.let { volumeName ->
+                MediaStoreLocation(
+                    volumeName = volumeName,
+                    relativePath = if (displayPath.isEmpty()) "" else "$displayPath/",
+                )
+            },
+            storageState = if (volume?.isMounted == true) {
+                FolderStorageState.AVAILABLE
+            } else {
+                FolderStorageState.UNAVAILABLE
+            },
             displayPath = displayPath,
-            storageLabel = resolveStorageLabel(volumeName),
+            storageLabel = volume?.description?.takeIf { it.isNotBlank() }
+                ?: environment.string(R.string.music_folder_storage_unavailable_label),
         )
-    }.getOrNull()
-
-    /**
-     * Maps a Storage Access Framework volume ID to its MediaStore counterpart.
-     *
-     * The chooser reports the primary volume as `primary`, while MediaStore calls it
-     * [MediaStore.VOLUME_EXTERNAL_PRIMARY]. Removable volumes share the same UUID in
-     * both APIs, but MediaStore stores it lower-cased.
-     */
-    private fun toMediaStoreVolumeName(volumeId: String): String =
-        if (volumeId.equals(PRIMARY_VOLUME_ID, ignoreCase = true)) {
-            MediaStore.VOLUME_EXTERNAL_PRIMARY
-        } else {
-            volumeId.lowercase()
-        }
-
-    /**
-     * Resolves the localised description of the volume the folder lives on so the
-     * Settings list can distinguish `Music` on internal storage from `Music` on a card.
-     *
-     * Falls back to the raw MediaStore volume name when the volume has been unmounted
-     * since the grant was taken.
-     */
-    private fun resolveStorageLabel(volumeName: String): String {
-        val storageManager = context.getSystemService(StorageManager::class.java)
-        val description = storageManager?.storageVolumes
-            ?.firstOrNull { volume -> volume.mediaStoreVolumeName == volumeName }
-            ?.getDescription(context)
-        return description?.takeIf { it.isNotBlank() } ?: volumeName
     }
 
-    private companion object {
-        /** Document-tree volume ID the framework uses for primary external storage. */
-        const val PRIMARY_VOLUME_ID = "primary"
-    }
+    /**
+     * Resolves a tree whose document ID cannot be interpreted. Its label comes from the
+     * provider's own display name, never from the raw URI or ID.
+     */
+    private fun resolveOpaque(
+        treeUri: Uri,
+        authority: String,
+        documentId: String,
+        category: DocumentProviderCategory,
+    ): MusicFolderScope = MusicFolderScope(
+        treeUri = treeUri,
+        providerAuthority = authority,
+        treeDocumentId = documentId,
+        providerCategory = category,
+        mediaStoreLocation = null,
+        storageState = FolderStorageState.UNKNOWN,
+        displayPath = environment.queryDisplayName(treeUri, documentId).orEmpty(),
+        storageLabel = environment.string(R.string.music_folder_other_location_label),
+    )
 }

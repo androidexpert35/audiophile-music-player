@@ -22,4 +22,16 @@ internal object LibraryDiagnostics {
             })
         }
     }
+
+    /**
+     * Records the one-line summary of a scan attempt in the session ring and logcat.
+     *
+     * One line per attempt, never per track, keeps the bounded session history useful.
+     *
+     * @param attempt Privacy-safe summary built by the index repository.
+     */
+    fun recordScanAttempt(attempt: LibraryScanAttempt) {
+        SessionDiagnostics.record(attempt)
+        runCatching { Log.i(TAG, attempt.toDiagnosticLine()) }
+    }
 }

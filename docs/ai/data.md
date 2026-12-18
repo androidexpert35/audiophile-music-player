@@ -68,8 +68,8 @@ truth for indexed library, session state, liked songs, playback history/counts, 
   `StringListTypeConverter` (imported-playlist track URIs).
 
 ### Migrations are mandatory
-Current schema **version is 12** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_11_12`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 14** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_13_14`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.
@@ -87,7 +87,9 @@ catalogue and playback session must survive upgrades.
 Folder additions return `Resource<Unit>` with stable `LibraryResourceError` codes:
 1001 unsupported location, 1002 durable permission denied, 1003 settings write failed,
 1004 storage unavailable, 1005 scan I/O failure, 1006 scan permission denied,
-1007 unclassified scan failure, 1008 unclassified folder failure. Only 1003–1005 recommend
+1007 unclassified scan failure, 1008 unclassified folder failure, 1009 system folder picker
+unavailable (launch threw `ActivityNotFoundException`/`SecurityException`; no retry, no relaunch
+loop). Only 1003–1005 recommend
 repeating the same operation. Do not replace these with exception-message strings.
 
 `BugReportRepositoryImpl` prepares user-initiated email drafts to
@@ -121,14 +123,38 @@ This is load-bearing for two separate reasons and must not be relaxed:
 
 - `MusicFolderRegistry` (`data/repository/`) owns both halves of a grant: the tree URI in
   `SharedPreferences` (`SettingsPreferences.KEY_MUSIC_FOLDER_URIS`) and the matching
-  `takePersistableUriPermission`. A URI whose grant was revoked is reported as absent, so
-  onboarding can ask for it again. Overlapping grants are collapsed (parent wins).
-- `MusicFolderScopeResolver` turns a tree URI (`primary:Music/DSD`) into a
-  `MusicFolderScope` carrying both addressing schemes the scan needs: the MediaStore
-  `(volumeName, relativePath)` pair and the tree URI itself.
+  `takePersistableUriPermission`. `add()` resolves the tree, takes the read grant only if it
+  is not already held, checks that it really appears in `persistedUriPermissions` (a temporary
+  picker grant is refused with 1002), probes the root listing off the main thread through
+  `LibraryStorageEnvironment.probeTreeRoot()`, and only then saves. A grant taken by a failed
+  attempt is released; a grant that existed before is never released by a failed retry.
+  `commit() == false` restores the previous in-memory set and returns 1003, so a retry
+  converges. `remove()` makes the new selection durable before releasing the grant. Grants the
+  registry did not take are never cleaned up by it.
+- Overlapping grants are collapsed only when containment is provable
+  (`MusicFolderScope.covers`): same provider and tree document ID, or verified MediaStore
+  coordinates on the same volume with a slash-terminated path prefix. Prefixes of opaque
+  document IDs are never compared; unrelated-looking opaque grants are both kept.
+- `MusicFolderScopeResolver` turns a tree URI into a `MusicFolderScope`. The tree URI and its
+  `(providerAuthority, treeDocumentId)` identity are always present. The optional
+  `MediaStoreLocation(volumeName, relativePath)` is set **only** for the AOSP external-storage
+  provider (`com.android.externalstorage.documents`) when the `volume:path` document ID names an
+  attached, mounted volume whose MediaStore name comes from `StorageVolume`. Any other provider
+  (vendor DAP storage, file managers, cloud shortcuts) is opaque: no ID splitting, no
+  `external_primary` fallback, label from the provider's display name or a localised "Other
+  location". 1001 now means only "not a document tree" — an opaque ID alone is not unsupported.
+- `MusicFolderRegistry.readSelection()` returns a `MusicFolderSelection` snapshot: every stored
+  folder with a `MusicFolderEntryStatus` (`AVAILABLE`, `STORAGE_UNAVAILABLE`, `GRANT_LOST`,
+  `UNRESOLVABLE`), an in-process generation, and the signature. An unreadable selection is a
+  `Resource.Error` (1007), never an empty selection.
 - `MusicFolderRepositoryImpl` adapts the registry to the Domain contract
   (`MusicFolderRepository` → `MusicFolder`), used by `ObserveMusicFoldersUseCase`,
   `HasMusicFoldersUseCase`, `AddMusicFolderUseCase`, `RemoveMusicFolderUseCase`.
+  `observeMusicFolders()` maps `MusicFolderRegistry.observeEntries()` (preference changes merged
+  with volume mount events) so every folder carries a `MusicFolderStatus`: `GRANT_LOST` and
+  `UNRESOLVABLE` surface as `NEEDS_REAUTHORIZATION`, unmounted storage as `STORAGE_UNAVAILABLE`.
+- Re-selecting a folder whose grant was lost replaces the stale entry: `add()` supersedes any
+  stored URI with the same provider authority + tree document ID, so it never appears twice.
 - Both the onboarding folder step and the Settings **Music folders** card add and remove
   folders through those use cases; neither is the sole entry point.
 - Schema-11 upgrades deliberately retire every previously stored folder URI and release its
@@ -136,82 +162,162 @@ This is load-bearing for two separate reasons and must not be relaxed:
   folder-scoped indexing contract; fresh installs record the same selection version with no
   legacy grants to remove.
 
-### An empty scope has two causes — do not conflate them
-`MediaIndexRepositoryImpl` branches on `MusicFolderRegistry.hasStoredFolders()`:
+### When a scan may replace the catalogue
+`MediaIndexRepositoryImpl` works from one `MusicFolderSelection` snapshot per pass and decides:
 
-- **Nothing on record** — the user removed their last folder. The scan proceeds with an
-  empty result, which clears `tracks` / `albums` / `artists`. Leaving the old rows would
-  keep serving content from a location the user just revoked.
-- **Folders on record that will not resolve** — card unmounted, grant not yet restored
-  after a reboot. Transient, so the scan aborts with `Resource.Error` and the cached
-  catalogue survives.
+| Situation | Outcome |
+|---|---|
+| Nothing on record (user removed the last folder) | Commit an empty catalogue and empty imported playlists; files are untouched |
+| Any folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept (revoked content is never re-certified) |
+| Any folder `STORAGE_UNAVAILABLE` | 1004, catalogue kept |
+| Selection unreadable | 1007, catalogue kept |
+| A directory listing is `null`, `EXTRA_LOADING` or `EXTRA_ERROR`, lacks the ID/MIME columns, has an unidentifiable row, or nests deeper than 64 levels | 1005, catalogue kept |
+| Every audio candidate failed to open and nothing else was found | 1005, catalogue kept |
+| MediaStore query fails (no cursor, exception) while every folder was walked | **Success in SAF mode**; `mediaStore=FAILED_SAF_FALLBACK` and the exception class are recorded in `LibraryScanAttempt` |
+| Selection changed before the commit | Result discarded, up to two fresh passes, then 1005 |
+
+Directory listings go through `DocumentTreeQueries.queryChildren()`, which throws
+`IncompleteDocumentListingException` instead of reading a failed listing as empty. Optional
+provider columns (`COLUMN_SIZE`, `COLUMN_LAST_MODIFIED`) fall back to 0 instead of failing.
+Single-file failures stay isolated. Scans are serialised by a mutex; the final validation runs
+in `MusicFolderRegistry.runIfSelectionUnchanged()` — the same short critical section `add()` and
+`remove()` use — and the writes run inside `LibraryTransactionRunner` (Room `withTransaction`),
+so tracks, albums, artists, index state and imported playlists commit or roll back together.
+100% progress is emitted once, after the commit; progress never moves backwards.
+
+The folder grants alone are enough to build and play the library: the "Music and audio"
+permission is optional and only lets the scan reuse MediaStore tags for folders with a verified
+`MediaStoreLocation`. `MediaStoreScanner.queryAudioRows()` queries only those folders; with none
+it returns an empty list without querying, and `MediaStoreColumns.trackSelectionForFolders()`
+rejects an empty list. Opaque folders (vendor DAP providers, file managers) are indexed through
+the SAF walk like any other.
 
 ### The index records the scope that built it
-`LibraryIndexStateEntity.folderSignature` stores `volumeName:relativePath` for every granted
-folder. `isLibraryIndexed()` returns `true` only when that signature still matches
-`MusicFolderRegistry.folderSignature()`, so a folder added or removed while nothing was
-observing still forces a rebuild on the next launch. An empty signature (rows written before
-version 9) never matches, which is what retires the old whole-device catalogues.
+`LibraryIndexStateEntity.folderSignature` is built by `MusicFolderRegistry.signatureOf()` from
+the sorted, length-prefixed `(providerAuthority, treeDocumentId)` identities of the folders
+whose grant is held, prefixed with `v2`. It does not depend on locale, mount state, MediaStore
+or insertion order, and the scan stamps the signature of its own snapshot. `isLibraryIndexed()`
+returns `true` only when that signature still matches the current one, so a folder added,
+removed or revoked while nothing was observing forces a rebuild on the next launch. Legacy
+`volumeName:relativePath` signatures never match, which triggers one rebuild without asking the
+user to pick folders again. An empty signature never matches, which retires whole-device
+catalogues.
+
+### Scan diagnostics
+Every scan attempt records one `LibraryScanAttempt` line (`LibraryDiagnostics.recordScanAttempt`)
+in `SessionDiagnostics` and logcat: phase reached, outcome code, exception class, audio
+permission state, folder counts by status and provider category, mounted volumes, counts by
+source, stale retries and duration. It never holds URIs, paths, document IDs, volume UUIDs,
+folder names, tags, SQL arguments or exception messages.
 
 ❌ Never add a "scan everything" fallback when the folder list is empty, and never mark an
 index complete without stamping its signature.
 
 ---
 
-## MediaStore scanning & indexing (`data/scanner/`)
+## Library scanning & indexing (`data/scanner/`)
 
-- `MediaStoreScanner` runs the `MediaStore` audio queries (column names and the
-  folder-scoped `WHERE` clause centralized in `MediaStoreColumns.kt`) and maps rows into
-  domain/scan models immediately. The selection matches `VOLUME_NAME` plus a
-  `RELATIVE_PATH LIKE` prefix per granted folder, with `%` / `_` / `\` escaped.
-- `DsdFileScanner` finds `.dsf`/`.dff` files MediaStore never indexes by walking the
-  granted document trees via `DocumentsContract`, parsing DSF/DFF headers and ID3v2 tags
-  through `SeekableDocumentSource` (positioned reads over the document's `FileChannel`,
-  because `RandomAccessFile` cannot open these files), and caches embedded APIC artwork
-  into `cacheDir` (referenced by `TrackEntity.artUri`).
-  It reports `dateAdded` as the **raw document mtime, or 0 when the provider supplies
-  none** (`COLUMN_LAST_MODIFIED` is an optional column). It must not invent a value
-  there: `MediaIndexRepositoryImpl.withLibraryFirstSeenDates()` is the single place that
-  resolves the library-relative "added" timestamp, because only it can see the previous
-  index. An mtime is not `MediaStore.DATE_ADDED` — a SACD rip copied over today still
-  carries its original stamp — and the Songs tab is the only surface that sorts on this
-  field (`RECENTLY_ADDED` is the default), so getting it wrong buries DSD tracks below
-  the whole library while albums (sorted by year), artists (alphabetical) and the short
-  facet lists keep showing them. That asymmetry is exactly what a user reports as
-  "DSD appears everywhere except in Songs".
-- `M3uFileScanner` finds `.m3u`/`.m3u8` playlists MediaStore never indexes the same way
-  `DsdFileScanner` finds DSD files — walking the granted document trees — then resolves
-  each entry's path against the same scan pass's combined MediaStore+DSD result (exact
-  path, then suffix, then unambiguous-filename fallback; unresolved entries are skipped).
-  Results are cached in `ImportedPlaylistDao`, not the track/album/artist tables, and
-  merged into `PlaylistRepositoryImpl.observePlaylists()` as `PlaylistKind.IMPORTED`.
-- `MetadataFallbackReader` fills gaps when MediaStore metadata is missing. The track
-  cache retains best-effort year, genre, and composer tags so the local Library can
-  build those sections without a network request or an additional scan.
+One scan pass is: selection snapshot → **one** SAF walk → optional MediaStore rows → document
+reads for what MediaStore did not describe → DSD parsing → identity reconciliation → playlist
+resolution → guarded transactional commit.
+
+- `SafTreeWalker` is the **single** traversal of the granted trees, shared by conventional
+  audio, DSD and playlists (there is no second walk). It is iterative (explicit stack, depth
+  limit 64), lists every directory through `DocumentTreeQueries.queryChildren()`, closes each
+  cursor before opening the next, keys visited directories and files by provider authority +
+  document ID (overlapping grants and provider cycles are visited once), never builds a URI
+  above the granted root, checks cancellation per directory and per row and forwards it through
+  a `CancellationSignal`. Size and mtime are optional; a provider that rejects the projection is
+  retried once with the minimal columns. A row without a document ID, or with neither MIME type
+  nor extension, fails the walk as uncertain coverage. Exclusions are unchanged: hidden
+  directories and `Android/` are skipped; conventional audio also skips hidden files and
+  directories below `.nomedia` (what MediaStore always excluded); DSD and playlists keep their
+  previous behaviour.
+- `SafDocumentClassifier` classifies by extension + MIME type, aligned with the decoders:
+  `.dsf`/`.dff` → DSD, `.m3u`/`.m3u8` → playlist, the supported audio extensions with an
+  `audio/*` or generic (`application/octet-stream`, empty, `*/*`) MIME type → audio.
+- `HybridAudioScanner` turns the walk's audio documents into tracks. MediaStore is only an
+  accelerator: it is queried only when `LibraryStorageEnvironment.hasAudioPermission()` and only
+  for folders with a verified `MediaStoreLocation`. Rows are matched **per document** by
+  `MediaStoreFileKey(VOLUME_NAME, RELATIVE_PATH, DISPLAY_NAME)`; a key claimed by two rows is
+  dropped; rows without a walked document are never added (stale rows cannot resurrect deleted
+  files). Every track — paired or not — plays from its **document URI**, so playback never
+  depends on `READ_MEDIA_AUDIO`. Unpaired documents reuse the stored tags when size and mtime
+  are both known and unchanged (and the stored art is not a MediaStore URI); otherwise
+  `MetadataFallbackReader.readDocumentTags()` reads them through `MediaMetadataRetriever` on the
+  document URI, releasing it in `finally`. A MediaStore failure becomes
+  `MediaStoreScanMode.FAILED_SAF_FALLBACK`, not a scan failure.
+- **Scan speed.** Each document is opened **once**: the album cover is extracted in the same
+  `MediaMetadataRetriever` session as the tags (`readDocumentTags(…, artworkAlbumId)`,
+  `readTextMetadata(file, extractArtwork)`), only by the first track that claims its album, and
+  written to `album_art/` via a temp file + rename. Document reads and the MediaStore repair
+  pass (`applyMetadataFallback`, now `suspend`) run `DOCUMENT_READ_PARALLELISM` (4) at a time
+  through `mapBounded` (`data/scanner/BoundedParallelMap.kt`): a fixed pool of workers on the
+  injected dispatcher, results in **walk order**, counters tallied afterwards, progress callbacks
+  serialised. Do not raise the bound without measuring on USB/SD providers.
+  `ScanTracker` charges wall time to each `LibraryScanPhase`; the diagnostic line ends with
+  `phasesMs(ENUMERATION=…,METADATA=…,COMMIT=…)` — measure there before optimising further.
+- `DocumentAudioFileFactory` keeps MediaStore's `DURATION > 30000` rule for SAF-read files
+  (30 000 ms exactly is excluded; unknown duration is excluded and counted). DSD keeps its own
+  existing filter; no new one was added.
+- `TrackIdentityReconciler` (`data/repository/`) keeps track IDs — and therefore liked songs,
+  recently played, the queue and playlists — stable when a file switches between MediaStore
+  and SAF as its source. Matching order: unique `TrackEntity.documentKey`, unique content URI,
+  a pre-14 MediaStore row whose ID equals the row's MediaStore ID, then a pre-14 row whose
+  absolute `DATA` path is exactly the verified volume root + relative path + name (unique on
+  both sides). New tracks take the MediaStore ID when free, otherwise a stable negative
+  `SyntheticTrackIds.forDocumentKey()` hash, stepping down on collision; an ID already on
+  record is never reused. A matched track keeps its stored "added" date (legacy DSD rows keep
+  the old first-seen healing rule); a new one uses MediaStore `DATE_ADDED` when paired, else
+  now. Rows that cannot be proven (opaque providers indexed by MediaStore before, files outside
+  verified folders) get new IDs.
+- `DsdFileScanner.scanDsdDocuments()` parses DSF/DFF headers and ID3v2 tags for the walk's DSD
+  documents through `SeekableDocumentSource` (positioned reads over the document's
+  `FileChannel`, because `RandomAccessFile` cannot open these files), and caches embedded
+  APIC artwork into `cacheDir` (referenced by `TrackEntity.artUri`). It reports `dateAdded`
+  as the **raw document mtime, or 0** — the reconciler is the single place that resolves the
+  library-relative "added" date, because only it sees the previous index. An mtime is not
+  `MediaStore.DATE_ADDED` (a SACD rip copied today still carries its original stamp), and the
+  Songs tab sorts on this field by default, so getting it wrong buries DSD tracks there.
+- `M3uFileScanner.scanPlaylists()` reads the walk's playlist documents and resolves each entry
+  against the reconciled tracks of the same pass (exact path, then suffix, then
+  unambiguous-filename fallback; unresolved entries are skipped). When the same path exists in
+  two granted folders, the track in the playlist's own folder wins. Results are cached in
+  `ImportedPlaylistDao` and merged into `PlaylistRepositoryImpl.observePlaylists()` as
+  `PlaylistKind.IMPORTED`.
+- `MetadataFallbackReader` repairs MediaStore rows (ID3v2.2 tags, missing year) and reads
+  SAF-only documents. The track cache retains best-effort year, genre, and composer tags so
+  the local Library can build those sections without a network request or another scan.
 - Artist catalogue aggregation expands semicolon (`;`), slash (`/`), and vertical-bar
   (`|`) credits into separate artist rows while preserving ampersands inside names.
   Schema 11 clears the reconstructible track/album/artist/imported-playlist index and its
   completion row. User data outside that cache remains intact, and onboarding rebuilds the
   catalogue only after the user selects folders again.
-- `ScanAndIndexMediaUseCase` drives a full scan → Room index pass; progress is exposed
-  via `MediaIndexingProgress`. `ObserveMediaStoreChangesUseCase` watches for library
-  changes (wrap the `ContentObserver` in a `callbackFlow`) **merged with folder-set
-  changes**, so adding or removing a folder in Settings re-indexes the same way copying
-  files onto the device does. `SettingsViewModel` additionally navigates to
-  `AppRoutes.Onboarding` after a folder add/remove succeeds, so that rescan is visible on
-  the same indexing screen used on first launch instead of only happening in the
-  background — see [`presentation.md`](presentation.md#launch-graph-gate-startup-cost).
-- `MediaIndexRepositoryImpl.scanAndIndexMedia()` is a `callbackFlow` (not `flow {}`) so it
-  can forward the `onProgress` callback `MediaStoreScanner.scanAudioFilesForIndexing()`
-  invokes per file during its ID3v2.2 fallback pass — the real per-file I/O cost, and the
-  only phase with enough granularity to drive a step-by-step progress bar. Reported
-  progress is a weighted blend (`SCAN_PHASE_WEIGHT`) of that scan phase and the remaining
-  in-memory entity-mapping + Room-write phase, which finishes in milliseconds and would
-  otherwise make the bar jump straight from 0% to 100%.
+- Schema 14 (`MIGRATION_13_14`) adds `tracks.documentKey`, `tracks.sourceLastModifiedMs` and
+  `library_index_state.audioPermissionGranted`, and clears only the completion row: the next
+  launch rescans the same folders once and the reconciler carries every existing ID over.
+- `ScanAndIndexMediaUseCase` drives a full scan → Room index pass; progress is exposed via
+  `MediaIndexingProgress`. `ObserveMediaStoreChangesUseCase` merges the MediaStore
+  `ContentObserver` (best-effort registration) with folder-set changes, newly mounted volumes
+  (`LibraryStorageEnvironment.observeMountedVolumes()`, a `callbackFlow` over
+  `StorageManager.StorageVolumeCallback`) and a one-shot signal when the audio permission
+  differs from the one the index was built with. SAF providers send no change notification to
+  the app, so changes inside an opaque folder are picked up by the manual refresh.
+  `LibraryViewModel` retries a background scan only for `STORAGE_UNAVAILABLE` (after 1, 2 and
+  4 s); revoked grants and permission failures are never retried automatically.
+- `MediaIndexRepositoryImpl.scanAndIndexMedia()` is a `callbackFlow` (not `flow {}`) so it can
+  forward the per-file progress of the hybrid scan (document reads and the MediaStore fallback
+  pass are the real per-file I/O cost). Reported progress is a weighted blend
+  (`SCAN_PHASE_WEIGHT`) of that phase and the in-memory mapping + Room-write phase.
+
+Known limits (need hardware): playback of a folder whose grant was revoked fails at playback
+time rather than being blocked in the UI; opaque providers' MIME/extension reporting and the
+FiiO / AOSP Android 13 picker are verified only through the unit fakes.
 
 Rules:
 - ✅ Query MediaStore only from Data; close cursors with `use {}`.
-- ✅ Always scope a scan to `MusicFolderRegistry.getScopes()`; an empty scope scans nothing.
+- ✅ Always scope a scan to one `MusicFolderRegistry.readSelection()` snapshot; an explicitly
+  empty selection commits an empty catalogue, an unreadable one is an error.
 - ✅ Wrap scan/search failures in `ResourceError.StorageError`.
 - ✅ Keep search local and case-insensitive (title/artist/album); blank query clears
   state rather than issuing a scan.

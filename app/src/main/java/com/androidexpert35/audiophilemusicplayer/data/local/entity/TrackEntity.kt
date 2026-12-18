@@ -10,14 +10,18 @@ import androidx.room.PrimaryKey
  * Stores the metadata needed for fast in-app browsing and search so the UI can
  * avoid querying MediaStore repeatedly after the initial device scan.
  *
- * @property id Stable MediaStore identifier for the track.
+ * @property id Stable track identifier. It is the MediaStore `_ID` or a negative synthetic ID when the
+ *   track was first indexed, and it is kept for the same document when the metadata source later
+ *   switches between MediaStore and the document itself, so liked songs, history, the queue and
+ *   playlists keep pointing at it.
  * @property title Display title surfaced in catalogue and player UI.
  * @property artistId Stable MediaStore identifier for the artist.
  * @property artistName Human-readable artist name.
  * @property albumId Stable MediaStore identifier for the album.
  * @property albumTitle Human-readable album title.
  * @property durationMs Track duration in milliseconds.
- * @property contentUri Content URI used by the playback stack.
+ * @property contentUri Content URI used by the playback stack: the document URI granted through the
+ *   music-folder tree, which stays openable without the optional audio permission.
  * @property filePath Best-effort filesystem-like path used for indexing feedback.
  * @property trackNumber Position within the album disc.
  * @property discNumber Disc number for multi-disc releases.
@@ -36,6 +40,11 @@ import androidx.room.PrimaryKey
  * @property year Best-effort release year, or `0` when it is absent from the source.
  * @property genre Best-effort genre tag, or `null` when unavailable.
  * @property composer Best-effort composer tag, or `null` when unavailable.
+ * @property documentKey Persistent identity of the source document (provider authority + document
+ *   ID), the key used to recognise the same file across scans. `null` only for rows written before
+ *   schema 14, which are reconciled once and then stamped.
+ * @property sourceLastModifiedMs Provider modification time of the document when it was indexed,
+ *   `0` when unknown. Together with [fileSizeBytes] it lets an unchanged document reuse its tags.
  */
 @Entity(
     tableName = "tracks",
@@ -73,5 +82,7 @@ data class TrackEntity(
     val year: Int = 0,
     val genre: String? = null,
     val composer: String? = null,
+    val documentKey: String? = null,
+    val sourceLastModifiedMs: Long = 0L,
 )
 

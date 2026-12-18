@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_10_11
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_11_12
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_12_13
+import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_13_14
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_1_2
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_2_3
 import com.androidexpert35.audiophilemusicplayer.data.local.AudiophileDatabase.Companion.MIGRATION_3_4
@@ -60,6 +61,11 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
  *   [MIGRATION_11_12] for the corresponding library sections.
  * - Version 13: cleared the poisoned lyrics "not found" sentinels via
  *   [MIGRATION_12_13].
+ * - Version 14: added the persistent document identity (`documentKey`) and source modification
+ *   time (`sourceLastModifiedMs`) to `tracks`, and the audio-permission state to
+ *   `library_index_state`, via [MIGRATION_13_14]. Track IDs, liked songs, history, the queue and
+ *   playlists are untouched; only the completion row is cleared so the next launch rebuilds the
+ *   catalogue from the same granted folders and reconciles every existing ID.
  */
 @Database(
     entities = [
@@ -73,7 +79,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
         LyricsCacheEntity::class,
         ImportedPlaylistEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(LongListTypeConverter::class, StringListTypeConverter::class)
@@ -345,6 +351,33 @@ abstract class AudiophileDatabase : RoomDatabase() {
         val MIGRATION_12_13: Migration = object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DELETE FROM lyrics_cache WHERE notFound = 1")
+            }
+        }
+
+        /**
+         * Migration from schema version 13 to 14.
+         *
+         * Adds the columns that let a track keep its ID when its metadata source switches between
+         * MediaStore and the document itself (for example when the optional audio permission is
+         * granted or revoked):
+         * - `tracks.documentKey`: provider authority + document ID of the source document;
+         * - `tracks.sourceLastModifiedMs`: provider modification time, used with the size to reuse
+         *   stored tags for unchanged documents;
+         * - `library_index_state.audioPermissionGranted`: permission state the index was built with.
+         *
+         * Non-destructive: no track, liked song, history entry, play count, queue or playlist row is
+         * deleted. Only the completion row is cleared, so the next launch re-indexes the folders the
+         * user already granted (no new folder selection) and the identity reconciler stamps the new
+         * columns while keeping every existing ID it can prove.
+         */
+        val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tracks ADD COLUMN documentKey TEXT")
+                db.execSQL("ALTER TABLE tracks ADD COLUMN sourceLastModifiedMs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "ALTER TABLE library_index_state ADD COLUMN audioPermissionGranted INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL("DELETE FROM library_index_state")
             }
         }
     }

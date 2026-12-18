@@ -149,24 +149,58 @@ fallback, and uses the existing HD badge for lossless tracks; do not create a pa
 
 `MainActivity.resolveStartDestination()` picks the launch graph **before** the NavHost
 is composed and passes it to `AppNavigator` as an `AppStartDestination`
-(`Deciding`/`Onboarding`/`Main`). When media permission is granted **and**
-`IsMediaLibraryIndexedUseCase()` is true, the app enters through `AppRoutes.MainRoot`
+(`Deciding`/`Onboarding`/`Main`). When `IsMediaLibraryIndexedUseCase()` is true (the audio
+permission plays no part: the folder grants are enough), the app enters through `AppRoutes.MainRoot`
 (start = `MainFlow`) instead of `AppRoutes.Root` (start = `Onboarding`), so the
 onboarding screen is never composed and its enter transition never overlaps the
 library's first composition. While `Deciding` (the brief async index read)
 `AppNavigator` paints only a themed background so nothing flashes.
 
-`AppRoutes.Onboarding` is not exclusively a first-launch destination: `SettingsViewModel`
-also navigates there (a plain forward `navigateToRoute(AppRoutes.Onboarding.route)`, same
+`AppRoutes.Onboarding` is not exclusively a first-launch destination:
+`LibraryFoldersSettingsViewModel` also navigates there (a plain forward `navigateToRoute(AppRoutes.Onboarding.route)`, same
 primitive `PlayerViewModel` uses) after `AddMusicFolderUseCase`/`RemoveMusicFolderUseCase`
 succeeds, so a folder add/remove is visibly re-indexed instead of happening silently.
-`OnboardingViewModel.initialize()`/`resumeAfterPermission()` re-evaluate state on every
-entry, so with permission and a folder already granted this lands straight in
+`OnboardingViewModel.initialize()` re-evaluates state on every entry, so with a folder
+already granted this lands straight in
 `OnboardingState.Scanning` and returns to `MainFlow` via the same
 `OnboardingUiEffect.NavigateToHome` path used on first launch — no separate screen or
-ViewModel was added for this. `LibraryViewModel`'s MediaStore `ContentObserver` still
-independently re-indexes on external content changes that don't go through Settings
-(e.g. files copied onto the device without touching the folder list).
+ViewModel was added for this. `LibraryViewModel` still independently re-indexes in the
+background on the change signals of `ObserveMediaStoreChangesUseCase` (MediaStore changes,
+newly mounted volumes, a changed audio permission).
+
+### Onboarding without the audio permission
+
+The "Music and audio" permission is optional. The first step is the folder step
+(`OnboardingState.RequiresMusicFolder`); the permission is offered there as "Allow faster
+scanning" and denying it changes nothing else. The step shows the picker hint ("If «Use this
+folder» is disabled, open a subfolder like Music"), lists `OnboardingUiModel.selectedFolders`
+(from `ObserveMusicFoldersUseCase`), and lets the user add several folders before
+`ContinueWithSelectedFolders` starts the scan. A successful pick no longer starts indexing by
+itself; a cancelled second pick keeps the folders already chosen. Folder-list and permission
+updates go through `updateUiData` so they never dismiss an error dialog.
+
+Layout: the folder step is the full-screen `FolderSelectionStep`
+(`screen/onboarding/components/`), not the centred card. Header, folders (keyed by
+`MusicFolder.id`) and the optional permission offer share one `LazyColumn`, so any number of
+folders scrolls; Continue / Add another stay pinned at the bottom above the navigation-bar
+inset, with a divider only while content scrolls underneath. The other steps (Checking,
+Scanning, IndexingFailed, Completed) keep the centred `OnboardingCard`.
+
+### Library refresh errors
+
+`LibraryViewModel` never shows a modal for a background scan. A manual refresh failure is
+shown once as `LibraryUiEffect.ScanError` (snackbar); any failure keeps the last committed
+catalogue and sets `LibraryUiModel.catalogueStaleMessage`, a non-modal banner cleared by the
+next successful scan. `isRefreshing` is cleared in `finally`. Background scans that report
+`STORAGE_UNAVAILABLE` are retried after 1, 2 and 4 s (`LibraryScanRetryPolicy`); revoked
+grants and permission failures are not retried. A newer trigger cancels a pending retry.
+
+### Settings folder status
+
+`MusicFolderRow` shows each folder's `MusicFolderStatus`: unavailable storage offers
+**Retry** (`RetryMusicFolder` → one rescan, outcome in a snackbar) and a lost grant offers
+**Select again** (`SelectMusicFolderAgain` → the system chooser; re-picking the same folder
+replaces the stale entry). **Remove** stays available for every folder.
 
 Onboarding maps `LibraryResourceError` to a dialog titled `Error: <code>` with localized
 recovery instructions, never a raw exception message. `LibraryErrorDialog` offers Retry

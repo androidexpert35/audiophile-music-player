@@ -11,9 +11,12 @@
     <string name="library_error_folder_save">Your folder selection could not be saved. Check that your phone has free space, then try again.</string>
     <string name="library_error_storage_unavailable">Your music storage is not available. Reconnect your SD card or USB drive, then try again.</string>
     <string name="library_error_scan_read">Some music could not be read. Check that the storage is connected and accessible, then try again.</string>
-    <string name="library_error_scan_permission">Access to your music was denied. Check the app’s audio permission and select your music folder again to restore access.</string>
+    <string name="library_error_scan_permission">Access to one of your music folders was revoked. Select that folder again to restore access. Your files have not been changed.</string>
     <string name="library_error_scan_failed">The library scan could not finish. Please report this bug so we can investigate.</string>
     <string name="library_error_folder_failed">This folder could not be added. You can choose another music folder or report this bug so we can investigate.</string>
+    <string name="music_folder_storage_unavailable_label">Storage not connected</string>
+    <string name="music_folder_other_location_label">Other location</string>
+    <string name="library_error_folder_picker_unavailable">The system folder picker could not be opened. Make sure the system Files app is enabled, then try again.</string>
     <string name="bug_report_action">Report bug</string>
     <string name="error_retry_action">Retry</string>
     <string name="app_name">Audiophile Music Player</string>
@@ -49,9 +52,15 @@
     <string name="action_close">Close</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_title">Let Audiophile read your local library</string>
-    <string name="onboarding_permission_message">Grant audio-library access so the app can scan your device once, build a fast local index, and keep playback browsing smooth afterward.</string>
-    <string name="onboarding_permission_action">Grant library access</string>
+    <string name="onboarding_permission_optional_message">Optional: allowing access to music and audio lets scans of internal storage and SD cards reuse Android’s tags, which is faster. Your library and playback work without it.</string>
+    <string name="onboarding_permission_optional_action">Allow faster scanning</string>
+    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music. You can add more folders.</string>
+    <plurals name="onboarding_selected_folders_count">
+        <item quantity="one">%1$d folder selected</item>
+        <item quantity="other">%1$d folders selected</item>
+    </plurals>
+    <string name="onboarding_continue_action">Continue with selected folders</string>
+    <string name="onboarding_add_another_folder_action">Add another folder</string>
     <string name="onboarding_folder_title">Show Audiophile where your music lives</string>
     <string name="onboarding_folder_message">Pick the folder that holds your albums. Audiophile indexes only what you choose, so voice notes and app sounds stay out of your library — and DSD files (.dsf / .dff) become readable, which Android does not allow any other way.</string>
     <string name="onboarding_folder_action">Choose music folder</string>
@@ -228,6 +237,12 @@
     <string name="settings_music_folders_description">Audiophile scans only these folders. Only the music files in these folders are indexed and added to your library.</string>
     <string name="settings_music_folders_empty">No folder is granted yet, so the library cannot be rebuilt. Add one below.</string>
     <string name="settings_music_folders_add_action">Add music folder</string>
+    <string name="settings_music_folder_status_unavailable">Storage not available. Connect the SD card or USB drive, then retry.</string>
+    <string name="settings_music_folder_status_reauthorize">Access to this folder was lost. Select it again to keep it in your library.</string>
+    <string name="settings_music_folder_retry_action">Retry</string>
+    <string name="settings_music_folder_select_again_action">Select again</string>
+    <string name="settings_music_folder_retry_done">Library updated</string>
+    <string name="library_catalogue_stale_message">Showing your last saved library. The latest update could not finish: %1$s</string>
     <string name="settings_section_general">General</string>
     <string name="settings_clear_queue_on_exit_title">Clear queue when closing the app</string>
     <string name="settings_clear_queue_on_exit_description">Keep only the current track when you remove the app from Recents.</string>

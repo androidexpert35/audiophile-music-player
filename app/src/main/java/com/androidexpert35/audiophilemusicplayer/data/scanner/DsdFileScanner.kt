@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.provider.DocumentsContract
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,8 +36,8 @@ import kotlin.coroutines.coroutineContext
  * has been added.
  *
  * The scanner therefore:
- * 1. Walks each granted [MusicFolderScope] tree through [DocumentsContract], skipping
- *    hidden directories and the `Android` data tree.
+ * 1. Receives the `.dsf` / `.dff` references found by the single per-scan [SafTreeWalker]
+ *    pass (hidden directories and the `Android` data tree are already skipped there).
  * 2. Attempts [MediaMetadataRetriever] for tag-based metadata first.
  * 3. **Falls back to direct ID3v2 binary parsing** for DSF files when MMR fails —
  *    necessary on most Android OEMs where the platform codec framework has no DSD
@@ -65,106 +64,38 @@ class DsdFileScanner @Inject constructor(
 ) {
 
     /**
-     * Scans every granted music folder for `.dsf` and `.dff` documents.
+     * Reads every DSD container found by the shared [SafTreeWalker] pass.
      *
-     * @param folders Locations the user authorised as music folders. An empty list yields
-     *   an empty result — there is no whole-device fallback.
-     * @return List of [ScannedAudioFile] records representing discovered DSD tracks,
-     *   sorted by title. Returns an empty list when no DSD files are found.
+     * The walk is not repeated here: [documents] are the `.dsf` / `.dff` references the single
+     * per-scan traversal already classified. Each document is read in isolation, so one corrupt
+     * file never aborts the others.
+     *
+     * @param documents DSD references from [SafWalkResult.dsd]. An empty list yields an empty
+     *   result — there is no whole-device fallback.
+     * @return List of [ScannedAudioFile] records representing readable DSD tracks, sorted by
+     *   title.
      */
-    suspend fun scanDsdFiles(folders: List<MusicFolderScope>): List<ScannedAudioFile> =
+    suspend fun scanDsdDocuments(documents: List<SafDocument>): List<ScannedAudioFile> =
         withContext(ioDispatcher) {
-            val results = mutableListOf<ScannedAudioFile>()
-            val visitedDocumentIds = mutableSetOf<String>()
-
-            for (folder in folders) {
-                val rootDocumentId = runCatching {
-                    DocumentsContract.getTreeDocumentId(folder.treeUri)
-                }.getOrNull() ?: continue
-
-                walkForDsd(
-                    folder = folder,
-                    documentId = rootDocumentId,
-                    displayPath = folder.displayPath,
-                    visitedDocumentIds = visitedDocumentIds,
-                    results = results,
-                )
-            }
-
-            results.sortedBy { it.title }
-        }
-
-    /**
-     * Recursively walks the document tree rooted at [documentId], collecting DSD files.
-     *
-     * Each document is processed in isolation — a failure in [scanSingleDocument] is
-     * swallowed so one corrupt file does not abort the walk. Directories starting with
-     * `.` (hidden) or named `Android` (system data tree) are always skipped, and every
-     * document ID is visited once so a tree reachable through two grants is not indexed
-     * twice.
-     *
-     * @param folder Granted folder currently being walked.
-     * @param documentId Directory document ID to enumerate.
-     * @param displayPath Human-readable path of [documentId] used for scan feedback.
-     * @param visitedDocumentIds Document IDs already processed.
-     * @param results Accumulator for discovered [ScannedAudioFile] records.
-     */
-    private suspend fun walkForDsd(
-        folder: MusicFolderScope,
-        documentId: String,
-        displayPath: String,
-        visitedDocumentIds: MutableSet<String>,
-        results: MutableList<ScannedAudioFile>,
-    ) {
-        if (!visitedDocumentIds.add(documentId)) return
-        coroutineContext.ensureActive()
-
-        val childrenUri = runCatching {
-            DocumentsContract.buildChildDocumentsUriUsingTree(folder.treeUri, documentId)
-        }.getOrNull() ?: return
-
-        val childDirectories = mutableListOf<Pair<String, String>>()
-
-        runCatching {
-            contentResolver.query(childrenUri, CHILD_PROJECTION, null, null, null)?.use { cursor ->
-                val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
-                val modifiedIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-
-                while (cursor.moveToNext()) {
-                    val childId = cursor.getString(idIndex) ?: continue
-                    val childName = cursor.getString(nameIndex).orEmpty()
-                    val childMime = cursor.getString(mimeIndex).orEmpty()
-                    val childPath = if (displayPath.isEmpty()) childName else "$displayPath/$childName"
-
-                    if (childMime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if (childName.startsWith(".") || childName == ANDROID_DATA_DIR) continue
-                        // Collected first so the cursor is closed before recursing, keeping
-                        // at most one open cursor per tree level instead of one per depth.
-                        childDirectories += childId to childPath
-                        continue
-                    }
-
-                    if (childName.substringAfterLast('.', "").lowercase() !in DSD_EXTENSIONS) continue
-
-                    val documentUri = DocumentsContract.buildDocumentUriUsingTree(folder.treeUri, childId)
-                    scanSingleDocument(
-                        documentUri = documentUri,
-                        displayName = childName,
-                        displayPath = childPath,
-                        fileSizeBytes = cursor.getLong(sizeIndex),
-                        lastModifiedMs = cursor.getLong(modifiedIndex),
-                    )?.let { results += it }
+            val results = ArrayList<ScannedAudioFile>(documents.size)
+            for (document in documents) {
+                coroutineContext.ensureActive()
+                scanSingleDocument(
+                    documentUri = Uri.parse(document.documentUri),
+                    displayName = document.displayName,
+                    displayPath = document.displayPath,
+                    fileSizeBytes = document.sizeBytes,
+                    lastModifiedMs = document.lastModifiedMs,
+                )?.let { file ->
+                    results += file.copy(
+                        documentKey = document.documentKey,
+                        sourceLastModifiedMs = document.lastModifiedMs,
+                        rootKey = document.folder.rootKey,
+                    )
                 }
             }
+            results.sortedBy { it.title }
         }
-
-        for ((childId, childPath) in childDirectories) {
-            walkForDsd(folder, childId, childPath, visitedDocumentIds, results)
-        }
-    }
 
     /**
      * Extracts metadata for a single DSD document and converts it to a [ScannedAudioFile].
@@ -684,7 +615,6 @@ class DsdFileScanner @Inject constructor(
             bytes[2] == 'M'.code.toByte() && bytes[3] == '8'.code.toByte()
 
     companion object {
-        private val DSD_EXTENSIONS = setOf("dsf", "dff")
         private const val MIME_DSD = "audio/dsd"
         private const val MIN_DURATION_MS = 30_000L
         private const val HEADER_READ_SIZE = 128
@@ -692,9 +622,6 @@ class DsdFileScanner @Inject constructor(
         /** Display fallbacks matching the sentinel clean-up applied to MediaStore rows. */
         private const val UNKNOWN_ARTIST = "Unknown Artist"
         private const val UNKNOWN_ALBUM = "Unknown Album"
-
-        /** Directory name of the Android app-data tree, never walked for user media. */
-        private const val ANDROID_DATA_DIR = "Android"
 
         /** Sub-directory name inside [Context.getCacheDir] used for cached DSD artwork. */
         private const val DSD_ART_CACHE_DIR = "dsd_art"
@@ -706,14 +633,5 @@ class DsdFileScanner @Inject constructor(
          * rather than a legitimately large embedded picture.
          */
         private const val MAX_FRAME_BYTES = 30_000_000 // 30 MB
-
-        /** Columns read for every child document while walking a granted tree. */
-        private val CHILD_PROJECTION = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_SIZE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-        )
     }
 }
