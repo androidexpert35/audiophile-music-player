@@ -40,7 +40,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailActionRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialSignalLine
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailDiscHeader
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialHero
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialBackground
@@ -224,19 +225,16 @@ private fun AlbumOverviewContent(
                     }
                 }
 
-                // Action row — like + album overflow (left), shuffle + play (right).
+                item(key = "signal") {
+                    AlbumEditorialSignalLine(model, Modifier.padding(top = 10.dp))
+                }
                 item(key = "actions") {
-                    AlbumDetailActionRow(
+                    AlbumEditorialActions(
                         isLiked = model.isLiked,
-                        onPlayClick = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
-                        onShuffleClick = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
-                        onLikeClick = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
-                        onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
-                        onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
-                        onAddToPlaylistClick = {
-                            onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
-                        },
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        onPlay = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
+                        onShuffle = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
+                        onLike = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
+                        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
                     )
                 }
 

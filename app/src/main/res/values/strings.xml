@@ -631,4 +631,8 @@
     <string name="lyrics_music_placeholder">♪</string>
     <string name="album_editorial_overline">ALBUM</string>
     <string name="album_editorial_year">ALBUM · %1$d</string>
+    <string name="album_editorial_mixed">Mixed · %1$s</string>
+    <string name="album_editorial_cd">CD</string>
+    <string name="album_editorial_like">Like album</string>
+    <string name="album_editorial_unlike">Unlike album</string>
 </resources>
