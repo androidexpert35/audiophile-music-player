@@ -65,6 +65,7 @@ internal fun SettingsAudioPathCard(
             inProgress -> R.string.settings_audiophile_mode_switching_enabled
             !audiophileEngineEnabled -> R.string.settings_audio_path_mode_off
             isUsbDirectOutputReady -> R.string.settings_audio_path_mode_on
+            isUsbDacConnected -> R.string.settings_audio_path_mode_on_not_ready
             else -> R.string.settings_audio_path_mode_on_no_dac
         }
     )

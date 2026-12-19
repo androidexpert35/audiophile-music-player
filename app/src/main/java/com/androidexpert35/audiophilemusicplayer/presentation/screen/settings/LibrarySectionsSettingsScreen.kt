@@ -153,7 +153,11 @@ private fun LibrarySectionRowItem(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            SettingsSwitch(checked = row.isVisible, onCheckedChange = { onToggleVisibility() })
+            SettingsSwitch(
+                checked = row.isVisible,
+                onCheckedChange = { onToggleVisibility() },
+                contentDescription = stringResource(row.section.labelRes),
+            )
         }
     }
 }

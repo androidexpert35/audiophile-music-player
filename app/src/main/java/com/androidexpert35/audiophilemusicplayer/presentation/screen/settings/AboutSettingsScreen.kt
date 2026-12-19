@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.co
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsSubPage
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.settingsCardSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AboutSettingsUiEvent
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AboutSettingsUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AboutSettingsViewModel
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 
@@ -37,48 +39,58 @@ fun AboutSettingsScreen(viewModel: AboutSettingsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     AppBaseScreen(uiState = uiState, onErrorDialogDismiss = viewModel::dismissErrorPopup) { model ->
-        SettingsSubPage(
-            title = stringResource(R.string.settings_category_about_title),
-            onBack = { viewModel.onEvent(AboutSettingsUiEvent.NavigateBack) },
+        AboutSettingsContent(model = model, onEvent = viewModel::onEvent)
+    }
+}
+
+/** Stateless content composable for the App information sub-screen. */
+@Composable
+private fun AboutSettingsContent(
+    model: AboutSettingsUiModel,
+    onEvent: (AboutSettingsUiEvent) -> Unit,
+) {
+    SettingsSubPage(
+        title = stringResource(R.string.settings_category_about_title),
+        onBack = { onEvent(AboutSettingsUiEvent.NavigateBack) },
+    ) {
+        AboutAppIntro(
+            versionName = BuildConfig.VERSION_NAME,
+            modifier = Modifier.padding(top = SettingsEditorialTokens.PathCardTopGap),
+        )
+        Column(
+            modifier = Modifier
+                .padding(top = SettingsEditorialTokens.SectionTopGap)
+                .fillMaxWidth()
+                .settingsCardSurface()
+                .padding(SettingsEditorialTokens.ToggleCardPadding),
+            verticalArrangement = Arrangement.spacedBy(SettingsEditorialTokens.ToggleDescriptionGap),
         ) {
-            AboutAppIntro(
-                versionName = BuildConfig.VERSION_NAME,
-                modifier = Modifier.padding(top = SettingsEditorialTokens.PathCardTopGap),
+            Text(
+                text = stringResource(R.string.bug_report_action),
+                fontSize = SettingsEditorialTokens.ToggleTitleSize,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Column(
+            Text(
+                text = stringResource(R.string.bug_report_session_description),
+                fontSize = SettingsEditorialTokens.ToggleDescriptionSize,
+                lineHeight = SettingsEditorialTokens.ToggleDescriptionLineHeight,
+                color = SettingsEditorialTokens.SubtitleColor,
+            )
+            PillButton(
+                text = stringResource(
+                    if (model.preparingReport) R.string.bug_report_preparing else R.string.bug_report_action
+                ),
+                onClick = { onEvent(AboutSettingsUiEvent.ReportBug) },
+                style = PillButtonStyle.OUTLINED,
+                compact = true,
+                enabled = !model.preparingReport,
                 modifier = Modifier
-                    .padding(top = SettingsEditorialTokens.SectionTopGap)
-                    .fillMaxWidth()
-                    .settingsCardSurface()
-                    .padding(SettingsEditorialTokens.ToggleCardPadding),
-                verticalArrangement = Arrangement.spacedBy(SettingsEditorialTokens.ToggleDescriptionGap),
-            ) {
-                Text(
-                    text = stringResource(R.string.bug_report_action),
-                    fontSize = SettingsEditorialTokens.ToggleTitleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.bug_report_session_description),
-                    fontSize = SettingsEditorialTokens.ToggleDescriptionSize,
-                    lineHeight = SettingsEditorialTokens.ToggleDescriptionLineHeight,
-                    color = SettingsEditorialTokens.SubtitleColor,
-                )
-                PillButton(
-                    text = stringResource(
-                        if (model.preparingReport) R.string.bug_report_preparing else R.string.bug_report_action
-                    ),
-                    onClick = {
-                        if (!model.preparingReport) viewModel.onEvent(AboutSettingsUiEvent.ReportBug)
-                    },
-                    style = PillButtonStyle.OUTLINED,
-                    compact = true,
-                    modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleDescriptionGap),
-                )
-            }
-            DonationCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
-            OpenSourceCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
+                    .padding(top = SettingsEditorialTokens.ToggleDescriptionGap)
+                    .minimumInteractiveComponentSize(),
+            )
         }
+        DonationCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
+        OpenSourceCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
     }
 }

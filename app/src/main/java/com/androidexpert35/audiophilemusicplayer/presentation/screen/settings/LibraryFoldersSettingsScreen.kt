@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.PillButton
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.PillButtonStyle
@@ -111,7 +110,7 @@ private fun LibraryFoldersSettingsContent(
             if (model.musicFolders.isEmpty()) {
                 LibraryEmptyState(
                     icon = Icons.Outlined.Folder,
-                    title = stringResource(R.string.settings_music_folders_title),
+                    title = stringResource(R.string.settings_category_library_folders_subtitle_empty),
                     message = stringResource(R.string.settings_music_folders_empty),
                     modifier = Modifier.padding(top = SettingsEditorialTokens.GroupTitleGap),
                 )

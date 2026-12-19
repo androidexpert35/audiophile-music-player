@@ -340,6 +340,7 @@
     <string name="settings_audio_path_mode_on">Android bypassato, diretto al DAC</string>
     <string name="settings_audio_path_chain_cd">Percorso del segnale: da %1$s a %2$s</string>
     <string name="settings_audio_path_mode_on_no_dac">Motore interno · collega un DAC USB per l\'uscita diretta</string>
+    <string name="settings_audio_path_mode_on_not_ready">Motore interno · DAC non pronto per l\'uscita diretta</string>
     <string name="settings_audio_path_mode_off">Pipeline ExoPlayer, meno CPU</string>
     <string name="settings_group_audio">Audio</string>
     <string name="settings_group_library">Libreria</string>

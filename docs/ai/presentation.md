@@ -240,14 +240,14 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
 `LibraryEditorialTokens` and `SectionHeader`.
 
 - **Shared blocks** (`screen/settings/components/`): `SettingsGroup` (21 sp `h2`, optional caption,
-  body in one 20 dp `settingsCardSurface` or bare with `contained = false`), `SettingsRow` (64 dp,
+  body in one 20 dp `settingsCardSurface` or bare with `contained = false`), `SettingsRow` (min 64 dp,
   36 dp `SettingsTileTint` tile, live subtitle, chevron), `SettingsToggleCard` (title + `SettingsSwitch`,
   description, teal 28 % border and `SettingsStatusPill`s while on, optional "Come funziona" link),
   `SettingsPageHeader` (44 dp glass Back button + 30 sp title) inside `SettingsSubPage`, the frame of
   every sub-page. Line icons come from `SettingsLineIcons` (mockup SVG paths via `addPathNodes`).
 - **Root** `SettingsScreen`: "Impostazioni" masthead, `SettingsAudioPathCard` ("Bit-perfect" /
   "Motore standard", `engine → output` chips with output "USB DAC" when `isUsbDacConnected`, the
-  "Android bypassato" subtitle only when `isUsbDirectOutputReady`), then the groups Audio, Libreria,
+  "Android bypassato" subtitle only when `isUsbDirectOutputReady`, a "DAC non pronto" one when connected but not ready), then the groups Audio, Libreria,
   Riproduzione, App. The card's switch sends `SettingsUiEvent.SetAudiophileEngineEnabled`, which
   `SettingsViewModel` handles exactly like `AudioEngineSettingsViewModel` (same
   `SetAudiophileEngineEnabledUseCase`, in-progress guard, `settings_audiophile_toggle_error_fallback`
@@ -260,7 +260,7 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
   `SueStatus.isHiResRemasterActive`. `DspInfoDialog` opens from each effect card's link. The
   mockup's SoX VHQ toggle is not shown: no SoX preference or use case exists.
 - **Other sub-pages** (USB e DAC, Cartelle, Sezioni, Comportamento riproduzione, Informazioni) keep
-  their content and behaviour in `SettingsSubPage`; every settings ViewModel handles `NavigateBack`
+  their content and behaviour in `SettingsSubPage`; every settings sub-page ViewModel handles `NavigateBack`
   with `navigateUp()`.
 - **Bottom bar**: `BottomNavDestination.iconRes` points at the line-icon drawables
   `ic_nav_library`, `ic_nav_search`, `ic_nav_settings` (24 dp, stroke 1.9, round caps), tinted by

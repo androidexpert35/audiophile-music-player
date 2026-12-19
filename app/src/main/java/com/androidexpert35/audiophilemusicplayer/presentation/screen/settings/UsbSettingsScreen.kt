@@ -13,13 +13,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsSubPage
-import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
-import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.UsbDeviceInfoCard
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.UsbSettingsUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.UsbSettingsUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.UsbSettingsUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.UsbSettingsViewModel
+import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
+import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
 /**
  * USB &amp; DAC settings sub-screen.

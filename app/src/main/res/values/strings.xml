@@ -342,6 +342,7 @@
     <string name="settings_audio_path_mode_on">Android bypassed, straight to the DAC</string>
     <string name="settings_audio_path_chain_cd">Signal path: %1$s to %2$s</string>
     <string name="settings_audio_path_mode_on_no_dac">Internal engine · connect a USB DAC for direct output</string>
+    <string name="settings_audio_path_mode_on_not_ready">Internal engine · DAC not ready for direct output</string>
     <string name="settings_audio_path_mode_off">ExoPlayer pipeline, less CPU</string>
     <string name="settings_group_audio">Audio</string>
     <string name="settings_group_library">Library</string>

@@ -11,15 +11,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.QueueRetentionCard
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsSubPage
-import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
-import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.QueueRetentionCard
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.PlaybackBehaviorSettingsUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.PlaybackBehaviorSettingsUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.PlaybackBehaviorSettingsUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.PlaybackBehaviorSettingsViewModel
+import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
+import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
 /**
  * Playback Behavior settings sub-screen.

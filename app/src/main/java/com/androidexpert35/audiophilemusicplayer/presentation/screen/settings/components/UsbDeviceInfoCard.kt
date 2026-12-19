@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,9 +137,11 @@ fun UsbDeviceInfoCard(
                         text = stringResource(
                             if (isRefreshInProgress) R.string.settings_usb_refreshing else R.string.settings_usb_refresh
                         ),
-                        onClick = { if (!isRefreshInProgress) onRefresh() },
+                        onClick = onRefresh,
                         style = PillButtonStyle.OUTLINED,
                         compact = true,
+                        enabled = !isRefreshInProgress,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
                     )
                 }
                 if (showPermission) {
@@ -147,6 +150,7 @@ fun UsbDeviceInfoCard(
                         onClick = onRequestPermission,
                         style = PillButtonStyle.PRIMARY,
                         compact = true,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
                     )
                 }
             }
