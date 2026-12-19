@@ -173,6 +173,26 @@ scaled unit, and the snackbar and dialogs stay outside the scaled frame.
 the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
 fallback, and uses the existing HD badge for lossless tracks; do not create a parallel grid card.
 
+### Album overview "Editorial" layout
+
+Reference: `docs/design/album-editorial/album-mockup.html` and its implementation prompt.
+The album uses the 390 dp `LibraryViewport` with a fixed reference font scale to keep the
+same composition across manufacturer display zoom settings. The shell bottom inset is
+converted to the scaled unit and the system status-bar inset uses the original density.
+
+- `AlbumEditorialHero` centers the 240 dp artwork, album title and tappable artist.
+  `AlbumEditorialBackground` draws a cover-colour wash, while `AlbumEditorialTopBar` keeps
+  Back and album overflow actions accessible and reveals the title on scroll.
+- `AlbumEditorialSignalLine` reuses `LibraryTrackSpecFormatter` and `QualityBadge`, including
+  mixed-quality counts; `AlbumEditorialActions` uses the shared playback pills.
+- `AlbumEditorialTrackRow` uses disc headers only on multi-disc albums, 52 dp rows,
+  selective file specs, a per-row derived playing state, and shared reduced-motion-aware
+  equaliser bars and track overflow menus.
+- `AlbumEditorialRelatedSection` reuses the 150 dp `LibraryRecentAlbumCard` with the release
+  year. Other albums are matched by album artist from the existing indexed album and track
+  queries and exposed in the immutable model; the selected album is excluded and the
+  section is hidden if there are no other playable albums.
+
 ---
 
 ## Navigation

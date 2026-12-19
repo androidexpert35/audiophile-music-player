@@ -40,6 +40,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialRelatedSection
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialSignalLine
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LetterHeader
@@ -281,6 +282,18 @@ private fun AlbumOverviewContent(
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             )
                         }
+                    }
+                }
+
+                if (model.relatedAlbums.isNotEmpty()) {
+                    item(key = "related_albums") {
+                        AlbumEditorialRelatedSection(
+                            artistName = model.album?.artistName.orEmpty(),
+                            albums = model.relatedAlbums,
+                            onArtistClick = { model.album?.let { onEvent(AlbumOverviewUiEvent.OpenArtist(it.artistName)) } },
+                            onAlbumClick = { onEvent(AlbumOverviewUiEvent.OpenAlbum(it)) },
+                            modifier = Modifier.padding(top = 32.dp),
+                        )
                     }
                 }
 

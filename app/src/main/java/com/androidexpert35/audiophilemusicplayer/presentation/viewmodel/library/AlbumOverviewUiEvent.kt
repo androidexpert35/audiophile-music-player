@@ -52,6 +52,9 @@ sealed interface AlbumOverviewUiEvent {
     /** Navigates to the artist description screen for the album's primary artist. */
     data class OpenArtist(val artistName: String) : AlbumOverviewUiEvent
 
+    /** Opens another indexed album by its stable identifier. */
+    data class OpenAlbum(val albumId: Long) : AlbumOverviewUiEvent
+
     /** Returns to the previous destination. */
     data object NavigateBack : AlbumOverviewUiEvent
 }
