@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
-private const val PAYPAL_URL = "https://www.paypal.com/paypalme/androidexpert35"
-
 /**
  * Card that opens the project's PayPal page for optional community support.
  *
@@ -38,7 +36,7 @@ fun DonationCard(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
 
     Surface(
-        onClick = { uriHandler.openUri(PAYPAL_URL) },
+        onClick = { uriHandler.openUri(SettingsLinks.DONATION) },
         color = MaterialTheme.colorScheme.primaryContainer,
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),

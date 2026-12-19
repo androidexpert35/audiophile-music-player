@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
-private const val REPO_URL = "https://github.com/androidexpert35/audiophile-music-player"
-
 /**
  * Card linking to the project's public source repository, letting anyone
  * verify that the app is open source.
@@ -37,7 +35,7 @@ fun OpenSourceCard(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
 
     Surface(
-        onClick = { uriHandler.openUri(REPO_URL) },
+        onClick = { uriHandler.openUri(SettingsLinks.REPOSITORY) },
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),

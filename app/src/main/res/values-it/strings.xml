@@ -329,6 +329,30 @@
     <string name="settings_category_playback_behavior_subtitle_off">Coda mantenuta all\'uscita</string>
     <string name="settings_category_about_title">Informazioni</string>
     <string name="settings_category_about_subtitle">Codice sorgente e licenze</string>
+    <!-- Settings Editorial: root screen -->
+    <string name="settings_audio_path_overline">PERCORSO AUDIO</string>
+    <string name="settings_audio_path_bit_perfect">Bit-perfect</string>
+    <string name="settings_audio_path_standard">Motore standard</string>
+    <string name="settings_audio_path_engine_audiophile">Audiophile</string>
+    <string name="settings_audio_path_engine_android">Android</string>
+    <string name="settings_audio_path_output_usb">USB DAC</string>
+    <string name="settings_audio_path_output_mixer">Mixer</string>
+    <string name="settings_audio_path_mode_on">Android bypassato, segnale inalterato al DAC</string>
+    <string name="settings_audio_path_mode_on_no_dac">Motore interno · collega un DAC USB per l\'uscita diretta</string>
+    <string name="settings_audio_path_mode_off">Pipeline ExoPlayer, meno CPU</string>
+    <string name="settings_group_audio">Audio</string>
+    <string name="settings_group_library">Libreria</string>
+    <string name="settings_group_playback">Riproduzione</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_row_source_subtitle">Open source su GitHub</string>
+    <string name="settings_row_donation_subtitle">L\'app resta gratuita e senza pubblicità</string>
+    <!-- Settings Editorial: Audio Engine & DSP page -->
+    <string name="settings_audio_engine_caption">Come il segnale arriva alle tue cuffie</string>
+    <string name="settings_audio_engine_playback_title">Riproduzione</string>
+    <string name="settings_audio_engine_playback_caption">Il percorso del segnale dal file al DAC</string>
+    <string name="settings_audio_engine_effects_caption">Modificano il segnale: attivali solo se ti servono</string>
+    <string name="settings_dsp_how_it_works">Come funziona</string>
+    <string name="settings_hires_remaster_status_active">Attivo sul brano in riproduzione</string>
 
     <plurals name="settings_category_library_folders_subtitle">
         <item quantity="one">%1$d cartella selezionata</item>
