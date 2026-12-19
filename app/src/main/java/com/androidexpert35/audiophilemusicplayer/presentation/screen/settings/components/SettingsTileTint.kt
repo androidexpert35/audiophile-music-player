@@ -1,0 +1,23 @@
+package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
+
+import androidx.compose.ui.graphics.Color
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSecondary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
+
+/**
+ * Tint of a [SettingsRow] icon tile: a 14 % wash of the accent behind the accent-coloured icon
+ * (12 % for grey), as in the Settings Editorial mockup.
+ *
+ * @property foreground Icon colour.
+ * @property background Tile fill.
+ */
+enum class SettingsTileTint(val foreground: Color, val background: Color) {
+    TEAL(AudiophilePrimary, AudiophilePrimary.copy(alpha = 0.14f)),
+    GOLD(HiResGold, HiResGold.copy(alpha = 0.14f)),
+    VIOLET(AudiophileTertiary, AudiophileTertiary.copy(alpha = 0.14f)),
+    BLUE(AudiophileSecondary, AudiophileSecondary.copy(alpha = 0.14f)),
+    GREY(AudiophileOnSurfaceVariant, AudiophileOnSurfaceVariant.copy(alpha = 0.12f)),
+}
