@@ -27,6 +27,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryGridContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEffect
@@ -117,12 +118,17 @@ private fun LibraryFacetTracksContent(
             )
         },
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = model.isGridView,
-            label = "FacetTracksViewModeTransition",
+        // Same 390 dp artboard frame as the root Library, so the rows match on zoomed displays.
+        LibraryViewport(
+            shellBottomPadding = shellBottomPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
+        ) { scaledShellBottomPadding ->
+        AnimatedContent(
+            targetState = model.isGridView,
+            label = "FacetTracksViewModeTransition",
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
                     fadeOut(tween(MotionTokens.DurationShort))
@@ -132,17 +138,18 @@ private fun LibraryFacetTracksContent(
                 LibraryGridContent(
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
-                    shellBottomPadding = shellBottomPadding,
+                    shellBottomPadding = scaledShellBottomPadding,
                     onEvent = onEvent,
                 )
             } else {
                 LibraryListContent(
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
-                    shellBottomPadding = shellBottomPadding,
+                    shellBottomPadding = scaledShellBottomPadding,
                     onEvent = onEvent,
                 )
             }
+        }
         }
         model.playlistPickerTrack?.let {
             PlaylistPickerDialog(

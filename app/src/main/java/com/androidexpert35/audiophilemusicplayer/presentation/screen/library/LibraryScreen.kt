@@ -38,6 +38,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.com
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryMasthead
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryOverviewContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEffect
@@ -132,11 +133,15 @@ private fun LibraryContent(
             )
         }
     ) { innerPadding ->
-        Column(
+        // Lays the Library out on the 390 dp artboard so zoomed Samsung/Oppo displays match
+        // the mockup; the system-dp top inset is applied outside the scaled frame.
+        LibraryViewport(
+            shellBottomPadding = shellBottomPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-        ) {
+        ) { scaledShellBottomPadding ->
+        Column(modifier = Modifier.fillMaxSize()) {
             // "Libreria" | Aggiorna | + (new playlist) — Editorial masthead, no stats line.
             LibraryMasthead(
                 isRefreshing = model.isRefreshing,
@@ -174,7 +179,7 @@ private fun LibraryContent(
                 Box(modifier = Modifier.weight(1f)) {
                     LibraryOverviewContent(
                         model = model,
-                        shellBottomPadding = shellBottomPadding,
+                        shellBottomPadding = scaledShellBottomPadding,
                         onEvent = onEvent
                     )
                 }
@@ -195,21 +200,24 @@ private fun LibraryContent(
                         LibraryGridContent(
                             model = model,
                             playingTrackIdProvider = playingTrackIdProvider,
-                            shellBottomPadding = shellBottomPadding,
+                            shellBottomPadding = scaledShellBottomPadding,
                             onEvent = onEvent
                         )
                     } else {
                         LibraryListContent(
                             model = model,
                             playingTrackIdProvider = playingTrackIdProvider,
-                            shellBottomPadding = shellBottomPadding,
+                            shellBottomPadding = scaledShellBottomPadding,
                             onEvent = onEvent
                         )
                     }
                 }
             }
+        }
+        }
 
-            if (model.isCreatePlaylistDialogVisible) {
+        // Dialogs stay outside the scaled frame: they use the system's own dialog metrics.
+        if (model.isCreatePlaylistDialogVisible) {
                 CreatePlaylistDialog(
                     onDismiss = { onEvent(LibraryUiEvent.DismissCreatePlaylistDialog) },
                     onConfirm = { name -> onEvent(LibraryUiEvent.CreatePlaylist(name)) }
@@ -225,6 +233,5 @@ private fun LibraryContent(
                     }
                 )
             }
-        }
     }
 }
