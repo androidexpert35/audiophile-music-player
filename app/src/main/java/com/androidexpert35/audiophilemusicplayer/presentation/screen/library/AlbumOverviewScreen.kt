@@ -42,11 +42,11 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.Loca
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialSignalLine
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailDiscHeader
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LetterHeader
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialHero
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialTopBar
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailTrackItem
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialTrackRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
@@ -55,6 +55,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewViewModel
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.toLibraryTrackQuality
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -202,6 +203,11 @@ private fun AlbumOverviewContent(
                 .sortedBy { it.key }
         }
 
+        val mainQuality = remember(model.tracks) {
+            model.tracks.groupingBy { it.audioFormat.toLibraryTrackQuality() }
+                .eachCount().maxByOrNull { it.value }?.key
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -248,49 +254,33 @@ private fun AlbumOverviewContent(
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp)
                         )
                     }
-                } else if (model.discCount > 1) {
-                    // Multi-disc: insert a labelled section header before each disc group.
+                } else {
                     tracksByDisc.forEach { (disc, discTracks) ->
-                        item(key = "disc_$disc") {
-                            AlbumDetailDiscHeader(discNumber = disc)
+                        if (model.discCount > 1) {
+                            item(key = "disc_$disc") {
+                                LetterHeader(
+                                    letter = stringResource(R.string.library_disc_label, disc),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp),
+                                )
+                            }
                         }
-                        itemsIndexed(
-                            items = discTracks,
-                            key = { _, track -> track.id }
-                        ) { index, track ->
+                        itemsIndexed(items = discTracks, key = { _, track -> track.id }) { index, track ->
                             val isPlaying by remember(track.id) {
                                 derivedStateOf { playingTrackIdProvider() == track.id }
                             }
-                            AlbumDetailTrackItem(
+                            AlbumEditorialTrackRow(
                                 track = track,
                                 trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
-                                isCurrentlyPlaying = isPlaying,
+                                isPlaying = isPlaying,
+                                showSpec = track.audioFormat.toLibraryTrackQuality() != mainQuality,
                                 onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
-                                onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
-                                onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
-                                onAddToPlaylistClick = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) }
+                                onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
+                                onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
+                                onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
+                                onGoToArtist = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) },
+                                modifier = Modifier.padding(horizontal = 8.dp),
                             )
                         }
-                    }
-                } else {
-                    // Single-disc or un-tagged album: flat tracklist.
-                    itemsIndexed(
-                        items = model.tracks,
-                        key = { _, track -> track.id }
-                    ) { index, track ->
-                        val isPlaying by remember(track.id) {
-                            derivedStateOf { playingTrackIdProvider() == track.id }
-                        }
-                        AlbumDetailTrackItem(
-                            track = track,
-                            trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
-                            isCurrentlyPlaying = isPlaying,
-                            onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
-                            onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
-                            onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
-                            onAddToPlaylistClick = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
-                            onGoToArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) }
-                        )
                     }
                 }
 
