@@ -134,6 +134,12 @@ Reference: Claude Design artboards `project/Editorial.dc.html` (Panoramica) and
 `project/EditorialBrani.dc.html` (Brani), described in
 `docs/design/library-editorial/IMPLEMENTATION_PROMPT.md`. Every measurement lives in
 `LibraryEditorialTokens` (`screen/library/components/`), 1 CSS px = 1 dp / 1 sp.
+`LibraryViewport` (used by `LibraryScreen` and `LibraryFacetTracksScreen`) scales the density by
+`width / 390` (`libraryLayoutScale`, clamped to 0.8–1.15) so the Library fills the screen exactly as
+on the artboard whatever the display size: Samsung/Oppo phones with a zoomed display (~360–384 dp)
+look identical to the mockup, and a Pixel (~411 dp) gets the same proportions, slightly larger.
+Font scale is kept, touch targets keep 48 system dp, the shell bottom padding is converted to the
+scaled unit, and the snackbar and dialogs stay outside the scaled frame.
 
 - **Masthead** `LibraryMasthead`: "Libreria" 40 sp ExtraBold with outlined 44 dp circle buttons
   Refresh (spins and disables while `isRefreshing`) and + (new playlist). No stats line.
@@ -342,7 +348,7 @@ Reference: `docs/design/audio-details-glass/`. `PlayerTelemetrySheetHost` shows
   Keep glass surfaces few: each one re-samples and refracts every frame.
 - `TelemetryViewport` sizes the content against a 411.43 dp reference width and
   compensates display zoom down to 80 % scale, preserving the system font scale, insets
-  and 48 dp minimum touch targets. Keep the override local to the sheet; check 360 and
+  and 48 dp minimum touch targets. The Library has its own `LibraryViewport` (390 dp artboard); check 360 and
   384 dp as well as the reference width.
 - The connected stages use local `ic_signal_*` vector drawables (also used by
   `PlayerOutputPill`). The summary's cached ribbon is decorative and never samples playback.
