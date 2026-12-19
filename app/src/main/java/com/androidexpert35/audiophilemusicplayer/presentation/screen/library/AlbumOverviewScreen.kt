@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +27,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -56,7 +59,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewViewModel
-import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.toLibraryTrackQuality
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatGroups
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatKey
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -163,170 +168,179 @@ private fun AlbumOverviewContent(
     onEvent: (AlbumOverviewUiEvent) -> Unit
 ) {
     val shellBottomPadding = LocalShellBottomPadding.current
-    LibraryViewport(shellBottomPadding, Modifier.fillMaxSize().statusBarsPadding(), useSystemFontScale = false) { scaledShellBottomPadding ->
-        val listState = rememberLazyListState()
-        val collapseStartPx = with(LocalDensity.current) { 100.dp.toPx() }
-        val collapseDistancePx = with(LocalDensity.current) { 240.dp.toPx() }
+    LibraryViewport(
+        shellBottomPadding = shellBottomPadding,
+        modifier = Modifier.fillMaxSize().background(AudiophileBlack).statusBarsPadding(),
+        useSystemFontScale = false,
+    ) { scaledShellBottomPadding ->
+        ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+            val listState = rememberLazyListState()
+            val collapseStartPx = with(LocalDensity.current) { 100.dp.toPx() }
+            val collapseDistancePx = with(LocalDensity.current) { 240.dp.toPx() }
 
-        // Alpha ramps 0 → 1 across the first 350 px of scroll within the hero item,
-        // then locks at 1 once any subsequent item reaches the top of the viewport.
-        // derivedStateOf avoids redundant State object changes when the computed
-        // Float has not actually changed between frames.
-        val topBarAlphaState = remember(collapseStartPx, collapseDistancePx) {
-            derivedStateOf {
-                when {
-                    listState.firstVisibleItemIndex >= 1 -> 1f
-                    listState.firstVisibleItemScrollOffset > 0 ->
-                        ((listState.firstVisibleItemScrollOffset - collapseStartPx) / collapseDistancePx).coerceIn(0f, 1f)
-                    else -> 0f
+            // Alpha ramps 0 → 1 across the first 350 px of scroll within the hero item,
+            // then locks at 1 once any subsequent item reaches the top of the viewport.
+            // derivedStateOf avoids redundant State object changes when the computed
+            // Float has not actually changed between frames.
+            val topBarAlphaState = remember(collapseStartPx, collapseDistancePx) {
+                derivedStateOf {
+                    when {
+                        listState.firstVisibleItemIndex >= 1 -> 1f
+                        listState.firstVisibleItemScrollOffset > 0 ->
+                            ((listState.firstVisibleItemScrollOffset - collapseStartPx) / collapseDistancePx).coerceIn(0f, 1f)
+                        else -> 0f
+                    }
                 }
             }
-        }
 
-        // Stable lambda — created once, reads topBarAlphaState.value at call-site.
-        // AlbumEditorialTopBar passes this lambda into drawBehind / graphicsLayer blocks,
-        // so those draw layers redraw on scroll without recomposing the top bar composable.
-        val topBarAlphaProvider: () -> Float = remember(topBarAlphaState) { { topBarAlphaState.value } }
+            // Stable lambda — created once, reads topBarAlphaState.value at call-site.
+            // AlbumEditorialTopBar passes this lambda into drawBehind / graphicsLayer blocks,
+            // so those draw layers redraw on scroll without recomposing the top bar composable.
+            val topBarAlphaProvider: () -> Float = remember(topBarAlphaState) { { topBarAlphaState.value } }
 
-        // rememberUpdatedState keeps the same State<Long?> reference across recompositions,
-        // so the stable playingTrackIdProvider lambda never changes identity. This lets
-        // each item's derivedStateOf scope its isCurrentlyPlaying recomposition independently:
-        // only the two rows that actually swap playing state recompose on track change.
-        val currentPlayingTrackIdState = rememberUpdatedState(model.currentPlayingTrackId)
-        val playingTrackIdProvider: () -> Long? = remember { { currentPlayingTrackIdState.value } }
+            // rememberUpdatedState keeps the same State<Long?> reference across recompositions,
+            // so the stable playingTrackIdProvider lambda never changes identity. This lets
+            // each item's derivedStateOf scope its isCurrentlyPlaying recomposition independently:
+            // only the two rows that actually swap playing state recompose on track change.
+            val currentPlayingTrackIdState = rememberUpdatedState(model.currentPlayingTrackId)
+            val playingTrackIdProvider: () -> Long? = remember { { currentPlayingTrackIdState.value } }
 
-        // Multi-disc grouping is expensive — memoize against tracklist identity so the
-        // CPU only regroups when track data changes, not on scroll or playing-track changes.
-        val tracksByDisc = remember(model.tracks) {
-            model.tracks
-                .groupBy { track -> track.discNumber.coerceAtLeast(1) }
-                .entries
-                .sortedBy { it.key }
-        }
+            // Multi-disc grouping is expensive — memoize against tracklist identity so the
+            // CPU only regroups when track data changes, not on scroll or playing-track changes.
+            val tracksByDisc = remember(model.tracks) {
+                model.tracks
+                    .groupBy { track -> track.discNumber.coerceAtLeast(1) }
+                    .entries
+                    .sortedBy { it.key }
+            }
 
-        val mainQuality = remember(model.tracks) {
-            model.tracks.groupingBy { it.audioFormat.toLibraryTrackQuality() }
-                .eachCount().maxByOrNull { it.value }?.key
-        }
+            val mainQuality = remember(model.tracks) {
+                model.tracks.albumFormatGroups().maxByOrNull { it.value.size }?.key
+            }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AudiophileBlack)
-        ) {
-            AlbumEditorialBackground(model.album, Modifier.fillMaxWidth().height(600.dp))
-
-            // ── Layer 1: Main scrollable content ───────────────────────────────────
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 64.dp, bottom = scaledShellBottomPadding + 24.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AudiophileBlack)
             ) {
-                // Hero — album artwork + title + artist info row
-                item(key = "hero") {
-                    model.album?.let { album ->
-                        AlbumEditorialHero(
-                            album = album,
-                            onArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(album.artistName)) },
-                        )
-                    }
-                }
+                AlbumEditorialBackground(
+                    model.album,
+                    Modifier.fillMaxWidth().height(600.dp)
+                        .graphicsLayer { alpha = 1f - topBarAlphaProvider() },
+                )
 
-                item(key = "signal") {
-                    AlbumEditorialSignalLine(model, Modifier.padding(top = 10.dp))
-                }
-                item(key = "actions") {
-                    AlbumEditorialActions(
-                        isLiked = model.isLiked,
-                        onPlay = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
-                        onShuffle = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
-                        onLike = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
-                        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
-                    )
-                }
-
-                // ── Tracklist ──────────────────────────────────────────────────────
-                if (model.tracks.isEmpty()) {
-                    item(key = "empty") {
-                        LibraryEmptyState(
-                            icon = Icons.Filled.Album,
-                                title = stringResource(R.string.album_overview_empty_tracks_title),
-                                message = stringResource(R.string.album_overview_empty_tracks_message),
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp)
-                        )
-                    }
-                } else {
-                    tracksByDisc.forEach { (disc, discTracks) ->
-                        if (model.discCount > 1) {
-                            item(key = "disc_$disc") {
-                                LetterHeader(
-                                    letter = stringResource(R.string.library_disc_label, disc),
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                        itemsIndexed(items = discTracks, key = { _, track -> track.id }) { index, track ->
-                            val isPlaying by remember(track.id) {
-                                derivedStateOf { playingTrackIdProvider() == track.id }
-                            }
-                            AlbumEditorialTrackRow(
-                                track = track,
-                                trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
-                                isPlaying = isPlaying,
-                                showSpec = track.audioFormat.toLibraryTrackQuality() != mainQuality,
-                                onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
-                                onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
-                                onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
-                                onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
-                                onGoToArtist = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) },
-                                modifier = Modifier.padding(horizontal = 8.dp),
+                // ── Layer 1: Main scrollable content ───────────────────────────────────
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 64.dp, bottom = scaledShellBottomPadding + 24.dp)
+                ) {
+                    // Hero — album artwork + title + artist info row
+                    item(key = "hero") {
+                        model.album?.let { album ->
+                            AlbumEditorialHero(
+                                album = album,
+                                onArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(album.artistName)) },
                             )
                         }
                     }
-                }
 
-                if (model.relatedAlbums.isNotEmpty()) {
-                    item(key = "related_albums") {
-                        AlbumEditorialRelatedSection(
-                            artistName = model.album?.artistName.orEmpty(),
-                            albums = model.relatedAlbums,
-                            onArtistClick = { model.album?.let { onEvent(AlbumOverviewUiEvent.OpenArtist(it.artistName)) } },
-                            onAlbumClick = { onEvent(AlbumOverviewUiEvent.OpenAlbum(it)) },
-                            modifier = Modifier.padding(top = 32.dp),
+                    item(key = "signal") {
+                        AlbumEditorialSignalLine(model, Modifier.padding(top = 10.dp))
+                    }
+                    item(key = "actions") {
+                        AlbumEditorialActions(
+                            isLiked = model.isLiked,
+                            onPlay = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
+                            onShuffle = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
+                            onLike = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
+                            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
                         )
                     }
+
+                    // ── Tracklist ──────────────────────────────────────────────────────
+                    if (model.tracks.isEmpty()) {
+                        item(key = "empty") {
+                            LibraryEmptyState(
+                                icon = Icons.Filled.Album,
+                                    title = stringResource(R.string.album_overview_empty_tracks_title),
+                                    message = stringResource(R.string.album_overview_empty_tracks_message),
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp)
+                            )
+                        }
+                    } else {
+                        tracksByDisc.forEach { (disc, discTracks) ->
+                            if (model.discCount > 1) {
+                                item(key = "disc_$disc") {
+                                    LetterHeader(
+                                        letter = stringResource(R.string.library_disc_label, disc),
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                            itemsIndexed(items = discTracks, key = { _, track -> track.id }) { index, track ->
+                                val isPlaying by remember(track.id) {
+                                    derivedStateOf { playingTrackIdProvider() == track.id }
+                                }
+                                AlbumEditorialTrackRow(
+                                    track = track,
+                                    trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
+                                    isPlaying = isPlaying,
+                                    showSpec = track.audioFormat.albumFormatKey() != mainQuality,
+                                    onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
+                                    onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
+                                    onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
+                                    onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
+                                    onGoToArtist = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) },
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (model.relatedAlbums.isNotEmpty()) {
+                        item(key = "related_albums") {
+                            AlbumEditorialRelatedSection(
+                                artistName = model.album?.artistName.orEmpty(),
+                                albums = model.relatedAlbums,
+                                onArtistClick = { model.album?.let { onEvent(AlbumOverviewUiEvent.OpenArtist(it.artistName)) } },
+                                onAlbumClick = { onEvent(AlbumOverviewUiEvent.OpenAlbum(it)) },
+                                modifier = Modifier.padding(top = 32.dp),
+                            )
+                        }
+                    }
+
+                    item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
                 }
 
-                item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
-            }
+                AlbumEditorialTopBar(
+                    title = model.album?.title.orEmpty(),
+                    collapseFraction = topBarAlphaProvider,
+                    onBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
+                    onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
+                    onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
+                    onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker) },
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
 
-            AlbumEditorialTopBar(
-                title = model.album?.title.orEmpty(),
-                collapseFraction = topBarAlphaProvider,
-                onBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
-                onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
-                onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
-                onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker) },
-                modifier = Modifier.align(Alignment.TopStart),
-            )
+                if (model.playlistPickerTracks.isNotEmpty()) {
+                    PlaylistPickerDialog(
+                        playlists = model.playlists,
+                        onDismiss = { onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker) },
+                        onPlaylistSelected = { playlistId ->
+                            onEvent(AlbumOverviewUiEvent.AddTrackToPlaylist(playlistId))
+                        }
+                    )
+                }
 
-            if (model.playlistPickerTracks.isNotEmpty()) {
-                PlaylistPickerDialog(
-                    playlists = model.playlists,
-                    onDismiss = { onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker) },
-                    onPlaylistSelected = { playlistId ->
-                        onEvent(AlbumOverviewUiEvent.AddTrackToPlaylist(playlistId))
-                    }
+                // ── Layer 4: Snackbar ─────────────────────────────────────────────────
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = scaledShellBottomPadding + 8.dp)
                 )
             }
-
-            // ── Layer 4: Snackbar ─────────────────────────────────────────────────
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = scaledShellBottomPadding + 8.dp)
-            )
         }
     }
 }

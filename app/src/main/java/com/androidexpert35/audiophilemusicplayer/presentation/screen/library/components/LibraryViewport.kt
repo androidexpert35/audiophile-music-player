@@ -42,8 +42,8 @@ internal fun libraryLayoutScale(widthDp: Float): Float =
  * Lays the Library out on the 390 dp Editorial frame whatever the phone's display size.
  *
  * Inside [content], 1 dp is one artboard px of the current screen width (see
- * [libraryLayoutScale]); Android's font scale is kept, so a user who enlarged text still
- * gets larger text. Touch targets keep at least 48 system dp, and the floating shell's
+ * [libraryLayoutScale]); Android's font scale is retained by default; album Editorial content uses the fixed
+ * reference scale to prevent manufacturer text magnification from changing its layout. Touch targets keep at least 48 system dp, and the floating shell's
  * bottom padding, which is measured in system dp, is converted to the scaled unit before
  * it is handed to [content]. Popups opened from inside (menus) follow the same scale.
  *

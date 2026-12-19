@@ -177,14 +177,15 @@ fallback, and uses the existing HD badge for lossless tracks; do not create a pa
 
 Reference: `docs/design/album-editorial/album-mockup.html` and its implementation prompt.
 The album uses the 390 dp `LibraryViewport` with a fixed reference font scale to keep the
-same composition across manufacturer display zoom settings. The shell bottom inset is
+same composition across manufacturer display zoom settings. Roboto and Roboto Mono are
+bundled with their OFL licenses for consistent album typography. The shell bottom inset is
 converted to the scaled unit and the system status-bar inset uses the original density.
 
 - `AlbumEditorialHero` centers the 240 dp artwork, album title and tappable artist.
   `AlbumEditorialBackground` draws a cover-colour wash, while `AlbumEditorialTopBar` keeps
   Back and album overflow actions accessible and reveals the title on scroll.
 - `AlbumEditorialSignalLine` reuses `LibraryTrackSpecFormatter` and `QualityBadge`, including
-  mixed-quality counts; `AlbumEditorialActions` uses the shared playback pills.
+  mixed-quality counts and separate resolutions within a quality class; `AlbumEditorialActions` uses the shared playback pills.
 - `AlbumEditorialTrackRow` uses disc headers only on multi-disc albums, 52 dp rows,
   selective file specs, a per-row derived playing state, and shared reduced-motion-aware
   equaliser bars and track overflow menus.

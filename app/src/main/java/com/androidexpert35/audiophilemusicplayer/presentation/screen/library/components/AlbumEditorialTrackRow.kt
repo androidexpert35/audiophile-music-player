@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +30,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.TrackOptionsMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRobotoMono
 
 /**
  * Show a numbered album track, highlighting playback and displaying exceptional file specs.
@@ -80,7 +80,7 @@ internal fun AlbumEditorialTrackRow(
             } else {
                 Text(
                     text = trackNumber.toString(),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = EditorialRobotoMono,
                     fontSize = 13.sp,
                     color = muted,
                 )
@@ -99,7 +99,7 @@ internal fun AlbumEditorialTrackRow(
                 Text(
                     text = spec,
                     fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = EditorialRobotoMono,
                     color = muted,
                     maxLines = 1,
                 )
@@ -117,6 +117,7 @@ internal fun AlbumEditorialTrackRow(
             onGoToArtist = onGoToArtist,
             modifier = Modifier.size(32.dp, 44.dp),
             triggerSize = 32.dp,
+            triggerHeight = 44.dp,
         )
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -45,7 +46,8 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param iconTint Optional explicit tint for the three-dots trigger icon.
  * @param modifier Optional modifier for the menu anchor.
  * @param onToggleLike Callback adding or removing the track from the liked songs, or `null` to hide it.
- * @param triggerSize Size of the overflow button.
+ * @param triggerSize Width of the overflow button.
+ * @param triggerHeight Height of the overflow button.
  * @param triggerDescription Accessibility label for a context-specific menu.
  * @param isLiked Whether the track is liked; picks the like or unlike label.
  */
@@ -61,6 +63,7 @@ internal fun TrackOptionsMenu(
     onToggleLike: (() -> Unit)? = null,
     isLiked: Boolean = false,
     triggerSize: Dp = 36.dp,
+    triggerHeight: Dp = triggerSize,
     triggerDescription: String? = null,
 ) {
     if (onPlayNext == null && onAddToQueue == null && onAddToPlaylist == null &&
@@ -71,10 +74,10 @@ internal fun TrackOptionsMenu(
 
     var isVisible by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         IconButton(
             onClick = { isVisible = true },
-            modifier = Modifier.size(triggerSize)
+            modifier = Modifier.size(width = triggerSize, height = triggerHeight)
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,

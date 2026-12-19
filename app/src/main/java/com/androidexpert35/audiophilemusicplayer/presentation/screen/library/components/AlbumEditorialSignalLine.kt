@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.QualityBadge
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRobotoMono
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryTrackQuality
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.toLibraryTrackQuality
@@ -32,28 +32,50 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
  */
 @Composable
 internal fun AlbumEditorialSignalLine(model: AlbumOverviewUiModel, modifier: Modifier = Modifier) {
-    val counts = remember(model.tracks) {
-        model.tracks.groupingBy { it.audioFormat.toLibraryTrackQuality() }.eachCount()
+    val formatGroups = remember(model.tracks) { model.tracks.albumFormatGroups() }
+    val counts = remember(formatGroups) {
+        formatGroups.entries.groupBy { it.key.toLibraryTrackQuality() }
+            .mapValues { (_, entries) -> entries.sumOf { it.value.size } }
     }
     val trackCount = model.tracks.size
-    val isMixed = counts.size > 1
-    val representative = remember(model.tracks) { model.tracks.firstOrNull() }
-    val spec = remember(representative) { representative?.let { LibraryTrackSpecFormatter.build(it, codecFirst = true) } }
+    val isMixed = formatGroups.size > 1
+    val representative = formatGroups.values.firstOrNull()?.firstOrNull()
+    val spec = remember(representative) {
+        representative?.let { LibraryTrackSpecFormatter.build(it, codecFirst = true) }
+    }
     val count = pluralStringResource(R.plurals.library_track_count, trackCount, trackCount)
     val duration = stringResource(R.string.format_duration_minutes_short, model.totalDurationMs / 60_000L)
     val detail = if (isMixed) {
-        val categoryLabels = counts.entries.sortedByDescending { it.value }.map { (quality, amount) ->
-            val label = when (quality) {
-                LibraryTrackQuality.HI_RES -> stringResource(R.string.library_quality_filter_hires)
-                LibraryTrackQuality.DSD -> stringResource(R.string.library_quality_filter_dsd)
-                LibraryTrackQuality.LOSSLESS -> stringResource(R.string.album_editorial_cd)
-                LibraryTrackQuality.LOSSY -> stringResource(R.string.library_quality_filter_lossy)
+        val categoryLabels = if (counts.size > 1) {
+            counts.entries.sortedByDescending { it.value }.map { (quality, amount) ->
+                val label = when (quality) {
+                    LibraryTrackQuality.HI_RES -> stringResource(R.string.library_quality_filter_hires)
+                    LibraryTrackQuality.DSD -> stringResource(R.string.library_quality_filter_dsd)
+                    LibraryTrackQuality.LOSSLESS -> {
+                        val allCd = formatGroups.keys.filter { it.toLibraryTrackQuality() == quality }
+                            .all { it.bitDepth == 16 && it.sampleRateHz == 44_100 }
+                        stringResource(if (allCd) R.string.album_editorial_cd else R.string.library_quality_filter_lossless)
+                    }
+                    LibraryTrackQuality.LOSSY -> stringResource(R.string.library_quality_filter_lossy)
+                }
+                "$amount $label"
             }
-            "$amount $label"
-        }.joinToString(", ")
-        stringResource(R.string.album_editorial_mixed, categoryLabels)
+        } else {
+            // Different resolutions/codecs within the same broad quality class still form a mixed album.
+            formatGroups.values.sortedByDescending { it.size }.map { tracks ->
+                val format = LibraryTrackSpecFormatter.build(tracks.first(), codecFirst = true)
+                val label = format.specText.ifBlank { stringResource(R.string.common_unknown) }
+                "${tracks.size} $label"
+            }
+        }
+        stringResource(R.string.album_editorial_mixed, categoryLabels.joinToString(", "))
     } else {
-        spec?.specText.orEmpty()
+        // A lossy album can use variable bitrates even when codec and resolution match.
+        val uniformSpec = remember(model.tracks) {
+            model.tracks.map { LibraryTrackSpecFormatter.build(it, codecFirst = true).specText }
+                .distinct().singleOrNull()
+        }
+        uniformSpec ?: model.codecSummary
     }
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = LibraryEditorialTokens.PagePadding),
@@ -68,7 +90,7 @@ internal fun AlbumEditorialSignalLine(model: AlbumOverviewUiModel, modifier: Mod
             modifier = Modifier.weight(1f, fill = false),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = EditorialRobotoMono,
             fontSize = 11.sp,
         )
     }
