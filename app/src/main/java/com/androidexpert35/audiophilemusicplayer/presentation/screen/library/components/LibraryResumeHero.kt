@@ -87,7 +87,7 @@ internal fun LibraryResumeHero(
             .height(LibraryEditorialTokens.HeroHeight)
             .border(LibraryEditorialTokens.StrokeWidth, AudiophileArtworkHairline, shape)
             .clip(shape)
-            .clickable(onClick = onOpen),
+            .clickable(onClickLabel = stringResource(R.string.cd_open_album), onClick = onOpen),
     ) {
         TrackAlbumArtwork(
             track = track,

@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
-import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.facetsFor
@@ -65,8 +65,8 @@ fun LibraryGridContent(
         columns = GridCells.Fixed(columnCount),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = LibraryEditorialTokens.PagePadding,
+            end = LibraryEditorialTokens.PagePadding,
             top = 0.dp,
             bottom = shellBottomPadding + 8.dp
         ),
@@ -86,8 +86,8 @@ fun LibraryGridContent(
                     onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
                     onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) },
                     onSetQualityFilter = { onEvent(LibraryUiEvent.SetQualityFilter(it)) },
-                    // The grid's own 12 dp inset plus 4 dp lands on the 16 dp page edge.
-                    horizontalPadding = 4.dp,
+                    // The grid's own 16 dp page inset already pads the sides.
+                    horizontalPadding = 0.dp,
                     modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
                 )
             } else {

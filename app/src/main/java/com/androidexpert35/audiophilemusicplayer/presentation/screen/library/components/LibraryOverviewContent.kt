@@ -11,6 +11,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.PlaylistUiModel
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,7 +73,11 @@ internal fun LibraryOverviewContent(
                     positionInAlbum = position,
                     albumSize = queue.size,
                     onPlay = { onEvent(LibraryUiEvent.ResumeListening) },
-                    onOpen = { onEvent(LibraryUiEvent.OpenTrackAlbum(track)) },
+                    onOpen = {
+                        onEvent(
+                            if (track.albumId > 0L) LibraryUiEvent.OpenTrackAlbum(track) else LibraryUiEvent.ResumeListening
+                        )
+                    },
                     modifier = pagePadding.padding(top = LibraryEditorialTokens.HeroTopGap),
                 )
             }
@@ -92,7 +102,10 @@ internal fun LibraryOverviewContent(
                 items(items = model.recentlyAddedAlbums, key = { album -> album.key }) { album ->
                     LibraryRecentAlbumCard(
                         album = album,
-                        onClick = { onEvent(LibraryUiEvent.OpenTrackAlbum(album.coverTrack)) },
+                        // Untagged files have no album screen, so their card is not clickable.
+                        onClick = album.coverTrack.takeIf { it.albumId > 0L }?.let { track ->
+                            { onEvent(LibraryUiEvent.OpenTrackAlbum(track)) }
+                        },
                     )
                 }
             }
@@ -120,5 +133,58 @@ internal fun LibraryOverviewContent(
                 )
             }
         }
+    }
+}
+
+private val previewTracks = List(4) { index ->
+    Track(
+        id = index.toLong() + 1L,
+        title = "Track ${index + 1}",
+        artistName = "Aria Lenz",
+        albumTitle = listOf("Night Sessions", "Polar Studies", "Copper Lines", "Glass Harbour")[index],
+        albumId = index.toLong() + 10L,
+        durationMs = 240_000L,
+        uri = "content://tracks/$index",
+        trackNumber = 1,
+        discNumber = 1,
+        audioFormat = AudioFormat(96_000, 24, 2, AudioCodec.FLAC, isLossless = true),
+        fileSizeBytes = 90_000_000L,
+        dateAdded = index.toLong(),
+    )
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF090B10, heightDp = 844)
+@Composable
+private fun LibraryOverviewContentPreview() {
+    AudiophileMusicPlayerTheme {
+        LibraryOverviewContent(
+            model = LibraryUiModel(
+                tracks = previewTracks,
+                recentlyPlayedTrackIds = listOf(1L),
+                playlists = listOf(
+                    PlaylistUiModel(
+                        id = "notti.m3u",
+                        name = "Notti Hi-Res",
+                        trackCount = 42,
+                        albumArtUris = emptyList(),
+                        totalDurationMs = 11_880_000L,
+                    ),
+                ),
+            ),
+            shellBottomPadding = 0.dp,
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF090B10, name = "Overview – no history")
+@Composable
+private fun LibraryOverviewContentNoHistoryPreview() {
+    AudiophileMusicPlayerTheme {
+        LibraryOverviewContent(
+            model = LibraryUiModel(tracks = previewTracks),
+            shellBottomPadding = 0.dp,
+            onEvent = {},
+        )
     }
 }

@@ -151,7 +151,7 @@ Reference: Claude Design artboards `project/Editorial.dc.html` (Panoramica) and
   `AudioFormat.toLibraryTrackQuality()` classifies DSD, Hi-Res (lossless above 16 bit or 48 kHz),
   Lossless and Lossy; this Hi-Res rule is stricter than the player's signal line on purpose.
   Letter headers (`trackLetterGroups`) show only under the alphabetical sort, which uses
-  `libraryTitleComparator()` — the same key as the groups, so groups are contiguous and the row
+  `sortedByLibraryTitle()` — the same key as the groups, so groups are contiguous and the row
   order equals the queue order.
 - **Row** `EditorialTrackRow` (62 dp): cover, title, "artista · album", `QualityBadge` (shared
   `PlayerQualityTag`: gold HI-RES, violet DSD64/128) over a monospace spec from

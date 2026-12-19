@@ -12,14 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
@@ -30,30 +26,28 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
  * One 150 dp cover of the Panoramica "Nuovi nella cartella" row, with title and artist.
  *
  * @param album Recently added album.
- * @param onClick Opens the album overview.
+ * @param onClick Opens the album overview, or `null` when the album has no screen (untagged files).
  * @param modifier Optional [Modifier] for the card.
  */
 @Composable
 internal fun LibraryRecentAlbumCard(
     album: LibraryRecentAlbum,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner)
-    val coverDescription = stringResource(R.string.cd_album_cover, album.title)
     Column(
         modifier = modifier
             .width(LibraryEditorialTokens.CarouselCoverSize)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         TrackAlbumArtwork(
             track = album.coverTrack,
             shape = shape,
             modifier = Modifier
                 .size(LibraryEditorialTokens.CarouselCoverSize)
-                .border(LibraryEditorialTokens.StrokeWidth, AudiophileArtworkHairline, shape)
-                .semantics { contentDescription = coverDescription },
+                .border(LibraryEditorialTokens.StrokeWidth, AudiophileArtworkHairline, shape),
         )
         Text(
             text = album.title,

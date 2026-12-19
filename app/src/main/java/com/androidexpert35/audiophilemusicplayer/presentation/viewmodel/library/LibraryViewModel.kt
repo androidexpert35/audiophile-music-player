@@ -276,7 +276,7 @@ class LibraryViewModel @Inject constructor(
 
     /** Opens the album overview screen for the given track's album, if it has one. */
     private fun openTrackAlbum(track: Track) {
-        if (track.albumId == 0L) return
+        if (track.albumId <= 0L) return
         navigateToRoute(AppRoutes.albumOverviewRoute(track.albumId))
     }
 

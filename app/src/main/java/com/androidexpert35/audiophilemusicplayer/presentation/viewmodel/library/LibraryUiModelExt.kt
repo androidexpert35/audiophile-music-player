@@ -15,7 +15,7 @@ internal fun LibraryUiModel.withSortApplied(): LibraryUiModel {
     val sortedTracks = when (sortOrders[LibraryContentType.TRACKS]) {
         LibrarySortOrder.RECENTLY_ADDED -> tracks.sortedByDescending { it.dateAdded }
         // Same key as the letter headers, so groups stay contiguous and match the queue.
-        LibrarySortOrder.ALPHABETICAL -> tracks.sortedWith(libraryTitleComparator())
+        LibrarySortOrder.ALPHABETICAL -> tracks.sortedByLibraryTitle()
         LibrarySortOrder.RECENTLY_PLAYED -> tracks.sortedWith { first, second ->
             val firstPosition = recentlyPlayedIndex[first.id] ?: Int.MAX_VALUE
             val secondPosition = recentlyPlayedIndex[second.id] ?: Int.MAX_VALUE

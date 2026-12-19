@@ -396,7 +396,7 @@
     <string name="library_quality_filter_lossy">Lossy</string>
     <string name="cd_library_quality_filter">Filtra per qualità</string>
     <string name="library_sort_title_a_z">Titolo A–Z</string>
-    <string name="cd_library_sort">Ordina: %1$s</string>
+    <string name="cd_library_sort">Ordina e vista: %1$s</string>
     <string name="cd_now_playing">In riproduzione</string>
     <string name="library_quality_filter_empty_title">Nessun brano in questa qualità</string>
     <string name="library_quality_filter_empty_message">Scegli un altro filtro per vedere il resto della libreria.</string>
@@ -409,7 +409,7 @@
     <string name="library_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="library_duration_minutes">%1$d min</string>
     <string name="library_playlist_summary">%1$s · %2$s</string>
-    <string name="cd_album_cover">Copertina di %1$s</string>
+    <string name="cd_open_album">Apri album</string>
     <string name="track_like_action">Aggiungi ai brani preferiti</string>
     <string name="track_unlike_action">Rimuovi dai brani preferiti</string>
     <string name="library_track_position">brano %1$d di %2$d</string>

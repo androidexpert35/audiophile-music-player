@@ -46,10 +46,10 @@ class LibraryLetterGroupTest {
     }
 
     @Test
-    fun `the title comparator keeps groups contiguous so rows and queue share one order`() {
+    fun `the title sort keeps groups contiguous so rows and queue share one order`() {
         val sorted = listOf(
             track(1, "Zed"), track(2, "Élan"), track(3, "1999"), track(4, "echo"), track(5, " Apple"), track(6, "Яблоко"),
-        ).sortedWith(libraryTitleComparator())
+        ).sortedByLibraryTitle()
 
         val groups = sorted.groupByTitleInitial()
         assertEquals(listOf(LIBRARY_NON_LETTER_GROUP, "A", "E", "Z"), groups.map { it.letter })

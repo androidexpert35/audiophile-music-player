@@ -1,25 +1,18 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -33,18 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
-import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibrarySortOrder
 
 /**
@@ -156,4 +147,17 @@ private fun LibrarySortOrder.toShortLabel(): String = when (this) {
     LibrarySortOrder.ALPHABETICAL -> stringResource(R.string.library_sort_title_a_z)
     LibrarySortOrder.RECENTLY_ADDED -> stringResource(R.string.library_sort_recently_added)
     LibrarySortOrder.RECENTLY_PLAYED -> stringResource(R.string.library_sort_recently_played)
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF090B10, name = "LibrarySortMenuLabel – list")
+@Composable
+private fun LibrarySortMenuLabelPreview() {
+    AudiophileMusicPlayerTheme {
+        LibrarySortMenuLabel(
+            sortOrder = LibrarySortOrder.ALPHABETICAL,
+            isGridView = false,
+            onSetSortOrder = {},
+            onToggleViewMode = {},
+        )
+    }
 }
