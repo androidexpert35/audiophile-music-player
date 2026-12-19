@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,10 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,9 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
-
-private const val PAYPAL_URL = "https://www.paypal.com/paypalme/androidexpert35"
 
 /**
  * Card that opens the project's PayPal page for optional community support.
@@ -38,9 +37,10 @@ fun DonationCard(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
 
     Surface(
-        onClick = { uriHandler.openUri(PAYPAL_URL) },
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = MaterialTheme.shapes.large,
+        onClick = { uriHandler.openUri(SettingsLinks.DONATION) },
+        color = SettingsEditorialTokens.CardFill,
+        shape = RoundedCornerShape(SettingsEditorialTokens.GroupCorner),
+        border = BorderStroke(LibraryEditorialTokens.StrokeWidth, LibraryEditorialTokens.Hairline),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -52,14 +52,15 @@ fun DonationCard(modifier: Modifier = Modifier) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    .size(SettingsEditorialTokens.TileSize)
+                    .background(SettingsTileTint.GOLD.background, RoundedCornerShape(SettingsEditorialTokens.TileCorner)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Coffee,
+                    imageVector = SettingsLineIcons.Coffee,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = SettingsTileTint.GOLD.foreground,
+                    modifier = Modifier.size(SettingsEditorialTokens.TileIconSize),
                 )
             }
             Column(
@@ -69,18 +70,18 @@ fun DonationCard(modifier: Modifier = Modifier) {
                 Text(
                     text = stringResource(R.string.settings_donation_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = stringResource(R.string.settings_donation_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = SettingsEditorialTokens.SubtitleColor,
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = SettingsEditorialTokens.CaptionColor,
             )
         }
     }

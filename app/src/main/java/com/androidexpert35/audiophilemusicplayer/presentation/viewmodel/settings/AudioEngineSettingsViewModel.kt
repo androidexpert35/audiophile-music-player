@@ -99,6 +99,7 @@ class AudioEngineSettingsViewModel @Inject constructor(
             is AudioEngineSettingsUiEvent.SetSueEnabled -> handleSetSueEnabled(event.enabled)
             is AudioEngineSettingsUiEvent.SetHiResRemasterEnabled ->
                 handleSetHiResRemasterEnabled(event.enabled)
+            AudioEngineSettingsUiEvent.NavigateBack -> navigateUp()
         }
     }
 

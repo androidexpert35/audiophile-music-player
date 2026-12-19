@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
@@ -109,7 +110,7 @@ private fun BottomNavItem(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = destination.icon,
+            painter = painterResource(destination.iconRes),
             contentDescription = stringResource(destination.labelRes),
             tint = if (selected) {
                 MaterialTheme.colorScheme.primary

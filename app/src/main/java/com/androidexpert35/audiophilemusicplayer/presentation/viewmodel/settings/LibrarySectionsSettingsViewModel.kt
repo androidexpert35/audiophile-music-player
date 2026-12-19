@@ -70,6 +70,7 @@ class LibrarySectionsSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: LibrarySectionsSettingsUiEvent) {
         when (event) {
+            LibrarySectionsSettingsUiEvent.NavigateBack -> navigateUp()
             is LibrarySectionsSettingsUiEvent.ToggleVisibility -> handleToggleVisibility(event.section)
             is LibrarySectionsSettingsUiEvent.MoveSection -> handleMoveSection(event.fromIndex, event.toIndex)
         }

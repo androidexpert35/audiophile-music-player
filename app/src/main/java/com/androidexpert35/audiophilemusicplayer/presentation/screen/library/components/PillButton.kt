@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,9 +44,13 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param modifier Optional [Modifier] for the pill.
  * @param leadingIcon Optional icon drawn before the label (full size only).
  * @param compact Whether to use the smaller filter-pill size.
+ * @param enabled When `false` the pill is dimmed and ignores taps.
  * @param isSelected Selection state exposed to accessibility for toggle-like pills;
  *   `null` for plain action buttons.
  */
+/** Opacity of a disabled pill. */
+private const val DisabledAlpha = 0.5f
+
 @Composable
 internal fun PillButton(
     text: String,
@@ -55,6 +60,7 @@ internal fun PillButton(
     leadingIcon: ImageVector? = null,
     compact: Boolean = false,
     isSelected: Boolean? = null,
+    enabled: Boolean = true,
 ) {
     val (container, content) = when (style) {
         PillButtonStyle.PRIMARY -> MaterialTheme.colorScheme.primary to LibraryEditorialTokens.OnTeal
@@ -75,6 +81,7 @@ internal fun PillButton(
     Row(
         modifier = modifier
             .height(height)
+            .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
             .background(container)
             .then(
@@ -87,9 +94,14 @@ internal fun PillButton(
             .then(
                 if (isSelected != null) {
                     // Filter pills behave as one-of-many choices inside a selectableGroup.
-                    Modifier.selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+                    Modifier.selectable(
+                        selected = isSelected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = onClick,
+                    )
                 } else {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                    Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 },
             )
             .padding(horizontal = horizontalPadding),
