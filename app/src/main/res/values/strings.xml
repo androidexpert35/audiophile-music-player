@@ -88,7 +88,6 @@
 
     <!-- Player Screen — Content Descriptions -->
     <string name="cd_album_art">Album art for %1$s</string>
-    <string name="cd_toggle_favorite">Toggle favorite</string>
     <string name="cd_share_track">Share track</string>
     <string name="cd_more_options">More options</string>
     <string name="cd_player_output_menu">Playback output actions</string>
@@ -100,7 +99,6 @@
     <string name="cd_repeat">Repeat</string>
     <string name="cd_audio_info">Audio quality details</string>
     <string name="cd_open_playback_queue">Open playback queue</string>
-    <string name="cd_open_track_destinations">Open album and artist destinations</string>
     <string name="cd_open_lossy_restorer_info">Open Lossy Restorer information</string>
     <string name="cd_remove_music_folder">Remove music folder</string>
     <string name="cd_open_hires_remaster_info">Open Hi-Res Remaster information</string>
@@ -358,14 +356,8 @@
     <string name="player_queue_position">Queue %1$d of %2$d</string>
     <string name="player_queue_unknown">Queue ready</string>
     <string name="player_playback_panel_title">Playback controls</string>
-    <string name="player_queue_action">Queue</string>
-    <string name="player_go_to_action">Go to</string>
     <string name="player_queue_dialog_title">Playback queue</string>
     <string name="player_queue_empty_message">No queued tracks are available right now.</string>
-    <string name="player_go_to_dialog_title">Go to</string>
-    <string name="player_go_to_dialog_message">Choose a destination for %1$s.</string>
-    <string name="player_go_to_album_title">Album</string>
-    <string name="player_go_to_artist_title">Artist</string>
     <string name="player_empty_title">No music is playing yet</string>
     <string name="player_empty_message">Start a track from your library to see artwork, queue details, and expressive playback controls here.</string>
     <string name="player_queue_sheet_title">Up Next</string>
@@ -570,8 +562,23 @@
     <string name="player_dac_release_failed">The DAC could not be released. Try again.</string>
 
     <!-- Lyrics -->
-    <string name="player_lyrics_action">Lyrics</string>
     <string name="cd_open_lyrics">Open lyrics</string>
+    <!-- Now-playing redesign (Variant B) -->
+    <string name="cd_close_player">Close player</string>
+    <string name="player_from_the_album">FROM THE ALBUM</string>
+    <string name="cd_player_more_actions">More actions: go to album or artist</string>
+    <string name="player_hires_tag">HI-RES</string>
+    <string name="cd_player_seek">Track position</string>
+    <string name="player_seek_state">%1$s of %2$s</string>
+    <string name="player_state_on">On</string>
+    <string name="player_state_off">Off</string>
+    <string name="player_repeat_state_all">Repeat all</string>
+    <string name="player_repeat_state_one">Repeat one</string>
+    <string name="player_output_usb_dac">USB DAC</string>
+    <string name="player_output_bluetooth">Bluetooth</string>
+    <string name="player_output_wired">Wired headphones</string>
+    <string name="player_output_speaker">Phone speaker</string>
+    <string name="cd_player_output">Audio output: %1$s. Open audio details</string>
     <string name="lyrics_loading">Loading lyrics…</string>
     <string name="lyrics_not_found">Lyrics not available for this track.</string>
     <string name="lyrics_instrumental">This track is instrumental.</string>

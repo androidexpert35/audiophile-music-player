@@ -4,25 +4,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import kotlin.math.roundToInt
 
 /**
- * Builds the secondary marquee line for the now-playing metadata row.
- *
- * Concatenates the artist name and album title with a separator, omitting
- * blank or duplicate entries. Uses [String.map], [String.filter], and
- * Uses `map`, `filter`, and `joinToString` — call-site must wrap this in `remember(track.id)`
- * to avoid allocating on every recomposition.
- *
- * @param track Track whose metadata is formatted into the supporting string.
- * @return Formatted string such as `"Miles Davis • Kind of Blue"`, or a
- *   single segment when artist and album are identical.
- */
-internal fun buildTrackSupportingText(track: Track): String =
-    listOf(track.artistName, track.albumTitle)
-        .map(String::trim)
-        .filter(String::isNotEmpty)
-        .distinct()
-        .joinToString(separator = " • ")
-
-/**
  * Estimates the encoded bitrate from file size and duration until live telemetry
  * becomes available from the playback engine.
  *
