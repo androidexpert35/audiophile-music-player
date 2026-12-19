@@ -538,7 +538,7 @@
     <string name="cd_open_lyrics">Vedi testo</string>
     <!-- Now-playing redesign (Variant B) -->
     <string name="cd_close_player">Chiudi player</string>
-    <string name="player_from_the_album">DALL\'ALBUM</string>
+    <string name="player_from_the_album">Dall\'album</string>
     <string name="cd_player_more_actions">Altre azioni: vai ad album o artista</string>
     <string name="player_hires_tag">HI-RES</string>
     <string name="cd_player_seek">Posizione nel brano</string>

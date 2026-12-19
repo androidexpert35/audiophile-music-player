@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -194,7 +193,7 @@ internal fun SeekBar(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .visualHeight(PlayerLayoutTokens.SeekBarHeight)
+                .designBounds(PlayerLayoutTokens.SeekBarHeight, PlayerLayoutTokens.SeekThumbInset)
                 .semantics {
                     contentDescription = seekDescription
                     stateDescription = seekState
@@ -228,9 +227,9 @@ internal fun SeekBar(
 }
 
 /**
- * Zero-width thumb: the slider then gives the track its full width and centres the thumb
- * on the exact position, as in the design. The dot and its halo are drawn around the
- * zero-width box.
+ * Near-zero-width thumb. M3 still gives it its 4 dp minimum handle width, which insets the
+ * track by 2 dp per side; [designBounds] cancels that inset. The dot and its halo are drawn
+ * around the narrow box, centred on the exact position.
  */
 @Composable
 private fun SeekThumb(color: Color, haloColor: Color, haloWidth: Dp) {
@@ -270,17 +269,23 @@ private fun SeekTrack(sliderState: SliderState, activeColor: Color, inactiveColo
 }
 
 /**
- * Lays the content out at its own (touch-sized) height but reports only [height] to the
- * parent, centring the content on it. The slider keeps a 48 dp touch area that overlaps
- * the gaps above and below, while the column spacing follows the 16 dp visual height.
+ * Fits the M3 slider to the design box.
+ *
+ * Vertically, the slider keeps its own 48 dp touch height but reports only [height] to
+ * the parent, centred on it, so the column spacing follows the 16 dp visual height while
+ * the touch area overlaps the gaps above and below. Horizontally, it is widened by
+ * [thumbInset] on each side, which cancels M3's half-thumb track inset so the track runs
+ * edge to edge as in the design.
  */
-private fun Modifier.visualHeight(height: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.designBounds(height: Dp, thumbInset: Dp): Modifier = layout { measurable, constraints ->
+    val insetPx = thumbInset.roundToPx()
+    val width = constraints.maxWidth
     val placeable = measurable.measure(
-        constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        Constraints.fixedWidth(width + insetPx * 2).copy(minHeight = 0, maxHeight = Constraints.Infinity)
     )
     val reportedHeight = height.roundToPx()
-    layout(placeable.width, reportedHeight) {
-        placeable.place(0, (reportedHeight - placeable.height) / 2)
+    layout(width, reportedHeight) {
+        placeable.place(-insetPx, (reportedHeight - placeable.height) / 2)
     }
 }
 

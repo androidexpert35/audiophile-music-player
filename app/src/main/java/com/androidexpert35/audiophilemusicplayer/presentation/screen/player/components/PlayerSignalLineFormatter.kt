@@ -46,7 +46,7 @@ internal object PlayerSignalLineFormatter {
         val streamInfo = telemetry.streamInfo
 
         val dsdRate = (streamInfo as? OutputStreamInfo.Dsd)?.sourceDsdRate
-            ?: dsdRateOf(audioFormat.codec)
+            ?: dsdRateOf(audioFormat)
         if (dsdRate != null) {
             return PlayerSignalLineSpec(
                 tag = PlayerQualityTag.Dsd(dsdRate.displayName),
@@ -86,8 +86,18 @@ internal object PlayerSignalLineFormatter {
         )
     }
 
-    /** Maps a DSD codec to its rate family, or `null` for any PCM codec. */
-    private fun dsdRateOf(codec: AudioCodec): DsdRate? = when (codec) {
+    /**
+     * Rate family of a DSD file, or `null` for PCM. The library tags every DSD file as
+     * [AudioCodec.DSD_64], so the stored sample rate decides the family; the codec is
+     * only the fallback when the rate is unknown.
+     */
+    private fun dsdRateOf(audioFormat: AudioFormat): DsdRate? = when (audioFormat.codec) {
+        AudioCodec.DSD_64, AudioCodec.DSD_128, AudioCodec.DSD_256 ->
+            DsdRate.fromSampleRate(audioFormat.sampleRateHz) ?: dsdRateOfCodec(audioFormat.codec)
+        else -> null
+    }
+
+    private fun dsdRateOfCodec(codec: AudioCodec): DsdRate? = when (codec) {
         AudioCodec.DSD_64 -> DsdRate.DSD64
         AudioCodec.DSD_128 -> DsdRate.DSD128
         AudioCodec.DSD_256 -> DsdRate.DSD256

@@ -27,11 +27,15 @@ internal object PlayerTimeFormatter {
      *
      * @param positionMs Displayed position in milliseconds.
      * @param durationMs Track duration in milliseconds.
-     * @return Label such as `"−7:48"`; `"−0:00"` when the duration is unknown or passed.
+     * @return Label such as `"−7:48"`, rounded up to whole seconds; `"−0:00"` when the
+     *   duration is unknown or passed.
      */
     fun formatRemaining(positionMs: Long, durationMs: Long): String {
         val remainingMs = (durationMs - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
-        return "$MINUS_SIGN${formatClock(remainingMs)}"
+        // Round up to whole seconds, so elapsed + remaining always adds up to the total
+        // (1:37.4 of 9:25 shows −7:48, not −7:47).
+        val roundedUpMs = (remainingMs + 999L) / 1000L * 1000L
+        return "$MINUS_SIGN${formatClock(roundedUpMs)}"
     }
 
     private fun formatClock(ms: Long): String {

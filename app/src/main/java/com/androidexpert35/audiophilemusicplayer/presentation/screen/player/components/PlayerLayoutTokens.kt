@@ -60,6 +60,12 @@ internal object PlayerLayoutTokens {
     /** Smallest gap kept between the transport row and the utility row on short screens. */
     val UtilityMinTop = 8.dp
 
+    /** Below this content height (landscape, split screen) the player scrolls instead. */
+    val ShortWindowHeight = 480.dp
+
+    /** Artwork size used while the player scrolls in a short window. */
+    val ShortWindowArtwork = 240.dp
+
     // --- Elements ---
 
     /** Visual size of the design's small icon buttons. */
@@ -68,9 +74,10 @@ internal object PlayerLayoutTokens {
     /** Touch box used for every small icon button. */
     val IconButtonTouch = 48.dp
 
-
     val HandleWidth = 36.dp
     val HandleHeight = 4.dp
+    val HandleCorner = 2.dp
+    const val HandleAlpha = 0.35f
 
     val HeaderChevronIcon = 24.dp
     val HeaderMoreIcon = 22.dp
@@ -94,6 +101,9 @@ internal object PlayerLayoutTokens {
     val SignalGap = 8.dp
     val SignalTextSize = 12.sp
     val TagTextSize = 9.sp
+
+    /** Line height of the 9 sp tag text, so the outlined tag stays about 17 dp tall. */
+    val TagLineHeight = 11.sp
     val TagLetterSpacing = 0.8.sp
     val TagCorner = 4.dp
     val TagBorder = 1.dp
@@ -106,6 +116,9 @@ internal object PlayerLayoutTokens {
     val SeekBarHeight = 16.dp
     val SeekTrackHeight = 4.dp
     val SeekThumb = 12.dp
+
+    /** Half of M3's minimum thumb width, cancelled so the track runs edge to edge. */
+    val SeekThumbInset = 2.dp
     val SeekHalo = 4.dp
     val SeekHaloDragging = 7.dp
     const val SeekHaloAlpha = 0.18f

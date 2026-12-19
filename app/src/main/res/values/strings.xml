@@ -565,7 +565,7 @@
     <string name="cd_open_lyrics">Open lyrics</string>
     <!-- Now-playing redesign (Variant B) -->
     <string name="cd_close_player">Close player</string>
-    <string name="player_from_the_album">FROM THE ALBUM</string>
+    <string name="player_from_the_album">From the album</string>
     <string name="cd_player_more_actions">More actions: go to album or artist</string>
     <string name="player_hires_tag">HI-RES</string>
     <string name="cd_player_seek">Track position</string>

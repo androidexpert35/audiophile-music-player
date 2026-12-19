@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
 /**
  * Small pill-shaped drag indicator displayed at the top of the player sheet.
@@ -24,10 +23,9 @@ internal fun PlayerDragHandle(modifier: Modifier = Modifier) {
         modifier = modifier
             .size(width = PlayerLayoutTokens.HandleWidth, height = PlayerLayoutTokens.HandleHeight)
             .background(
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = HANDLE_ALPHA),
-                shape = RoundedCornerShape(2.dp)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = PlayerLayoutTokens.HandleAlpha),
+                shape = RoundedCornerShape(PlayerLayoutTokens.HandleCorner)
             )
     )
 }
 
-private const val HANDLE_ALPHA = 0.35f

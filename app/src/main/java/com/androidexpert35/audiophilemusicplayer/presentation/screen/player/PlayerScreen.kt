@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,7 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
@@ -224,110 +229,133 @@ private fun PlayerContent(
                 // object and read only by PlayerTelemetrySheetHost.
                 val telemetrySheetVisible: MutableState<Boolean> = remember { mutableStateOf(false) }
 
-                Column(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
-                        .navigationBarsPadding(),
-                    verticalArrangement = Arrangement.SpaceBetween
+                        .navigationBarsPadding()
                 ) {
-                    // Everything but the bottom row. It wraps its content, so the spare
-                    // height falls between it and the bottom row (SpaceBetween).
+                    // Landscape and very short windows cannot fit the fixed controls: the layout
+                    // then scrolls with a fixed-size artwork instead of squashing the controls.
+                    val isShortWindow = maxHeight < PlayerLayoutTokens.ShortWindowHeight
+                    val shortWindowArtwork = min(
+                        maxWidth - PlayerLayoutTokens.ScreenPadding * 2,
+                        PlayerLayoutTokens.ShortWindowArtwork
+                    )
                     Column(
                         modifier = Modifier
-                            .weight(1f, fill = false)
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .fillMaxSize()
+                            .then(
+                                if (isShortWindow) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                            ),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.HandleTop))
-                        PlayerDragHandle()
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.HeaderTop))
-
-                        PlayerHeader(
-                            albumTitle = track.albumTitle,
-                            albumId = track.albumId,
-                            artistName = track.artistName,
-                            onDismiss = onDismissRequest,
-                            onEvent = onEvent,
-                            modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
-                        )
-
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.ArtworkTop))
-
-                        // Takes whatever height is left (never more than a full-width
-                        // square), so short screens shrink the artwork first.
-                        PlayerArtworkCarousel(
-                            track = track,
-                            queueTracks = model.queueState.tracks,
-                            onTrackClick = { displayedTrack ->
-                                onEvent(PlayerUiEvent.NavigateToAlbum(displayedTrack.albumId))
+                        // Everything but the bottom row. It wraps its content, so the spare
+                        // height falls between it and the bottom row (SpaceBetween).
+                        Column(
+                            modifier = if (isShortWindow) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .fillMaxWidth()
                             },
-                            onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
-                            onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .padding(horizontal = PlayerLayoutTokens.ScreenPadding)
-                                .aspectRatio(1f)
-                        )
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.HandleTop))
+                            PlayerDragHandle()
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.HeaderTop))
 
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.TitleTop))
-
-                        TrackInfoRow(
-                            title = track.title,
-                            artist = track.artistName,
-                            isFavorite = model.likedSongIds.contains(track.id),
-                            onLikeClick = { onEvent(PlayerUiEvent.ToggleLikeSong(track.id)) },
-                            modifier = Modifier.padding(
-                                start = PlayerLayoutTokens.ContentPadding,
-                                end = PlayerLayoutTokens.ContentPadding - PlayerLayoutTokens.TouchSlack
+                            PlayerHeader(
+                                albumTitle = track.albumTitle,
+                                albumId = track.albumId,
+                                artistName = track.artistName,
+                                onDismiss = onDismissRequest,
+                                onEvent = onEvent,
+                                modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
                             )
-                        )
 
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.SignalTop))
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.ArtworkTop))
 
-                        // telemetryState is passed without reading .value here.
-                        PlayerSignalLine(
-                            audioFormat = track.audioFormat,
-                            telemetryState = telemetryState,
-                            fallbackBitrateKbps = estimatedBitrateKbps,
-                            onClick = { telemetrySheetVisible.value = true },
-                            modifier = Modifier
-                                .align(Alignment.Start)
-                                .padding(horizontal = PlayerLayoutTokens.ContentPadding)
-                        )
+                            // Takes whatever height is left (never more than a full-width
+                            // square), so short screens shrink the artwork first.
+                            PlayerArtworkCarousel(
+                                track = track,
+                                queueTracks = model.queueState.tracks,
+                                onTrackClick = { displayedTrack ->
+                                    onEvent(PlayerUiEvent.NavigateToAlbum(displayedTrack.albumId))
+                                },
+                                onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
+                                onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
+                                modifier = if (isShortWindow) {
+                                    Modifier.size(shortWindowArtwork)
+                                } else {
+                                    Modifier
+                                        .weight(1f, fill = false)
+                                        .padding(horizontal = PlayerLayoutTokens.ScreenPadding)
+                                        .aspectRatio(1f)
+                                }
+                            )
 
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.SeekTop))
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.TitleTop))
 
-                        SeekBar(
+                            TrackInfoRow(
+                                title = track.title,
+                                artist = track.artistName,
+                                isFavorite = model.likedSongIds.contains(track.id),
+                                onLikeClick = { onEvent(PlayerUiEvent.ToggleLikeSong(track.id)) },
+                                modifier = Modifier.padding(
+                                    start = PlayerLayoutTokens.ContentPadding,
+                                    end = PlayerLayoutTokens.ContentPadding - PlayerLayoutTokens.TouchSlack
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.SignalTop))
+
+                            // telemetryState is passed without reading .value here.
+                            PlayerSignalLine(
+                                audioFormat = track.audioFormat,
+                                telemetryState = telemetryState,
+                                fallbackBitrateKbps = estimatedBitrateKbps,
+                                onClick = { telemetrySheetVisible.value = true },
+                                modifier = Modifier
+                                    .align(Alignment.Start)
+                                    .padding(horizontal = PlayerLayoutTokens.ContentPadding)
+                            )
+
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.SeekTop))
+
+                            SeekBar(
+                                positionMs = { positionState.value.first },
+                                durationMs = { positionState.value.second },
+                                onEvent = onEvent,
+                                modifier = Modifier.padding(horizontal = PlayerLayoutTokens.ContentPadding)
+                            )
+
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.TransportTop))
+
+                            PlaybackControls(
+                                playbackStatus = model.playbackState.status,
+                                shuffleMode = model.queueState.shuffleMode,
+                                repeatMode = model.queueState.repeatMode,
+                                onEvent = onEvent,
+                                modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TransportPadding)
+                            )
+
+                            Spacer(modifier = Modifier.height(PlayerLayoutTokens.UtilityMinTop))
+                        }
+
+                        PlayerUtilityRow(
+                            track = track,
+                            queueState = model.queueState,
+                            lyricsState = lyricsState,
                             positionMs = { positionState.value.first },
-                            durationMs = { positionState.value.second },
+                            telemetryState = telemetryState,
+                            onOutputClick = { telemetrySheetVisible.value = true },
                             onEvent = onEvent,
-                            modifier = Modifier.padding(horizontal = PlayerLayoutTokens.ContentPadding)
+                            modifier = Modifier.padding(horizontal = PlayerLayoutTokens.UtilityPadding)
                         )
-
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.TransportTop))
-
-                        PlaybackControls(
-                            playbackStatus = model.playbackState.status,
-                            shuffleMode = model.queueState.shuffleMode,
-                            repeatMode = model.queueState.repeatMode,
-                            onEvent = onEvent,
-                            modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TransportPadding)
-                        )
-
-                        Spacer(modifier = Modifier.height(PlayerLayoutTokens.UtilityMinTop))
-                    }
-
-                    PlayerUtilityRow(
-                        track = track,
-                        queueState = model.queueState,
-                        lyricsState = lyricsState,
-                        positionMs = { positionState.value.first },
-                        telemetryState = telemetryState,
-                        onOutputClick = { telemetrySheetVisible.value = true },
-                        onEvent = onEvent,
-                        modifier = Modifier.padding(horizontal = PlayerLayoutTokens.UtilityPadding)
-                    )
+                }
                 }
 
                 PlayerTelemetrySheetHost(
@@ -535,3 +563,10 @@ private fun previewTrack(): Track = Track(
     fileSizeBytes = 226_000_000L,
     dateAdded = 0L
 )
+
+@Preview(name = "Player — landscape (scrolls)", widthDp = 844, heightDp = 390,
+    showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun PlayerScreenLandscapePreview() {
+    PlayerPreviewFrame(previewPlayerUiModel(previewTrack()), previewAudioTelemetry())
+}

@@ -32,4 +32,9 @@ class PlayerTimeFormatterTest {
         assertEquals("−0:00", PlayerTimeFormatter.formatRemaining(10_000L, 0L))
         assertEquals("−0:00", PlayerTimeFormatter.formatRemaining(600_000L, 565_000L))
     }
+
+    @Test
+    fun `given sub-second position when formatting remaining then it rounds up so labels add up to the total`() {
+        assertEquals("−7:48", PlayerTimeFormatter.formatRemaining(97_400L, 565_000L))
+    }
 }

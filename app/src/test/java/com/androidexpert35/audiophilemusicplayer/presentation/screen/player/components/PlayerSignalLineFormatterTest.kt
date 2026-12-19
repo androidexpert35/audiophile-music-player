@@ -181,4 +181,15 @@ class PlayerSignalLineFormatterTest {
 
         assertEquals(PlayerPathStatus.DIRECT, PlayerPathStatus.from(telemetry))
     }
+
+    @Test
+    fun `given dsd128 file tagged dsd64 by the scanner before telemetry when building then the stored rate wins`() {
+        // The library maps every DSD file to DSD_64 but keeps the real sample rate.
+        val dsf = AudioFormat(DsdRate.DSD128.sampleRateHz, 1, 2, AudioCodec.DSD_64, true)
+
+        val spec = PlayerSignalLineFormatter.build(dsf, AudioTelemetry.IDLE, fallbackBitrateKbps = 0)
+
+        assertEquals(PlayerQualityTag.Dsd("DSD128"), spec.tag)
+        assertEquals("1 bit · 5,6 MHz", spec.formatText)
+    }
 }

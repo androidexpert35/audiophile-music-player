@@ -70,7 +70,27 @@ internal fun PlayerSignalLine(
     val spec = remember(audioFormat, telemetry, fallbackBitrateKbps) {
         PlayerSignalLineFormatter.build(audioFormat, telemetry, fallbackBitrateKbps)
     }
-    val detailsDescription = stringResource(R.string.cd_audio_info)
+    val tagLabel = when (val tag = spec.tag) {
+        PlayerQualityTag.HiRes -> stringResource(R.string.player_hires_tag)
+        is PlayerQualityTag.Dsd -> tag.rateLabel
+        null -> null
+    }
+    val statusLabel = when (spec.pathStatus) {
+        PlayerPathStatus.BIT_PERFECT -> stringResource(R.string.telemetry_bit_perfect)
+        PlayerPathStatus.DIRECT -> stringResource(R.string.telemetry_path_status_direct)
+        PlayerPathStatus.NONE -> null
+    }
+    // Nothing known about the source yet: no empty, invisible button.
+    if (tagLabel == null && spec.formatText.isEmpty() && statusLabel == null) return
+
+    // The description carries the visible summary, so TalkBack reads the format and
+    // path status, not only "Audio quality details".
+    val detailsDescription = listOfNotNull(
+        stringResource(R.string.cd_audio_info),
+        listOfNotNull(tagLabel, spec.formatText.ifEmpty { null }, statusLabel)
+            .joinToString(", ")
+            .ifEmpty { null },
+    ).joinToString(": ")
 
     Row(
         modifier = modifier
@@ -81,15 +101,12 @@ internal fun PlayerSignalLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PlayerLayoutTokens.SignalGap),
     ) {
-        spec.tag?.let { tag ->
+        tagLabel?.let { label ->
             Text(
-                text = when (tag) {
-                    PlayerQualityTag.HiRes -> stringResource(R.string.player_hires_tag)
-                    is PlayerQualityTag.Dsd -> tag.rateLabel
-                },
+                text = label,
                 style = TextStyle(
                     fontSize = PlayerLayoutTokens.TagTextSize,
-                    lineHeight = TAG_LINE_HEIGHT,
+                    lineHeight = PlayerLayoutTokens.TagLineHeight,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = PlayerLayoutTokens.TagLetterSpacing,
                 ),
@@ -119,16 +136,15 @@ internal fun PlayerSignalLine(
             )
         }
 
-        when (spec.pathStatus) {
-            PlayerPathStatus.BIT_PERFECT -> PathStatusLabel(
-                text = stringResource(R.string.telemetry_bit_perfect),
-                color = MaterialTheme.colorScheme.primary,
+        statusLabel?.let { label ->
+            PathStatusLabel(
+                text = label,
+                color = if (spec.pathStatus == PlayerPathStatus.BIT_PERFECT) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
-            PlayerPathStatus.DIRECT -> PathStatusLabel(
-                text = stringResource(R.string.telemetry_path_status_direct),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PlayerPathStatus.NONE -> Unit
         }
     }
 }
@@ -161,9 +177,6 @@ private fun PathStatusLabel(text: String, color: Color) {
         )
     }
 }
-
-/** Line height of the 9 sp tag text, so the outlined tag stays about 17 dp tall. */
-private val TAG_LINE_HEIGHT = 11.sp
 
 @Preview(name = "Signal — Hi-Res bit-perfect", showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
