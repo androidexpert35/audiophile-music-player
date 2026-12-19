@@ -5,6 +5,7 @@ import com.androidexpert35.audiophilemusicplayer.FakePlayerOverlayManager
 import com.androidexpert35.audiophilemusicplayer.MainDispatcherRule
 import com.androidexpert35.audiophilemusicplayer.TestStringResolver
 import com.androidexpert35.audiophilemusicplayer.TestUiErrorMapper
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
@@ -160,7 +161,7 @@ class LibraryViewModelTest {
         assertEquals(tracks, model?.tracks)
         assertEquals(albums, model?.albums)
         assertEquals(artists, model?.artists)
-        assertEquals(LibraryContentType.TRACKS, model?.selectedContentType)
+        assertEquals(LibraryContentType.OVERVIEW, model?.selectedContentType)
     }
 
     @Test
@@ -345,6 +346,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.ALPHABETICAL))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ALBUMS))
         viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.RECENTLY_PLAYED))
@@ -364,6 +367,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ARTISTS))
         assertEquals(false, viewModel.uiState.value.data?.isGridView)
@@ -383,6 +388,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
         advanceUntilIdle()
 
@@ -440,7 +447,11 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        assertEquals(savedOrder, viewModel.uiState.value.data?.visibleOrderedSections)
+        // Panoramica is pinned first; the saved order applies to the other sections.
+        assertEquals(
+            listOf(LibraryContentType.OVERVIEW) + savedOrder,
+            viewModel.uiState.value.data?.visibleOrderedSections
+        )
         assertEquals(tracks, viewModel.uiState.value.data?.tracks)
     }
 
@@ -467,8 +478,8 @@ class LibraryViewModelTest {
 
         val model = viewModel.uiState.value.data
         assertEquals(false, model?.visibleOrderedSections?.contains(LibraryContentType.TRACKS))
-        // The default selection was just hidden, so it must fall back to a visible section.
-        assertEquals(LibraryContentType.PLAYLISTS, model?.selectedContentType)
+        // The pinned Panoramica default can never be hidden, so the selection stays on it.
+        assertEquals(LibraryContentType.OVERVIEW, model?.selectedContentType)
     }
 
     @Test
@@ -503,6 +514,153 @@ class LibraryViewModelTest {
      * instantly hide that ordering, and with it the bug where the first (and, absent a
      * further settings change, only) section-order emission is discarded.
      */
+    private val qualityTracks = listOf(
+        tracks[0].copy(
+            id = 11L,
+            title = "Aurora",
+            audioFormat = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, isLossless = true),
+        ),
+        tracks[1].copy(
+            id = 12L,
+            title = "Blue Hour",
+            audioFormat = AudioFormat(96_000, 24, 2, AudioCodec.FLAC, isLossless = true),
+        ),
+        tracks[2].copy(
+            id = 13L,
+            title = "Shoreline",
+            audioFormat = AudioFormat(44_100, 16, 2, AudioCodec.FLAC, isLossless = true),
+        ),
+        tracks[0].copy(
+            id = 14L,
+            title = "Paper Moons",
+            audioFormat = AudioFormat(44_100, 0, 2, AudioCodec.MP3, isLossless = false),
+        ),
+    )
+
+    @Test
+    fun `given each quality filter when selected then songs and queue keep only that class`() = runTest {
+        stubInitialLibrary()
+        coEvery { getTracksUseCase.invoke() } returns Resource.Success(qualityTracks)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(LibraryQualityFilter.ALL, viewModel.uiState.value.data?.qualityFilter)
+        assertEquals(4, viewModel.uiState.value.data?.visibleTracks?.size)
+
+        val expected = mapOf(
+            LibraryQualityFilter.DSD to listOf(11L),
+            LibraryQualityFilter.HI_RES to listOf(12L),
+            LibraryQualityFilter.LOSSLESS to listOf(13L),
+            LibraryQualityFilter.LOSSY to listOf(14L),
+        )
+        expected.forEach { (filter, ids) ->
+            viewModel.onEvent(LibraryUiEvent.SetQualityFilter(filter))
+            assertEquals(filter, viewModel.uiState.value.data?.qualityFilter)
+            assertEquals(ids, viewModel.uiState.value.data?.visibleTracks?.map { it.id })
+        }
+
+        viewModel.onEvent(LibraryUiEvent.SetQualityFilter(LibraryQualityFilter.ALL))
+        assertEquals(4, viewModel.uiState.value.data?.visibleTracks?.size)
+    }
+
+    @Test
+    fun `given a quality filter when play all is tapped then only the filtered songs are queued`() = runTest {
+        stubInitialLibrary()
+        coEvery { getTracksUseCase.invoke() } returns Resource.Success(qualityTracks)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(LibraryUiEvent.SetQualityFilter(LibraryQualityFilter.HI_RES))
+        viewModel.onEvent(LibraryUiEvent.PlayAllTracks)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { playTrackUseCase.invoke(qualityTracks[1], listOf(qualityTracks[1])) }
+        assertTrue(playerOverlayManager.opened)
+    }
+
+    @Test
+    fun `given songs when shuffle is tapped then the whole visible list is queued in some order`() = runTest {
+        stubInitialLibrary()
+        coEvery { getTracksUseCase.invoke() } returns Resource.Success(qualityTracks)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(LibraryUiEvent.ShuffleTracks)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            playTrackUseCase.invoke(
+                any(),
+                match { queue -> queue.size == qualityTracks.size && queue.toSet() == qualityTracks.toSet() },
+            )
+        }
+    }
+
+    @Test
+    fun `given a filter with no match when play all is tapped then nothing plays`() = runTest {
+        stubInitialLibrary()
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        // The default catalogue has unknown formats only, so it holds no DSD.
+        viewModel.onEvent(LibraryUiEvent.SetQualityFilter(LibraryQualityFilter.DSD))
+        viewModel.onEvent(LibraryUiEvent.PlayAllTracks)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { playTrackUseCase.invoke(any(), any()) }
+        assertEquals(false, playerOverlayManager.opened)
+    }
+
+    @Test
+    fun `given the songs sorted by title then letter groups are exposed and other sorts drop them`() = runTest {
+        stubInitialLibrary()
+        coEvery { getTracksUseCase.invoke() } returns Resource.Success(qualityTracks)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.ALPHABETICAL))
+
+        assertEquals(
+            listOf("A", "B", "P", "S"),
+            viewModel.uiState.value.data?.trackLetterGroups?.map { it.letter },
+        )
+
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.RECENTLY_ADDED))
+        assertEquals(null, viewModel.uiState.value.data?.trackLetterGroups)
+    }
+
+    @Test
+    fun `given play history when resume is tapped then the last track plays inside its album`() = runTest {
+        stubInitialLibrary()
+        every { observeRecentlyPlayedUseCase.invoke(any()) } returns flowOf(listOf(99L, tracks[1].id))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        // 99 is no longer in the library, so the hero falls back to the next history entry.
+        assertEquals(tracks[1], viewModel.uiState.value.data?.resumeTrack)
+
+        viewModel.onEvent(LibraryUiEvent.ResumeListening)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { playTrackUseCase.invoke(tracks[1], tracks) }
+    }
+
+    @Test
+    fun `given a quality filter when see all new songs is tapped then songs open unfiltered and newest first`() = runTest {
+        stubInitialLibrary()
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(LibraryUiEvent.SetQualityFilter(LibraryQualityFilter.DSD))
+        viewModel.onEvent(LibraryUiEvent.ShowRecentlyAddedSongs)
+
+        val model = viewModel.uiState.value.data
+        assertEquals(LibraryContentType.TRACKS, model?.selectedContentType)
+        assertEquals(LibraryQualityFilter.ALL, model?.qualityFilter)
+        assertEquals(LibrarySortOrder.RECENTLY_ADDED, model?.sortOrder)
+    }
+
     private fun stubSlowLibrarySources() {
         coEvery { getTracksUseCase.invoke() } coAnswers { delay(10); Resource.Success(tracks) }
         coEvery { getAlbumsUseCase.invoke() } coAnswers { delay(10); Resource.Success(albums) }

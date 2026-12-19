@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
@@ -29,30 +30,32 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTe
  * @param kind Semantic playlist role selecting the system heart or standard cover mosaic.
  * @param albumArtUris Artwork for up to four recent playlist entries.
  * @param modifier Modifier defining the artwork bounds.
+ * @param shape Clip of the artwork; the theme's medium shape unless a design asks otherwise.
  */
 @Composable
 internal fun PlaylistArtwork(
     kind: PlaylistKind,
     albumArtUris: List<String>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     if (kind == PlaylistKind.FAVORITES) {
-        FavoritesPlaylistArtwork(modifier)
+        FavoritesPlaylistArtwork(modifier, shape)
     } else {
-        PlaylistArtworkMosaic(albumArtUris, modifier)
+        PlaylistArtworkMosaic(albumArtUris, modifier, shape)
     }
 }
 
 /** Draws the reserved favorites gradient and heart at every playlist preview size. */
 @Composable
-private fun FavoritesPlaylistArtwork(modifier: Modifier) {
+private fun FavoritesPlaylistArtwork(modifier: Modifier, shape: Shape) {
     val gradient = remember {
         Brush.linearGradient(
             colors = listOf(AudiophileTertiaryContainer, AudiophilePrimaryContainer)
         )
     }
     Box(
-        modifier = modifier.clip(MaterialTheme.shapes.medium).background(gradient),
+        modifier = modifier.clip(shape).background(gradient),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -68,13 +71,14 @@ private fun FavoritesPlaylistArtwork(modifier: Modifier) {
 @Composable
 private fun PlaylistArtworkMosaic(
     albumArtUris: List<String>,
-    modifier: Modifier
+    modifier: Modifier,
+    shape: Shape,
 ) {
     val context = LocalContext.current
     val latestArt = remember(albumArtUris) { albumArtUris.take(MAX_MOSAIC_ALBUMS) }
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center
     ) {

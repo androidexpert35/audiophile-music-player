@@ -111,8 +111,10 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   actions. `PlaylistArtwork` is the shared preview boundary: standard playlists render a cover
   mosaic, while `PlaylistKind.FAVORITES` renders the reserved gradient heart.
 
-The Library filter row is driven by `LibraryContentType` and the persisted Library Sections
-settings. Genres, Years, and Composers are metadata facets derived from the local indexed tracks;
+The Library text tabs (`EditorialTabRow`) are driven by `LibraryContentType` and the persisted
+Library Sections settings. `OVERVIEW` ("Panoramica") is pinned first, always visible and the default
+selection; it is not a configurable section (`LibraryContentType.orderableEntries` excludes it, and
+the settings screens use that list). Genres, Years, and Composers are metadata facets derived from the local indexed tracks;
 their rows show a track count and an arrow entry point. Tapping one opens the exact standard Songs
 surface, filtered to that metadata value: it retains the Songs sort selector, list/grid toggle, and
 track actions, and uses only the filtered list as its playback queue. Settings can hide any section
@@ -125,6 +127,41 @@ produced any UI model. That observer must therefore seed an empty `LibraryUiMode
 the emission: SharedPreferences never re-emits an unchanged value, so a dropped first emission
 leaves the saved order lost until the next settings edit. It patches `UIState.data` through
 `updateUiData` so the initial catalogue load keeps owning the loading status.
+
+### Library "Editorial" layout
+
+Reference: Claude Design artboards `project/Editorial.dc.html` (Panoramica) and
+`project/EditorialBrani.dc.html` (Brani), described in
+`docs/design/library-editorial/IMPLEMENTATION_PROMPT.md`. Every measurement lives in
+`LibraryEditorialTokens` (`screen/library/components/`), 1 CSS px = 1 dp / 1 sp.
+
+- **Masthead** `LibraryMasthead`: "Libreria" 40 sp ExtraBold with outlined 44 dp circle buttons
+  Refresh (spins and disables while `isRefreshing`) and + (new playlist). No stats line.
+- **Panoramica** `LibraryOverviewContent`, local data only (no recommendations, nothing online):
+  `LibraryResumeHero` from `LibraryUiModel.resumeTrack` (first `recentlyPlayedTrackIds` entry still
+  indexed; hidden with an empty history; play = `ResumeListening` inside `resumeQueue`, the album in
+  disc/track order), "Nuovi nella cartella" (`recentlyAddedAlbums`: albums by newest
+  `Track.dateAdded`, `LibraryRecentAlbumCard`) and "Le tue playlist" (`EditorialPlaylistRow`, track
+  count + `PlaylistUiModel.totalDurationMs`). The "see all" links hide when their tab is hidden.
+- **Brani** `LibrarySongsListContent` + `LibrarySongsToolbar`: Riproduci / Casuale
+  (`PlayAllTracks` / `ShuffleTracks`, queue = `visibleTracks`), the sort label
+  (`LibrarySortMenuLabel`; its menu also holds the list/grid switch) and the quality pills.
+  `LibraryQualityFilter` is UDF state (`SetQualityFilter` → `LibraryUiModel.qualityFilter`), applied
+  in `visibleTracks` on top of the facet filter, so rows, letter groups and the queue agree.
+  `AudioFormat.toLibraryTrackQuality()` classifies DSD, Hi-Res (lossless above 16 bit or 48 kHz),
+  Lossless and Lossy; this Hi-Res rule is stricter than the player's signal line on purpose.
+  Letter headers (`trackLetterGroups`) show only under the alphabetical sort, which uses
+  `sortedByLibraryTitle()` — the same key as the groups, so groups are contiguous and the row
+  order equals the queue order.
+- **Row** `EditorialTrackRow` (62 dp): cover, title, "artista · album", `QualityBadge` (shared
+  `PlayerQualityTag`: gold HI-RES, violet DSD64/128) over a monospace spec from
+  `LibraryTrackSpecFormatter` ("24/96 FLAC", "2,8 MHz", "MP3 320k" — lossy bitrate estimated from
+  size/duration and snapped to common encoder rates), and the ⋮ `TrackOptionsMenu` (which now also
+  offers Like / Unlike). The playing row has an 8 % teal wash, a teal title and `EqualizerBars`
+  (static when the animator duration scale is 0). Keep the per-row `derivedStateOf` over the
+  playing-id provider and keep list items free of glass/blur.
+- **Album / Artisti / Playlist / metadata** keep their content with the Editorial type scale and
+  radii: flat rows (no card or elevation), `LibrarySortToggleRow` reduced to the sort label.
 
 `TrackArtworkCard` is the shared artwork-first track card for the artist popular-songs row and
 the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
