@@ -7,6 +7,8 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +43,8 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param onGoToArtist Navigates to the track's artist, or `null` when unavailable or redundant.
  * @param iconTint Optional explicit tint for the three-dots trigger icon.
  * @param modifier Optional modifier for the menu anchor.
+ * @param onToggleLike Callback adding or removing the track from the liked songs, or `null` to hide it.
+ * @param isLiked Whether the track is liked; picks the like or unlike label.
  */
 @Composable
 internal fun TrackOptionsMenu(
@@ -50,10 +54,12 @@ internal fun TrackOptionsMenu(
     onGoToAlbum: (() -> Unit)? = null,
     onGoToArtist: (() -> Unit)? = null,
     iconTint: Color? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onToggleLike: (() -> Unit)? = null,
+    isLiked: Boolean = false,
 ) {
     if (onPlayNext == null && onAddToQueue == null && onAddToPlaylist == null &&
-        onGoToAlbum == null && onGoToArtist == null
+        onGoToAlbum == null && onGoToArtist == null && onToggleLike == null
     ) {
         return
     }
@@ -76,6 +82,27 @@ internal fun TrackOptionsMenu(
             expanded = isVisible,
             onDismissRequest = { isVisible = false }
         ) {
+            onToggleLike?.let { action ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (isLiked) R.string.track_unlike_action else R.string.track_like_action
+                            )
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        isVisible = false
+                        action()
+                    }
+                )
+            }
             onPlayNext?.let { action ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.track_play_next_action)) },

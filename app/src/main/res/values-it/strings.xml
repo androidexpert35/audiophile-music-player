@@ -410,6 +410,8 @@
     <string name="library_duration_minutes">%1$d min</string>
     <string name="library_playlist_summary">%1$s · %2$s</string>
     <string name="cd_album_cover">Copertina di %1$s</string>
+    <string name="track_like_action">Aggiungi ai brani preferiti</string>
+    <string name="track_unlike_action">Rimuovi dai brani preferiti</string>
     <string name="library_track_position">brano %1$d di %2$d</string>
     <string name="library_view_as_grid">Mostra come griglia</string>
     <string name="library_view_as_list">Mostra come elenco</string>

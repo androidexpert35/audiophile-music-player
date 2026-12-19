@@ -178,33 +178,34 @@ private fun LibraryContent(
                         onEvent = onEvent
                     )
                 }
-            } else
-            // Crossfade between list and grid modes when the view toggle is tapped.
-            AnimatedContent(
-                targetState = model.isGridView,
-                label = "LibraryViewModeTransition",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f),
-                transitionSpec = {
-                    fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
-                        fadeOut(tween(MotionTokens.DurationShort))
-                }
-            ) { isGrid ->
-                if (isGrid) {
-                    LibraryGridContent(
-                        model = model,
-                        playingTrackIdProvider = playingTrackIdProvider,
-                        shellBottomPadding = shellBottomPadding,
-                        onEvent = onEvent
-                    )
-                } else {
-                    LibraryListContent(
-                        model = model,
-                        playingTrackIdProvider = playingTrackIdProvider,
-                        shellBottomPadding = shellBottomPadding,
-                        onEvent = onEvent
-                    )
+            } else {
+                // Crossfade between list and grid modes when the view toggle is tapped.
+                AnimatedContent(
+                    targetState = model.isGridView,
+                    label = "LibraryViewModeTransition",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    transitionSpec = {
+                        fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
+                            fadeOut(tween(MotionTokens.DurationShort))
+                    }
+                ) { isGrid ->
+                    if (isGrid) {
+                        LibraryGridContent(
+                            model = model,
+                            playingTrackIdProvider = playingTrackIdProvider,
+                            shellBottomPadding = shellBottomPadding,
+                            onEvent = onEvent
+                        )
+                    } else {
+                        LibraryListContent(
+                            model = model,
+                            playingTrackIdProvider = playingTrackIdProvider,
+                            shellBottomPadding = shellBottomPadding,
+                            onEvent = onEvent
+                        )
+                    }
                 }
             }
 

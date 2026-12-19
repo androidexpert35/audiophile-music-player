@@ -111,15 +111,15 @@ class LibrarySectionsSettingsViewModelTest {
 
         coVerify(exactly = 1) {
             setLibrarySectionOrderUseCase.invoke(
-                listOf("ARTISTS", "TRACKS", "ALBUMS", "PLAYLISTS", "GENRES", "YEARS", "COMPOSERS")
+                listOf("PLAYLISTS", "ALBUMS", "TRACKS", "ARTISTS", "GENRES", "YEARS", "COMPOSERS")
             )
         }
         assertEquals(
             listOf(
-                LibraryContentType.ARTISTS,
-                LibraryContentType.TRACKS,
-                LibraryContentType.ALBUMS,
                 LibraryContentType.PLAYLISTS,
+                LibraryContentType.ALBUMS,
+                LibraryContentType.TRACKS,
+                LibraryContentType.ARTISTS,
                 LibraryContentType.GENRES,
                 LibraryContentType.YEARS,
                 LibraryContentType.COMPOSERS,

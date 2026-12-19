@@ -44,4 +44,17 @@ class LibraryLetterGroupTest {
         assertEquals(listOf(LIBRARY_NON_LETTER_GROUP), groups.map { it.letter })
         assertEquals(4, groups.first().tracks.size)
     }
+
+    @Test
+    fun `the title comparator keeps groups contiguous so rows and queue share one order`() {
+        val sorted = listOf(
+            track(1, "Zed"), track(2, "Élan"), track(3, "1999"), track(4, "echo"), track(5, " Apple"), track(6, "Яблоко"),
+        ).sortedWith(libraryTitleComparator())
+
+        val groups = sorted.groupByTitleInitial()
+        assertEquals(listOf(LIBRARY_NON_LETTER_GROUP, "A", "E", "Z"), groups.map { it.letter })
+        // Flattening the groups gives back the flat list exactly: no row order differs from the queue.
+        assertEquals(sorted, groups.flatMap { it.tracks })
+        assertEquals(listOf(4L, 2L), groups[2].tracks.map { it.id })
+    }
 }

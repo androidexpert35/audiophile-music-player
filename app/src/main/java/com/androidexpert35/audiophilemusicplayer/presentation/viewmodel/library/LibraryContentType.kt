@@ -8,9 +8,9 @@ import com.androidexpert35.audiophilemusicplayer.R
  * Each value corresponds to one of the Editorial text tabs rendered in
  * `EditorialTabRow`. [OVERVIEW] ("Panoramica") is pinned first, always visible and
  * the default when the library opens; it is not part of the user-configurable sections
- * ([orderableEntries]). Only one section is active at a time. Declaration order of the
- * other values is only the first-install default — their actual visibility and display
- * order are user preferences, see
+ * ([orderableEntries]). Only one section is active at a time. The first-install order of
+ * the other values comes from the stored default (`SettingsPreferences.DEFAULT_LIBRARY_SECTION_ORDER`
+ * in the Data layer); their actual visibility and display order are user preferences, see
  * [com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveLibrarySectionOrderUseCase].
  *
  * @property labelRes String resource for the section's filter chip label.
@@ -23,17 +23,17 @@ enum class LibraryContentType(val labelRes: Int) {
      */
     OVERVIEW(R.string.library_overview_section_label),
 
-    /** Albums section — displays indexed albums from the local library. */
-    ALBUMS(R.string.library_albums_section_label),
-
-    /** Artists section — displays indexed artists from the local library. */
-    ARTISTS(R.string.library_artists_section_label),
-
     /** Songs section — displays the full local track catalogue. */
     TRACKS(R.string.library_tracks_section_label),
 
     /** Playlist section — local M3U playlists, favourites included. */
     PLAYLISTS(R.string.library_playlists_section_label),
+
+    /** Albums section — displays indexed albums from the local library. */
+    ALBUMS(R.string.library_albums_section_label),
+
+    /** Artists section — displays indexed artists from the local library. */
+    ARTISTS(R.string.library_artists_section_label),
 
     /** Genres section — groups indexed tracks by their source genre tags. */
     GENRES(R.string.library_genres_section_label),

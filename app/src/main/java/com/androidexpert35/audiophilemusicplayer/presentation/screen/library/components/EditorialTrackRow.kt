@@ -52,6 +52,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param onGoToAlbumClick Opens the track's album, or `null` when unavailable.
  * @param onGoToArtistClick Opens the track's artist, or `null` when unavailable.
  * @param modifier Optional [Modifier] for the row.
+ * @param isLiked Whether the track is in the liked songs.
+ * @param onToggleLikeClick Adds or removes the track from the liked songs (⋮ menu).
  */
 @Composable
 internal fun EditorialTrackRow(
@@ -64,6 +66,8 @@ internal fun EditorialTrackRow(
     onAddToPlaylistClick: (() -> Unit)? = null,
     onGoToAlbumClick: (() -> Unit)? = null,
     onGoToArtistClick: (() -> Unit)? = null,
+    isLiked: Boolean = false,
+    onToggleLikeClick: (() -> Unit)? = null,
 ) {
     val spec = remember(track.id, track.audioFormat, track.fileSizeBytes, track.durationMs) {
         LibraryTrackSpecFormatter.build(track)
@@ -159,6 +163,8 @@ internal fun EditorialTrackRow(
                 onGoToAlbum = onGoToAlbumClick,
                 onGoToArtist = onGoToArtistClick,
                 iconTint = secondary,
+                onToggleLike = onToggleLikeClick,
+                isLiked = isLiked,
                 modifier = Modifier
                     .padding(end = 2.dp)
                     .size(width = LibraryEditorialTokens.TrackMenuWidth, height = 44.dp),

@@ -11,23 +11,16 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Display-ready quality summary of one Library track row.
- *
- * @property tag Gold HI-RES or violet DSD tag, or `null` for lossless and lossy rows.
- * @property specText Monospace spec such as `"24/96 FLAC"`, `"2,8 MHz"` or `"MP3 320k"`;
- *   empty when nothing about the file is known.
- */
-internal data class LibraryTrackSpec(
-    val tag: PlayerQualityTag?,
-    val specText: String,
-)
-
-/**
  * Builds the tag and monospace spec shown on the right of a Library track row.
  *
  * Pure and framework-free so every file shape is unit-tested. It reads only the
  * file-level format indexed from local storage, never live telemetry, and reuses the
- * player's [PlayerQualityTag] so a track wears the same tag in both places.
+ * player's [PlayerQualityTag] type. The Library's Hi-Res rule is stricter than the
+ * player's signal line on purpose: the approved design keeps 16/44.1 FLAC as plain
+ * "Lossless" (no tag), while the player tags every lossless source HI-RES.
+ *
+ * Decimals use a comma ("44,1", "2,8 MHz") in every locale, matching the design and the
+ * player's signal line.
  */
 internal object LibraryTrackSpecFormatter {
 

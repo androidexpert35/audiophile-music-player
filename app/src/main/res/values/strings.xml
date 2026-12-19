@@ -416,6 +416,8 @@
     <string name="library_duration_minutes">%1$d min</string>
     <string name="library_playlist_summary">%1$s · %2$s</string>
     <string name="cd_album_cover">Cover of %1$s</string>
+    <string name="track_like_action">Add to liked songs</string>
+    <string name="track_unlike_action">Remove from liked songs</string>
     <string name="library_track_position">track %1$d of %2$d</string>
     <string name="library_view_as_grid">Show as grid</string>
     <string name="library_view_as_list">Show as list</string>

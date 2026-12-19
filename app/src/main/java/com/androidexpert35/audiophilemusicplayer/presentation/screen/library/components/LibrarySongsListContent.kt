@@ -77,13 +77,13 @@ internal fun LibrarySongsListContent(
                         modifier = Modifier.padding(horizontal = LibraryEditorialTokens.PagePadding),
                     )
                 }
-                trackRows(group.tracks, playingTrackIdProvider, onEvent)
+                trackRows(group.tracks, model.likedSongIds, playingTrackIdProvider, onEvent)
             }
             else -> {
                 item(key = "songs_top_gap", contentType = "gap") {
                     Spacer(modifier = Modifier.height(LibraryEditorialTokens.TrackRowInset))
                 }
-                trackRows(model.visibleTracks, playingTrackIdProvider, onEvent)
+                trackRows(model.visibleTracks, model.likedSongIds, playingTrackIdProvider, onEvent)
             }
         }
     }
@@ -91,6 +91,7 @@ internal fun LibrarySongsListContent(
 
 private fun LazyListScope.trackRows(
     tracks: List<Track>,
+    likedIds: Set<Long>,
     playingTrackIdProvider: () -> Long?,
     onEvent: (LibraryUiEvent) -> Unit,
 ) {
@@ -107,6 +108,8 @@ private fun LazyListScope.trackRows(
             onAddToPlaylistClick = { onEvent(LibraryUiEvent.ShowPlaylistPicker(track)) },
             onGoToAlbumClick = { onEvent(LibraryUiEvent.OpenTrackAlbum(track)) },
             onGoToArtistClick = { onEvent(LibraryUiEvent.OpenTrackArtist(track)) },
+            isLiked = track.id in likedIds,
+            onToggleLikeClick = { onEvent(LibraryUiEvent.ToggleLikeSong(track)) },
             modifier = Modifier.padding(horizontal = RowOuterInset),
         )
     }

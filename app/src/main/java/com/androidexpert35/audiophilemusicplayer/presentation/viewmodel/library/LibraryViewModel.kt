@@ -450,7 +450,10 @@ class LibraryViewModel @Inject constructor(
                 // survive: the later catalogue load copies this snapshot forward, and
                 // SharedPreferences never re-emits an unchanged value to correct it.
                 val current = uiState.value.data ?: LibraryUiModel()
-                val selectedContentType = if (current.selectedContentType in visibleOrderedSections) {
+                // The facet screen forces Songs whatever the tab settings say; never move it away.
+                val selectedContentType = if (
+                    current.facetTrackFilter != null || current.selectedContentType in visibleOrderedSections
+                ) {
                     current.selectedContentType
                 } else {
                     LibraryContentType.OVERVIEW
