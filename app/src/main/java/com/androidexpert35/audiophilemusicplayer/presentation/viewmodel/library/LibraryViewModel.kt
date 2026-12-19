@@ -164,6 +164,9 @@ class LibraryViewModel @Inject constructor(
                 AppRoutes.libraryFacetTracksRoute(event.filter)
             )
             is LibraryUiEvent.SetFacetTrackFilter -> setFacetTrackFilter(event.filter)
+            is LibraryUiEvent.SetQualityFilter -> setQualityFilter(event.filter)
+            is LibraryUiEvent.PlayAllTracks -> playAllTracks(shuffle = false)
+            is LibraryUiEvent.ShuffleTracks -> playAllTracks(shuffle = true)
             is LibraryUiEvent.ToggleViewMode -> toggleViewMode()
             is LibraryUiEvent.SetSortOrder -> setSortOrder(event.sortOrder)
             is LibraryUiEvent.ToggleLikeSong -> toggleLike(event.track.id)
@@ -315,6 +318,32 @@ class LibraryViewModel @Inject constructor(
                 facetTrackFilter = filter,
             )
         )
+    }
+
+    /**
+     * Applies a Songs quality pill. The filtered list is derived in [LibraryUiModel.visibleTracks],
+     * so the rows, the letter groups and the playback queue all follow the same selection.
+     */
+    private fun setQualityFilter(filter: LibraryQualityFilter) {
+        val current = uiState.value.data ?: return
+        if (current.qualityFilter == filter) return
+        setSuccessState(current.copy(qualityFilter = filter))
+    }
+
+    /**
+     * Starts the visible Songs list from the top ("Riproduci") or in a random order
+     * ("Casuale"). The shuffled list becomes the queue itself, like the album shuffle, so
+     * skip next / previous walk the same random order the user just started.
+     */
+    private fun playAllTracks(shuffle: Boolean) {
+        val visibleTracks = uiState.value.data?.visibleTracks.orEmpty()
+        val queue = if (shuffle) visibleTracks.shuffled() else visibleTracks
+        val firstTrack = queue.firstOrNull()
+        if (firstTrack == null) {
+            emitEffect(LibraryUiEffect.PlaybackError(resolveString(R.string.library_playback_empty_queue)))
+            return
+        }
+        playTrack(track = firstTrack, queue = queue)
     }
 
     /** Flips the visible section between its retained list and two-column grid views. */

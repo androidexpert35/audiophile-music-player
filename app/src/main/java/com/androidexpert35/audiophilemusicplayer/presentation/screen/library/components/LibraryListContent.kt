@@ -45,8 +45,16 @@ fun LibraryListContent(
     shellBottomPadding: Dp,
     onEvent: (LibraryUiEvent) -> Unit
 ) {
-    // likedSongIds is already a Set<Long> — no copy needed; use the reference directly.
-    val likedIds = model.likedSongIds
+    // Songs have their own Editorial list (toolbar, quality filters, letter groups).
+    if (model.selectedContentType == LibraryContentType.TRACKS) {
+        LibrarySongsListContent(
+            model = model,
+            playingTrackIdProvider = playingTrackIdProvider,
+            shellBottomPadding = shellBottomPadding,
+            onEvent = onEvent,
+        )
+        return
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -169,40 +177,8 @@ fun LibraryListContent(
                 }
             }
 
-            // TRACKS displays the full local song catalogue.
-            LibraryContentType.TRACKS -> {
-                if (model.visibleTracks.isEmpty()) {
-                    item(key = "empty_tracks") {
-                        LibraryEmptyState(
-                            icon = Icons.Filled.LibraryMusic,
-                            title = stringResource(R.string.library_empty_tracks_title),
-                            message = stringResource(R.string.library_empty_tracks_message),
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                    }
-                } else {
-                    items(
-                        items = model.visibleTracks,
-                        key = { track -> "track_${track.id}" }
-                    ) { track ->
-                        val isPlaying by remember(track.id, playingTrackIdProvider) {
-                            derivedStateOf { playingTrackIdProvider() == track.id }
-                        }
-                        LibraryTrackRow(
-                            track = track,
-                            isCurrentlyPlaying = isPlaying,
-                            isLiked = track.id in likedIds,
-                            onClick = { onEvent(LibraryUiEvent.PlayTrack(track)) },
-                            onLikeClick = { onEvent(LibraryUiEvent.ToggleLikeSong(track)) },
-                            onAddToPlaylistClick = { onEvent(LibraryUiEvent.ShowPlaylistPicker(track)) },
-                            onPlayNextClick = { onEvent(LibraryUiEvent.PlayNext(track)) },
-                            onAddToQueueClick = { onEvent(LibraryUiEvent.AddToQueue(track)) },
-                            onGoToAlbumClick = { onEvent(LibraryUiEvent.OpenTrackAlbum(track)) },
-                            onGoToArtistClick = { onEvent(LibraryUiEvent.OpenTrackArtist(track)) }
-                        )
-                    }
-                }
-            }
+            // Rendered by LibrarySongsListContent above.
+            LibraryContentType.TRACKS -> Unit
         }
     }
 }

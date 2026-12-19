@@ -73,6 +73,19 @@ sealed interface LibraryUiEvent {
     /** Activates the route-provided metadata filter while retaining the standard Songs surface. */
     data class SetFacetTrackFilter(val filter: LibraryFacetFilter) : LibraryUiEvent
 
+    /**
+     * Narrows the Songs list to one quality class (Tutti, Hi-Res, DSD, Lossless, Lossy).
+     *
+     * @property filter Quality pill the user selected.
+     */
+    data class SetQualityFilter(val filter: LibraryQualityFilter) : LibraryUiEvent
+
+    /** Plays the visible Songs list from its first track, in the list's order. */
+    data object PlayAllTracks : LibraryUiEvent
+
+    /** Plays the visible Songs list in a random order. */
+    data object ShuffleTracks : LibraryUiEvent
+
     /** Toggles the retained list or two-column grid mode for the visible catalogue section. */
     data object ToggleViewMode : LibraryUiEvent
 

@@ -33,6 +33,10 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  *   `null` when nothing is playing; drives the highlighted row in the Songs surface.
  * @property isCreatePlaylistDialogVisible Whether the create-playlist dialog is open.
  * @property playlistPickerTrack Track awaiting a target playlist selection, if any.
+ * @property facetTrackFilter Metadata value (genre, year, composer) narrowing the Songs
+ *   surface, or `null` for the whole catalogue.
+ * @property qualityFilter Quality pill selected in the Songs section; [LibraryQualityFilter.ALL]
+ *   by default. Applied on top of [facetTrackFilter] in [visibleTracks].
  * @property visibleOrderedSections Catalogue sections to render as text tabs: the pinned
  *   [LibraryContentType.OVERVIEW] first, then the others filtered by the user's saved
  *   visibility choice and ordered by their saved display order. Defaults to every section
@@ -58,6 +62,7 @@ data class LibraryUiModel(
     val playlistPickerTrack: Track? = null,
     val visibleOrderedSections: List<LibraryContentType> = LibraryContentType.entries.toList(),
     val facetTrackFilter: LibraryFacetFilter? = null,
+    val qualityFilter: LibraryQualityFilter = LibraryQualityFilter.ALL,
 ) {
     /** Sort strategy currently selected for the visible catalogue section. */
     val sortOrder: LibrarySortOrder
@@ -67,9 +72,29 @@ data class LibraryUiModel(
     val isGridView: Boolean
         get() = gridViews[selectedContentType] ?: false
 
-    /** Tracks rendered in the current Songs surface, optionally narrowed to one metadata facet. */
-    val visibleTracks: List<Track>
-        get() = facetTrackFilter?.let { filter -> tracks.filter(filter::matches) } ?: tracks
+    /**
+     * Tracks rendered in the current Songs surface (and used as its playback queue),
+     * optionally narrowed to one metadata facet and then to one [qualityFilter] class.
+     *
+     * Computed once per immutable snapshot: the Songs list reads it several times per frame.
+     */
+    val visibleTracks: List<Track> by lazy {
+        val facetTracks = facetTrackFilter?.let { filter -> tracks.filter(filter::matches) } ?: tracks
+        val quality = qualityFilter.quality ?: return@lazy facetTracks
+        facetTracks.filter { track -> track.audioFormat.toLibraryTrackQuality() == quality }
+    }
+
+    /**
+     * Initial-letter groups of [visibleTracks], or `null` when the Songs section is not
+     * sorted by title (the letter headers only make sense in alphabetical order).
+     */
+    val trackLetterGroups: List<LibraryLetterGroup>? by lazy {
+        if (sortOrders[LibraryContentType.TRACKS] == LibrarySortOrder.ALPHABETICAL) {
+            visibleTracks.groupByTitleInitial()
+        } else {
+            null
+        }
+    }
 
     /** Genre groups derived locally from the indexed tracks' metadata. */
     val genreFacets: List<LibraryFacet>
