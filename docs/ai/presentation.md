@@ -229,6 +229,18 @@ in immediately.
 - Animate via the central `MotionTokens` in `presentation/theme/Motion.kt` — no ad-hoc
   duration constants. Theming tokens live in `theme/` (`Color`, `Dimens`, `Shape`,
   `Type`); use them instead of magic values.
+- **Sheet motion.** The player overlay and every modal sheet (queue, lyrics, audio details)
+  share one calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`).
+  `PlayerBottomSheet` lets the overlay's `translationY` spring in `AppNavigator` alone carry
+  a dismissed sheet away (never a second spring on the drag offset) and dismisses only on a
+  deliberate flick (`MotionTokens.SwipeDismissVelocityThreshold`) or a drag past
+  `MotionTokens.SwipeDismissDistanceFraction` of the screen; a short drag settles back with
+  `PlayerSnapBackStiffness`. Modal sheets use `SmoothModalBottomSheet`
+  (`screen/common/components/`) instead of a bare `ModalBottomSheet`: it gives the sheet that
+  spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
+  the spring at 1 px, so a dismissed sheet stops blocking touches at once. Material3 1.5.0
+  ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
+  125 dp/s fling threshold.
 - Add light+dark `@Preview`s for UI-heavy reusable components with realistic sample
   data; previews are optional for wiring-only changes.
 
@@ -271,6 +283,32 @@ read `telemetryState.value`; only `SeekBar` and `LyricsSheet` read the position.
 
 The player currently exposes no explicit release-DAC or exit-application UI effects
 (`PlayerOutputMenu` exists but is not wired, so the header menu does not offer them).
+
+### Audio details sheet (`telemetrydialog/`)
+
+Reference: `docs/design/audio-details-glass/`. `PlayerTelemetrySheetHost` shows
+`AudioTelemetryDialog`, a full-height `SmoothModalBottomSheet` opened from
+`PlayerSignalLine` and `PlayerOutputPill`.
+
+- **Liquid Glass, sheet only.** The sheet's glass comes from
+  [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+  (`io.github.kyant0:backdrop` + `shapes`). Only two helpers were ported into
+  `screen/common/components/liquidglass/`: `LiquidGlassTokens` (panel blur/lens) and
+  `glassCapsule` (a cheap rim for the DSD badges, no backdrop capture). The player screen,
+  bottom bar and mini-player stay on their own non-glass styling.
+- The sheet captures only the artwork and fallback gradient in one dedicated backdrop;
+  the output summary and the DSD playback panel share the refracting `TelemetrySection`.
+  Keep glass surfaces few: each one re-samples and refracts every frame.
+- `TelemetryViewport` sizes the content against a 411.43 dp reference width and
+  compensates display zoom down to 80 % scale, preserving the system font scale, insets
+  and 48 dp minimum touch targets. Keep the override local to the sheet; check 360 and
+  384 dp as well as the reference width.
+- The connected stages use local `ic_signal_*` vector drawables (also used by
+  `PlayerOutputPill`). The summary's cached ribbon is decorative and never samples playback.
+- The gold seal and teal connector need both `DIRECT_BIT_PERFECT` and an `ACTIVE`
+  collector verdict: USB bypass alone cannot confirm unchanged samples when software
+  volume or DSP intervenes. Keep the DSD source rate separate from the DoP carrier and
+  converted PCM output.
 
 The telemetry dialog calls the last app-owned PCM stage **Engine Output**. When the
 active route is Bluetooth, the output card uses the neutral **System managed** state

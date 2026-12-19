@@ -15,6 +15,7 @@ Real, committed tests already cover representative logic — follow their style:
 - **Use cases / repositories**: `PlaybackRepositoryImplTest`.
 - **Pure logic**: `TrackArtistParserTest`, `SeekBarStateResolverTest`,
   `PlayerSignalLineFormatterTest`, `PlayerOutputRouteTest`, `PlayerTimeFormatterTest`,
+  `TelemetryDialogMappersTest` (audio-details sheet verdicts and processing stages),
   `MediaStoreColumnsTest` (folder-scoped scan query), `MusicFolderRegistryTest` (grant
   take/verify/release, commit failures, selection snapshot, signature),
   `MusicFolderScopeResolverTest` (opaque vs verified MediaStore coordinates),
@@ -33,6 +34,12 @@ Real, committed tests already cover representative logic — follow their style:
   `every {}` block call `this@mockk.isNull(...)`, because MockK's own `isNull()` matcher
   shadows `Cursor.isNull`. `CancellationSignal` constructs on the unit-test classpath, so stub
   the six-argument `ContentResolver.query` for the walker.
+- **Compose UI (instrumented, `src/androidTest/`)**: `AudioTelemetryDialogTest` drives the
+  real audio-details sheet (bit-perfect verdict, Technical details disclosure, DoP vs
+  converted DSD, Bluetooth) and opens it from `PlayerSignalLine` through
+  `PlayerTelemetrySheetHost`. Find the signal line by content description with
+  `substring = true`: its description is "Audio quality details" plus the visible format.
+  Compile it with `:app:compileDebugAndroidTestKotlin`; running it needs a device.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
   `UsbAudioSinkFactoryTest`.
