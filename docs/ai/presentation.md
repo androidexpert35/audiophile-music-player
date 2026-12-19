@@ -242,7 +242,35 @@ telemetry dialog (`telemetrydialog/`), and a full **lyrics sheet** (synced + pla
 driven by `LyricsState` and the `Lyrics`/`LyricLine` domain models). Keep new player UI
 in this folder and stateless.
 
-The player currently exposes no explicit release-DAC or exit-application UI effects.
+### Now-playing layout (design "Variant B — senza card")
+
+Reference: `docs/design/player-ui-redesign/variant-b-senza-card.html` (390 × 844 dp frame);
+every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
+`BlurredBackground`, with no glass card. Top to bottom:
+
+- `PlayerDragHandle`, then `PlayerHeader`: chevron (closes the sheet through
+  `onDismissRequest`), "From the album" + album title (hidden when blank), and a "more"
+  menu with Go to album and Go to artist (one entry per artist when the credit names
+  several).
+- `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
+  element: a square that takes the leftover height, so short screens and large font
+  scales shrink the artwork before any text or control. Spare height opens above the
+  bottom row.
+- `TrackInfoRow` (title marquee, artist, container-less like), `PlayerSignalLine`
+  (quality tag, `PlayerSignalLineFormatter` text, verified path status; opens the
+  telemetry sheet), `SeekBar` (custom track/thumb on the M3 state-based `Slider`,
+  elapsed and remaining time below), `PlaybackControls`.
+- `PlayerUtilityRow`, pinned to the bottom: Lyrics, `PlayerOutputPill` (route from
+  `PlayerOutputRoute`, status from `PlayerPathStatus`; opens the telemetry sheet) and
+  Queue. It owns the queue and lyrics sheet state.
+
+Small icon buttons (`PlayerIconButton`) are laid out as 48 dp touch boxes for the
+design's 44 dp circles; insets are reduced by 2 dp so the glyphs sit where the design
+puts them. Only `PlayerSignalLine`, `PlayerOutputPill` and `PlayerTelemetrySheetHost`
+read `telemetryState.value`; only `SeekBar` and `LyricsSheet` read the position.
+
+The player currently exposes no explicit release-DAC or exit-application UI effects
+(`PlayerOutputMenu` exists but is not wired, so the header menu does not offer them).
 
 The telemetry dialog calls the last app-owned PCM stage **Engine Output**. When the
 active route is Bluetooth, the output card uses the neutral **System managed** state
