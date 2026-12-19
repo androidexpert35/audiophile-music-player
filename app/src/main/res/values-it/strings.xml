@@ -601,4 +601,6 @@
     <string name="lyrics_fetch_failed">Impossibile caricare il testo. Riprova.</string>
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="album_editorial_overline">ALBUM</string>
+    <string name="album_editorial_year">ALBUM · %1$d</string>
 </resources>

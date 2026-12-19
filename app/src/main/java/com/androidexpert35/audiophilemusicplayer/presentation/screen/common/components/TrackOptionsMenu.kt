@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 
@@ -44,6 +45,8 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param iconTint Optional explicit tint for the three-dots trigger icon.
  * @param modifier Optional modifier for the menu anchor.
  * @param onToggleLike Callback adding or removing the track from the liked songs, or `null` to hide it.
+ * @param triggerSize Size of the overflow button.
+ * @param triggerDescription Accessibility label for a context-specific menu.
  * @param isLiked Whether the track is liked; picks the like or unlike label.
  */
 @Composable
@@ -57,6 +60,8 @@ internal fun TrackOptionsMenu(
     modifier: Modifier = Modifier,
     onToggleLike: (() -> Unit)? = null,
     isLiked: Boolean = false,
+    triggerSize: Dp = 36.dp,
+    triggerDescription: String? = null,
 ) {
     if (onPlayNext == null && onAddToQueue == null && onAddToPlaylist == null &&
         onGoToAlbum == null && onGoToArtist == null && onToggleLike == null
@@ -69,11 +74,11 @@ internal fun TrackOptionsMenu(
     Box(modifier = modifier) {
         IconButton(
             onClick = { isVisible = true },
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(triggerSize)
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.cd_track_more_options),
+                contentDescription = triggerDescription ?: stringResource(R.string.cd_track_more_options),
                 tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )

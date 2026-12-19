@@ -49,18 +49,22 @@ internal fun libraryLayoutScale(widthDp: Float): Float =
  *
  * @param shellBottomPadding Space reserved for the mini-player and tab bar, in system dp.
  * @param modifier Optional [Modifier] for the viewport.
+ * @param useSystemFontScale Whether to retain the system text magnification.
  * @param content Library content, receiving the shell padding in the scaled unit.
  */
 @Composable
 internal fun LibraryViewport(
     shellBottomPadding: Dp,
     modifier: Modifier = Modifier,
+    useSystemFontScale: Boolean = true,
     content: @Composable BoxWithConstraintsScope.(scaledShellBottomPadding: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val system = LocalDensity.current
         val scale = libraryLayoutScale(maxWidth.value)
-        val density = remember(system, scale) { Density(system.density * scale, system.fontScale) }
+        val density = remember(system, scale, useSystemFontScale) {
+            Density(system.density * scale, if (useSystemFontScale) system.fontScale else 1f)
+        }
         CompositionLocalProvider(
             LocalDensity provides density,
             LocalMinimumInteractiveComponentSize provides (48.dp / scale),

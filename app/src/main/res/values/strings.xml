@@ -629,4 +629,6 @@
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <!-- Shown in place of a blank synced lyric line (instrumental passage marker). -->
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="album_editorial_overline">ALBUM</string>
+    <string name="album_editorial_year">ALBUM · %1$d</string>
 </resources>
