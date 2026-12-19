@@ -232,6 +232,40 @@ next successful scan. `isRefreshing` is cleared in `finally`. Background scans t
 `STORAGE_UNAVAILABLE` are retried after 1, 2 and 4 s (`LibraryScanRetryPolicy`); revoked
 grants and permission failures are not retried. A newer trigger cancels a pending retry.
 
+### Settings "Editorial" layout
+
+Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-engine-mockup.html`,
+`IMPLEMENTATION_PROMPT.md`). Settings-only measurements live in `SettingsEditorialTokens`
+(`screen/settings/components/`); page inset, masthead, section titles and hairline reuse
+`LibraryEditorialTokens` and `SectionHeader`.
+
+- **Shared blocks** (`screen/settings/components/`): `SettingsGroup` (21 sp `h2`, optional caption,
+  body in one 20 dp `settingsCardSurface` or bare with `contained = false`), `SettingsRow` (64 dp,
+  36 dp `SettingsTileTint` tile, live subtitle, chevron), `SettingsToggleCard` (title + `SettingsSwitch`,
+  description, teal 28 % border and `SettingsStatusPill`s while on, optional "Come funziona" link),
+  `SettingsPageHeader` (44 dp glass Back button + 30 sp title) inside `SettingsSubPage`, the frame of
+  every sub-page. Line icons come from `SettingsLineIcons` (mockup SVG paths via `addPathNodes`).
+- **Root** `SettingsScreen`: "Impostazioni" masthead, `SettingsAudioPathCard` ("Bit-perfect" /
+  "Motore standard", `engine → output` chips with output "USB DAC" when `isUsbDacConnected`, the
+  "Android bypassato" subtitle only when `isUsbDirectOutputReady`), then the groups Audio, Libreria,
+  Riproduzione, App. The card's switch sends `SettingsUiEvent.SetAudiophileEngineEnabled`, which
+  `SettingsViewModel` handles exactly like `AudioEngineSettingsViewModel` (same
+  `SetAudiophileEngineEnabledUseCase`, in-progress guard, `settings_audiophile_toggle_error_fallback`
+  snackbar); the hub combine copies the current model so the in-progress flag survives. The mockup's
+  source chip is omitted: the hub observes no current-track format flow. Source-code and donation
+  rows open `SettingsLinks`.
+- **Motore audio e DSP**: Riproduzione (Modalità audiofilo) and Effetti audio (SUE, Hi-Res
+  Remaster) as `SettingsToggleCard`s with the same events as before. SUE keeps every description
+  state and shows codec / profile / failure pills; Hi-Res Remaster shows a pill while
+  `SueStatus.isHiResRemasterActive`. `DspInfoDialog` opens from each effect card's link. The
+  mockup's SoX VHQ toggle is not shown: no SoX preference or use case exists.
+- **Other sub-pages** (USB e DAC, Cartelle, Sezioni, Comportamento riproduzione, Informazioni) keep
+  their content and behaviour in `SettingsSubPage`; every settings ViewModel handles `NavigateBack`
+  with `navigateUp()`.
+- **Bottom bar**: `BottomNavDestination.iconRes` points at the line-icon drawables
+  `ic_nav_library`, `ic_nav_search`, `ic_nav_settings` (24 dp, stroke 1.9, round caps), tinted by
+  `AppBottomNavBar`.
+
 ### Settings folder status
 
 `MusicFolderRow` shows each folder's `MusicFolderStatus`: unavailable storage offers
