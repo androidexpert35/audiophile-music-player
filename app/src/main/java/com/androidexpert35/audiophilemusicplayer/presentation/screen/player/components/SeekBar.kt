@@ -164,9 +164,12 @@ internal fun SeekBar(
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
-        // Value-based overload with custom thumb / track slots (Material 3 1.4).
+        // State-based overload: the only one with custom thumb / track slots. The
+        // state mirrors the resolved position each composition, as Slider(value) does.
+        val sliderState = remember { SliderState(value = sliderValue) }
+        sliderState.value = sliderValue
         Slider(
-            value = sliderValue,
+            state = sliderState,
             onValueChange = { isDragging = it },
             onValueChangeFinished = {
                 if (!isDragging.isNaN()) {

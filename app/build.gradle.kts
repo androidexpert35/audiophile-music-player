@@ -26,9 +26,12 @@ android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
     // CI uses an NDK already installed on the hosted runner. Local builds keep the AGP default.
     providers.gradleProperty("ciNdkVersion").orNull?.let { ndkVersion = it }
+    // Compose 1.13.1 (BOM 2026.12) and the Liquid Glass backdrop library used by the
+    // audio-details sheet declare minCompileSdk 37.2 in their AAR metadata. Only the
+    // compile SDK moves: targetSdk/minSdk — and runtime behaviour — are unchanged.
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        version = release(37) {
+            minorApiLevel = 2
         }
     }
 
@@ -125,6 +128,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
+    // Liquid Glass panels of the audio-details sheet: backdrop sampling + AGSL lens
+    // refraction (minSdk 33 → full effect on every supported device). Shapes supplies the
+    // continuous-corner RoundedRectangle.
+    implementation(libs.backdrop)
+    implementation(libs.kyant.shapes)
+
     // Hilt DI
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -180,4 +189,17 @@ dependencies {
     // Debug
     implementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Hilt 2.59 bundles kotlin-metadata-jvm 2.3.x, which cannot read the Kotlin 2.4 class
+// metadata of kotlin-stdlib 2.4.21 (pulled in by the Liquid Glass backdrop library):
+// "maximum supported version is 2.3.0". Align it for every processor classpath (KSP and
+// Hilt's own aggregation/Java compile steps). Drop this once Kotlin and Hilt move past it.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlinMetadataJvm.get())
+            because("Hilt's bundled kotlin-metadata-jvm cannot read Kotlin 2.4 metadata")
+        }
+    }
 }
