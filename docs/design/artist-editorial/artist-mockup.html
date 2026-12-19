@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Artista — Editorial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1530px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+
+  <!-- Hero: mosaic of the artist's own album covers (offline fallback for the photo) -->
+  <div style="position: relative; height: 440px">
+    <div aria-hidden="true" style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr))">
+      <div style="position: relative; overflow: hidden; background: #17284A"><div style="position: absolute; right: -50px; top: 30px; width: 170px; height: 170px; border-radius: 50%; background: #D3A04A"></div></div>
+      <div style="position: relative; overflow: hidden; background: #101C2E"><div style="position: absolute; left: 0; right: 0; top: 40%; height: 4px; background: #6AE7D4; box-shadow: 0 20px 0 #3FA898, 0 40px 0 #1F6E64"></div></div>
+      <div style="position: relative; overflow: hidden; background: #3A1F12"><div style="position: absolute; left: 30%; top: 18%; width: 40%; height: 60%; border-radius: 40% 40% 14px 14px; background: #E8A45C"></div></div>
+      <div style="position: relative; overflow: hidden; background: #1A2238"><div style="position: absolute; left: 14%; bottom: 14%; width: 72%; height: 38%; border-radius: 140px 140px 0 0; background: #5A7BC4"></div></div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9,11,16,0.45) 0%, rgba(9,11,16,0.1) 25%, rgba(9,11,16,0.55) 62%, #090B10 100%)"></div>
+
+    <button aria-label="Indietro" style="position: absolute; left: 16px; top: 52px; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(16px)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+
+    <div style="position: absolute; left: 16px; right: 16px; bottom: 8px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 1.6px; color: #BCC6D8">ARTISTA</span>
+      <h1 style="margin: 0; font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -1.2px">Aria Lenz</h1>
+      <span style="font-size: 13px; font-weight: 500; color: #BCC6D8">4 album · 38 brani · 4 h 12 min · <span style="color: #F0C96C">58% Hi-Res</span></span>
+    </div>
+  </div>
+
+  <div style="position: relative; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column">
+
+    <!-- Actions -->
+    <div style="margin-top: 16px; display: flex; align-items: center; gap: 10px">
+      <button style="height: 44px; padding: 0 18px; border-radius: 22px; display: flex; align-items: center; gap: 8px; background: #6AE7D4; color: #06231F; font-size: 14px; font-weight: 700">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l10-6.4a.9.9 0 0 0 0-1.6l-10-6.4A.9.9 0 0 0 8 5.6z"></path></svg>
+        Riproduci
+      </button>
+      <button style="height: 44px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,0.14); font-size: 14px; font-weight: 600">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+        Casuale
+      </button>
+      <button aria-label="Aggiungi l'artista ai preferiti" style="margin-left: auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+      </button>
+    </div>
+
+    <!-- Most played (local history) -->
+    <div style="margin-top: 28px; display: flex; align-items: baseline; justify-content: space-between">
+      <h2 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px">Più ascoltati</h2>
+      <a href="#" style="font-size: 13px; font-weight: 500; text-decoration: none">Tutti i brani</a>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{top}}" as="t" hint-placeholder-count="5">
+        <div style="height: 62px; display: flex; align-items: center; gap: 12px">
+          <span style="width: 16px; font-family: 'Roboto Mono', monospace; font-size: 13px; color: #9EA7B8">{{t.n}}</span>
+          <div role="img" aria-label="Copertina di {{t.album}}" style="width: 46px; height: 46px; flex: 0 0 46px; border-radius: 10px; overflow: hidden; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); background: {{t.bg}}">
+            <div style="position: absolute; {{t.art}}"></div>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
+            <span style="font-size: 12px; color: #BCC6D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.album}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+            <sc-if value="{{t.tag}}" hint-placeholder-val="{{ true }}"><span style="padding: 0 5px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.8px; line-height: 14px; {{t.tagStyle}}">{{t.tag}}</span></sc-if>
+            <span style="font-family: 'Roboto Mono', monospace; font-size: 11px; color: #BCC6D8">{{t.spec}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- Albums -->
+    <div style="margin-top: 28px; display: flex; align-items: baseline; justify-content: space-between">
+      <h2 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px">Album</h2>
+      <a href="#" style="font-size: 13px; font-weight: 500; text-decoration: none">Tutti</a>
+    </div>
+    <div style="margin-top: 12px; margin-right: -16px; display: flex; gap: 14px; overflow: hidden">
+      <sc-for list="{{albums}}" as="a" hint-placeholder-count="3">
+        <a href="Album.dc.html" style="flex: 0 0 150px; display: flex; flex-direction: column; color: #F4F7FF; text-decoration: none">
+          <div role="img" aria-label="Copertina di {{a.title}}" style="width: 150px; height: 150px; border-radius: 14px; overflow: hidden; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); background: {{a.bg}}">
+            <div style="position: absolute; {{a.art}}"></div>
+          </div>
+          <span style="margin-top: 9px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.title}}</span>
+          <span style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #BCC6D8">
+            {{a.year}}
+            <sc-if value="{{a.tag}}" hint-placeholder-val="{{ true }}"><span style="padding: 0 5px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.8px; line-height: 14px; {{a.tagStyle}}">{{a.tag}}</span></sc-if>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+
+    <!-- Appears on -->
+    <h2 style="margin: 28px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px">Appare in</h2>
+    <div style="margin-top: 12px; margin-right: -16px; display: flex; gap: 14px; overflow: hidden">
+      <sc-for list="{{appears}}" as="a" hint-placeholder-count="3">
+        <div style="flex: 0 0 120px; display: flex; flex-direction: column">
+          <div role="img" aria-label="Copertina di {{a.title}}" style="width: 120px; height: 120px; border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); background: {{a.bg}}">
+            <div style="position: absolute; {{a.art}}"></div>
+          </div>
+          <span style="margin-top: 9px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.title}}</span>
+          <span style="font-size: 12px; color: #BCC6D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.artist}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Liquid Glass shell -->
+  <div style="position: absolute; left: 10px; right: 10px; bottom: 14px; padding: 6px; border-radius: 30px; background: rgba(30,36,48,0.62); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 16px 40px rgba(0,0,0,0.5); backdrop-filter: blur(24px); display: flex; flex-direction: column; gap: 4px">
+    <div style="height: 56px; padding: 0 6px; display: flex; align-items: center; gap: 12px">
+      <div role="img" aria-label="Copertina di Night Sessions" style="width: 44px; height: 44px; border-radius: 10px; overflow: hidden; position: relative; background: #17284A">
+        <div style="position: absolute; right: -10px; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: #D3A04A"></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nocturne in Blue</span>
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #BCC6D8"><span style="color: #F0C96C; font-weight: 700; letter-spacing: 0.6px; font-size: 9px">HI-RES</span>Aria Lenz · 24/96</span>
+      </div>
+      <button aria-label="Pausa" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #6AE7D4; color: #06231F">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"></rect><rect x="14" y="5" width="4" height="14" rx="1.2"></rect></svg>
+      </button>
+      <button aria-label="Brano successivo" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"></path><rect x="16.8" y="5.5" width="2.2" height="13" rx="1.1"></rect></svg>
+      </button>
+    </div>
+    <nav aria-label="Navigazione principale" style="height: 52px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center">
+      <a href="Editorial.dc.html" aria-current="page" aria-label="Libreria" style="width: 88px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; background: rgba(244,247,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); color: #6AE7D4">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14.5"></path></svg>
+      </a>
+      <a href="#" aria-label="Cerca" style="width: 88px; height: 46px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </a>
+      <a href="#" aria-label="Impostazioni" style="width: 88px; height: 46px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1530}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const gold = 'color: #F0C96C; border: 1px solid rgba(240,201,108,0.6)';
+    const violet = 'color: #E0B7FF; border: 1px solid rgba(224,183,255,0.55)';
+    const C = {
+      night: { bg: '#17284A', art: 'right: -8px; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: #D3A04A' },
+      live: { bg: '#101C2E', art: 'left: 0; right: 0; top: 40%; height: 2px; background: #6AE7D4; box-shadow: 0 6px 0 #3FA898, 0 12px 0 #1F6E64' },
+      paper: { bg: '#3A1F12', art: 'left: 30%; top: 20%; width: 40%; height: 58%; border-radius: 40% 40% 4px 4px; background: #E8A45C' },
+      blue: { bg: '#1A2238', art: 'left: 14%; bottom: 14%; width: 72%; height: 38%; border-radius: 40px 40px 0 0; background: #5A7BC4' }
+    };
+    const big = (c) => c.art
+      .replace('right: -8px; top: 6px; width: 32px; height: 32px', 'right: -30px; top: 20px; width: 110px; height: 110px')
+      .replace('height: 2px', 'height: 3px').replace('0 6px 0 #3FA898, 0 12px 0 #1F6E64', '0 14px 0 #3FA898, 0 28px 0 #1F6E64');
+    return {
+      top: [
+        { n: '1', title: 'Nocturne in Blue', album: 'Night Sessions', ...C.night, tag: 'HI-RES', tagStyle: gold, spec: '24/96 FLAC' },
+        { n: '2', title: 'Halle 9 Intro', album: 'Live at Halle 9', ...C.live, tag: 'DSD64', tagStyle: violet, spec: '2,8 MHz' },
+        { n: '3', title: 'Blue Hour', album: 'Night Sessions', ...C.night, tag: 'HI-RES', tagStyle: gold, spec: '24/96 FLAC' },
+        { n: '4', title: 'Lantern Song', album: 'Paper Lanterns', ...C.paper, tag: '', tagStyle: '', spec: '16/44,1 FLAC' },
+        { n: '5', title: 'Cobalt', album: 'Blue Hour EP', ...C.blue, tag: 'HI-RES', tagStyle: gold, spec: '24/48 FLAC' }
+      ],
+      albums: [
+        { title: 'Night Sessions', year: '2024', bg: C.night.bg, art: big(C.night), tag: 'HI-RES', tagStyle: gold },
+        { title: 'Live at Halle 9', year: '2023', bg: C.live.bg, art: big(C.live), tag: 'DSD64', tagStyle: violet },
+        { title: 'Blue Hour EP', year: '2022', bg: C.blue.bg, art: C.blue.art, tag: 'HI-RES', tagStyle: gold },
+        { title: 'Paper Lanterns', year: '2019', bg: C.paper.bg, art: C.paper.art, tag: '', tagStyle: '' }
+      ],
+      appears: [
+        { title: 'Glass Harbour', artist: 'The Meridians', bg: '#2A1E3A', art: 'left: 18%; top: 18%; width: 64%; height: 64%; border-radius: 8px; transform: rotate(12deg); background: #B48ADB' },
+        { title: 'Copper Lines', artist: 'Felix Ardent Trio', bg: '#3A2414', art: 'left: 22%; top: 0; bottom: 0; width: 14%; background: #E0A84E; box-shadow: 32px 0 0 #9C5A2C' },
+        { title: 'Polar Studies', artist: 'Nordlicht Ensemble', bg: '#D9D4C8', art: 'left: 24%; top: 24%; width: 52%; height: 52%; border-radius: 50%; border: 9px solid #1A2238; box-sizing: border-box' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
