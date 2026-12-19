@@ -630,6 +630,37 @@ class LibraryViewModelTest {
         assertEquals(null, viewModel.uiState.value.data?.trackLetterGroups)
     }
 
+    @Test
+    fun `given play history when resume is tapped then the last track plays inside its album`() = runTest {
+        stubInitialLibrary()
+        every { observeRecentlyPlayedUseCase.invoke(any()) } returns flowOf(listOf(99L, tracks[1].id))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        // 99 is no longer in the library, so the hero falls back to the next history entry.
+        assertEquals(tracks[1], viewModel.uiState.value.data?.resumeTrack)
+
+        viewModel.onEvent(LibraryUiEvent.ResumeListening)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { playTrackUseCase.invoke(tracks[1], tracks) }
+    }
+
+    @Test
+    fun `given a quality filter when see all new songs is tapped then songs open unfiltered and newest first`() = runTest {
+        stubInitialLibrary()
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(LibraryUiEvent.SetQualityFilter(LibraryQualityFilter.DSD))
+        viewModel.onEvent(LibraryUiEvent.ShowRecentlyAddedSongs)
+
+        val model = viewModel.uiState.value.data
+        assertEquals(LibraryContentType.TRACKS, model?.selectedContentType)
+        assertEquals(LibraryQualityFilter.ALL, model?.qualityFilter)
+        assertEquals(LibrarySortOrder.RECENTLY_ADDED, model?.sortOrder)
+    }
+
     private fun stubSlowLibrarySources() {
         coEvery { getTracksUseCase.invoke() } coAnswers { delay(10); Resource.Success(tracks) }
         coEvery { getAlbumsUseCase.invoke() } coAnswers { delay(10); Resource.Success(albums) }

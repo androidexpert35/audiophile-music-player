@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.sortedByAlbumOrder
 
 /**
  * Immutable UI state for the music library browser screen.
@@ -95,6 +96,29 @@ data class LibraryUiModel(
             null
         }
     }
+
+    /** Track the Panoramica hero resumes: the most recently played one still in the library. */
+    val resumeTrack: Track? by lazy {
+        val trackMap = tracks.associateBy { it.id }
+        recentlyPlayedTrackIds.firstNotNullOfOrNull { id -> trackMap[id] }
+    }
+
+    /**
+     * Queue the hero's play button starts: [resumeTrack]'s album in disc/track order, or the
+     * track alone when it has no indexed album. Empty when there is nothing to resume.
+     */
+    val resumeQueue: List<Track> by lazy {
+        val track = resumeTrack ?: return@lazy emptyList()
+        val album = if (track.albumId > 0L) {
+            tracks.filter { it.albumId == track.albumId }.sortedByAlbumOrder()
+        } else {
+            emptyList()
+        }
+        if (track in album) album else listOf(track)
+    }
+
+    /** Albums newest to the user's folders, for the Panoramica "Nuovi nella cartella" row. */
+    val recentlyAddedAlbums: List<LibraryRecentAlbum> by lazy { tracks.toRecentlyAddedAlbums() }
 
     /** Genre groups derived locally from the indexed tracks' metadata. */
     val genreFacets: List<LibraryFacet>

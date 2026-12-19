@@ -6,11 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +36,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.com
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryGridContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryMasthead
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryOverviewContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
@@ -171,8 +171,13 @@ private fun LibraryContent(
             )
 
             if (model.selectedContentType == LibraryContentType.OVERVIEW) {
-                // Panoramica content lands in the next step.
-                Spacer(modifier = Modifier.weight(1f))
+                Box(modifier = Modifier.weight(1f)) {
+                    LibraryOverviewContent(
+                        model = model,
+                        shellBottomPadding = shellBottomPadding,
+                        onEvent = onEvent
+                    )
+                }
             } else
             // Crossfade between list and grid modes when the view toggle is tapped.
             AnimatedContent(

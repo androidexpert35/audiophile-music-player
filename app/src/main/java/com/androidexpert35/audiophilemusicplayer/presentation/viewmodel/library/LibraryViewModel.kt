@@ -167,6 +167,8 @@ class LibraryViewModel @Inject constructor(
             is LibraryUiEvent.SetQualityFilter -> setQualityFilter(event.filter)
             is LibraryUiEvent.PlayAllTracks -> playAllTracks(shuffle = false)
             is LibraryUiEvent.ShuffleTracks -> playAllTracks(shuffle = true)
+            is LibraryUiEvent.ResumeListening -> resumeListening()
+            is LibraryUiEvent.ShowRecentlyAddedSongs -> showRecentlyAddedSongs()
             is LibraryUiEvent.ToggleViewMode -> toggleViewMode()
             is LibraryUiEvent.SetSortOrder -> setSortOrder(event.sortOrder)
             is LibraryUiEvent.ToggleLikeSong -> toggleLike(event.track.id)
@@ -344,6 +346,27 @@ class LibraryViewModel @Inject constructor(
             return
         }
         playTrack(track = firstTrack, queue = queue)
+    }
+
+    /** Plays the Panoramica hero's track inside its album queue. */
+    private fun resumeListening() {
+        val model = uiState.value.data ?: return
+        val track = model.resumeTrack ?: return
+        playTrack(track = track, queue = model.resumeQueue)
+    }
+
+    /** Switches to the unfiltered Songs list, newest first, and keeps that sort for Songs. */
+    private fun showRecentlyAddedSongs() {
+        val current = uiState.value.data ?: return
+        setSuccessState(
+            current.copy(
+                selectedContentType = LibraryContentType.TRACKS,
+                facetTrackFilter = null,
+                qualityFilter = LibraryQualityFilter.ALL,
+                sortOrders = current.sortOrders + (LibraryContentType.TRACKS to LibrarySortOrder.RECENTLY_ADDED),
+            ).withSortApplied()
+        )
+        persistLibraryDisplayPreferences()
     }
 
     /** Flips the visible section between its retained list and two-column grid views. */
@@ -860,7 +883,8 @@ class LibraryViewModel @Inject constructor(
                     .asReversed()
                     .take(MAX_PLAYLIST_ARTWORKS)
                     .mapNotNull { uri -> tracksByUri[uri]?.artUri },
-                kind = playlist.kind
+                kind = playlist.kind,
+                totalDurationMs = playlist.trackUris.sumOf { uri -> tracksByUri[uri]?.durationMs ?: 0L },
             )
         }
     }

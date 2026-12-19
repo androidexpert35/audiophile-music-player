@@ -86,6 +86,12 @@ sealed interface LibraryUiEvent {
     /** Plays the visible Songs list in a random order. */
     data object ShuffleTracks : LibraryUiEvent
 
+    /** Plays the Panoramica hero's track within its album ("Riprendi l'ascolto"). */
+    data object ResumeListening : LibraryUiEvent
+
+    /** Opens the Songs section sorted by date added, unfiltered ("Nuovi nella cartella" → Tutti). */
+    data object ShowRecentlyAddedSongs : LibraryUiEvent
+
     /** Toggles the retained list or two-column grid mode for the visible catalogue section. */
     data object ToggleViewMode : LibraryUiEvent
 
