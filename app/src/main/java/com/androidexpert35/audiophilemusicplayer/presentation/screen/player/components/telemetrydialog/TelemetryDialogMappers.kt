@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.telemetrydialog
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.referenceLayoutScale
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -137,5 +138,4 @@ internal fun AudioPathStatus.toDisplayLabel(): String = when (this) {
  * Fit the 1080 px / 420 dpi reference layout (411.4 dp) to compact phone windows.
  * Limit reduction for split screen and retain the original scale on wider devices.
  */
-internal fun telemetryLayoutScale(widthDp: Float): Float =
-    (widthDp / 411.43f).coerceIn(0.8f, 1f)
+internal fun telemetryLayoutScale(widthDp: Float): Float = referenceLayoutScale(widthDp)

@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +19,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.com
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
 /**
- * Scrolling frame of a Settings sub-page without a dedicated mockup (USB e DAC, Cartelle,
- * Sezioni, Comportamento riproduzione, Informazioni): status-bar inset, the
+ * Scrolling frame of every Settings sub-page, inside a [SettingsViewport] so it keeps the mockup
+ * proportions on any display size: status-bar inset, the
  * [SettingsPageHeader] with its glass Back button, the page body and an optional snackbar host
  * kept above the shell's bottom bar.
  *
@@ -41,8 +40,8 @@ internal fun SettingsSubPage(
     snackbarHostState: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shellBottomPadding = LocalShellBottomPadding.current
-    Box(modifier = modifier.fillMaxSize()) {
+    SettingsViewport(modifier = modifier) {
+        val shellBottomPadding = LocalShellBottomPadding.current
         Column(
             modifier = Modifier
                 .fillMaxSize()

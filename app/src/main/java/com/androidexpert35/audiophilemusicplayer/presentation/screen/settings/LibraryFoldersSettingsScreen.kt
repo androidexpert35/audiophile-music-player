@@ -101,7 +101,7 @@ private fun LibraryFoldersSettingsContent(
             onClick = { onEvent(LibraryFoldersSettingsUiEvent.AddMusicFolderTapped) },
             style = PillButtonStyle.PRIMARY,
             leadingIcon = Icons.Outlined.CreateNewFolder,
-            modifier = Modifier.padding(top = SettingsEditorialTokens.PathCardTopGap),
+            modifier = Modifier.padding(top = SettingsEditorialTokens.ContentTopGap),
         )
         SettingsGroup(
             title = stringResource(R.string.settings_music_folders_title),

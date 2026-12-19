@@ -71,26 +71,12 @@ internal object SettingsEditorialTokens {
     val RowTextGap = 2.dp
     val ChevronSize = 16.dp
 
-    // --- Audio path card ---
-    val PathCardTopGap = 20.dp
-    val PathCardCorner = 22.dp
-    val PathCardPadding = 18.dp
+    // --- Page content ---
+    /** Gap between the page header and its first block when that block is not a group. */
+    val ContentTopGap = 20.dp
     val OverlineSize = 10.sp
     val OverlineLetterSpacing = 1.4.sp
-    val PathTitleSize = 24.sp
-    val PathTitleLineHeight = 30.sp
-    val PathTitleLetterSpacing = (-0.5).sp
-    val PathDotSize = 10.dp
-    val PathGlowWidth = 4.dp
-    val ChainTopGap = 14.dp
-    val ChainGap = 6.dp
-    val ChainArrowSize = 14.dp
-    val ChipHeight = 28.dp
     val ChipHorizontalPadding = 10.dp
-    val ChipTextSize = 11.sp
-    val PathDividerTopGap = 16.dp
-    val PathSwitchRowTopGap = 12.dp
-    val PathSwitchRowGap = 12.dp
 
     // --- Toggle cards ---
     val ToggleCardTopGap = 12.dp

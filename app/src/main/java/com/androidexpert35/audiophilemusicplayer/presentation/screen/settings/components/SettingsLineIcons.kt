@@ -41,9 +41,6 @@ internal object SettingsLineIcons {
     /** Row chevron. */
     val Chevron: ImageVector by lazy { lineIcon("Chevron", "M9 6l6 6-6 6", 2f) }
 
-    /** Arrow between the signal chain chips. */
-    val ChainArrow: ImageVector by lazy { lineIcon("ChainArrow", "M5 12h14M13 6l6 6-6 6", 2f) }
-
     /** Glass Back button glyph. */
     val Back: ImageVector by lazy { lineIcon("Back", "M15 6l-6 6 6 6", 2f, autoMirror = true) }
 
