@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -51,6 +52,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteK
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
@@ -61,6 +63,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingMediu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingSMedium
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.launch
 
 /**
  * Full-screen [SmoothModalBottomSheet] displaying source, engine, and output telemetry;
@@ -86,8 +89,11 @@ internal fun AudioTelemetryDialog(
     albumId: Long = 0L,
     onDismiss: () -> Unit,
 ) {
+    val sheetState = rememberSmoothSheetState()
+    val scope = rememberCoroutineScope()
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -97,7 +103,12 @@ internal fun AudioTelemetryDialog(
             audioFormat = audioFormat,
             telemetry = telemetry,
             albumId = albumId,
-            onDismiss = onDismiss,
+            // The close button slides the sheet out like a swipe, then removes it.
+            onDismiss = {
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    if (!sheetState.isVisible) onDismiss()
+                }
+            },
         )
     }
 }

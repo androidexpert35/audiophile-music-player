@@ -59,9 +59,11 @@ import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.toStableTrackEntryKeys
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.formatTrackDuration
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import java.util.Locale
 
@@ -109,6 +111,10 @@ internal fun PlaybackQueueSheet(
 
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
+        // The queue wraps its content: a short queue must still dismiss on a short drag.
+        sheetState = rememberSmoothSheetState(
+            dismissDistance = MotionTokens.SwipeDismissShortSheetDistance
+        ),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = null
     ) {

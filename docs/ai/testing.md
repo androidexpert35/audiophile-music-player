@@ -15,7 +15,7 @@ Real, committed tests already cover representative logic — follow their style:
 - **Use cases / repositories**: `PlaybackRepositoryImplTest`.
 - **Pure logic**: `TrackArtistParserTest`, `SeekBarStateResolverTest`,
   `PlayerSignalLineFormatterTest`, `PlayerOutputRouteTest`, `PlayerTimeFormatterTest`,
-  `TelemetryDialogMappersTest` (audio-details sheet verdicts and processing stages),
+  `TelemetryDialogMappersTest` (audio-details output verdict and display-zoom layout scale),
   `MediaStoreColumnsTest` (folder-scoped scan query), `MusicFolderRegistryTest` (grant
   take/verify/release, commit failures, selection snapshot, signature),
   `MusicFolderScopeResolverTest` (opaque vs verified MediaStore coordinates),

@@ -195,10 +195,11 @@ dependencies {
 // metadata of kotlin-stdlib 2.4.21 (pulled in by the Liquid Glass backdrop library):
 // "maximum supported version is 2.3.0". Align it for every processor classpath (KSP and
 // Hilt's own aggregation/Java compile steps). Drop this once Kotlin and Hilt move past it.
+val pinnedKotlinMetadataJvm = libs.versions.kotlinMetadataJvm.get()
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
-            useVersion(libs.versions.kotlinMetadataJvm.get())
+            useVersion(pinnedKotlinMetadataJvm)
             because("Hilt's bundled kotlin-metadata-jvm cannot read Kotlin 2.4 metadata")
         }
     }

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 
 /**
@@ -90,10 +91,19 @@ internal fun SmoothModalBottomSheet(
  * dismiss. Note: Material3 1.5.0 ignores `SheetState.velocityThreshold` (flings use
  * foundation's fixed 125 dp/s), so [MotionTokens.SwipeDismissVelocityThreshold] is passed
  * for forward compatibility but does not filter flicks on modal sheets yet.
+ *
+ * Material measures that threshold from the expanded position whatever the sheet's height,
+ * so a sheet that wraps short content would need a drag longer than itself: such sheets
+ * pass a fixed [dismissDistance] (e.g. [MotionTokens.SwipeDismissShortSheetDistance]).
+ *
+ * @param dismissDistance Fixed slow-drag distance that dismisses, or `null` for
+ *   [MotionTokens.SwipeDismissDistanceFraction] of the window height.
+ * @return A remembered [SheetState] limited to hidden and expanded.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun rememberSmoothSheetState(): SheetState {
+internal fun rememberSmoothSheetState(dismissDistance: Dp? = null): SheetState {
+    val distance by rememberUpdatedState(dismissDistance)
     val density by rememberUpdatedState(LocalDensity.current)
     val windowHeightPx by rememberUpdatedState(
         LocalWindowInfo.current.containerSize.height.toFloat()
@@ -101,7 +111,10 @@ internal fun rememberSmoothSheetState(): SheetState {
     return remember {
         SheetState(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            positionalThreshold = { windowHeightPx * MotionTokens.SwipeDismissDistanceFraction },
+            positionalThreshold = {
+                distance?.let { with(density) { it.toPx() } }
+                    ?: (windowHeightPx * MotionTokens.SwipeDismissDistanceFraction)
+            },
             velocityThreshold = {
                 with(density) { MotionTokens.SwipeDismissVelocityThreshold.toPx() }
             },

@@ -240,7 +240,11 @@ in immediately.
   spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
   the spring at 1 px, so a dismissed sheet stops blocking touches at once. Material3 1.5.0
   ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
-  125 dp/s fling threshold.
+  125 dp/s fling threshold. A sheet that wraps short content (the queue) passes
+  `rememberSmoothSheetState(dismissDistance = MotionTokens.SwipeDismissShortSheetDistance)`,
+  because Material measures the quarter-window threshold whatever the sheet's height. A
+  close button inside a sheet calls `sheetState.hide()` before removing it, so it slides
+  out like a swipe.
 - Add light+dark `@Preview`s for UI-heavy reusable components with realistic sample
   data; previews are optional for wiring-only changes.
 

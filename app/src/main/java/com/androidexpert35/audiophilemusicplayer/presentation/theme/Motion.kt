@@ -101,5 +101,12 @@ object MotionTokens {
 
     /** Fraction of the window height a slow drag must pass to dismiss. */
     const val SwipeDismissDistanceFraction = 0.25f
+
+    /**
+     * Slow-drag dismiss distance for a modal sheet that wraps short content (the queue with
+     * a few tracks), where a quarter of the window could exceed the sheet's own height.
+     * Matches Material's default sheet threshold.
+     */
+    val SwipeDismissShortSheetDistance = 56.dp
 }
 
