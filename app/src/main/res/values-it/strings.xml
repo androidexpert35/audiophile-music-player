@@ -305,13 +305,11 @@
 
     <!-- Open Source -->
     <string name="settings_open_source_title">Vedi il codice sorgente</string>
-    <string name="settings_open_source_description">Audiophile Music Player è open source. Sfoglia il codice, segnala problemi o contribuisci su GitHub.</string>
 
     <!-- About -->
     <string name="settings_about_intro">Audiophile Music Player è gratuito, senza pubblicità e senza funzioni a pagamento. L’ho creato con amore e passione, da audiofilo per altri audiofili: il player che avrei voluto usare ogni giorno, libero e trasparente su ciò che fa al suono.</string>
     <string name="settings_about_version">Versione %1$s</string>
     <string name="settings_donation_title">Offrimi un caffè</string>
-    <string name="settings_donation_description">L’app resterà gratuita e senza compromessi. Se ti piace, un caffè mi aiuta a continuare a migliorarla.</string>
 
     <!-- Settings Hub -->
     <string name="settings_category_audio_engine_title">Motore audio e DSP</string>
@@ -330,18 +328,6 @@
     <string name="settings_category_about_title">Informazioni</string>
     <string name="settings_category_about_subtitle">Codice sorgente e licenze</string>
     <!-- Settings Editorial: root screen -->
-    <string name="settings_audio_path_overline">PERCORSO AUDIO</string>
-    <string name="settings_audio_path_bit_perfect">Bit-perfect</string>
-    <string name="settings_audio_path_standard">Motore standard</string>
-    <string name="settings_audio_path_engine_audiophile">Audiophile</string>
-    <string name="settings_audio_path_engine_android">Android</string>
-    <string name="settings_audio_path_output_usb">USB DAC</string>
-    <string name="settings_audio_path_output_mixer">Mixer</string>
-    <string name="settings_audio_path_mode_on">Android bypassato, diretto al DAC</string>
-    <string name="settings_audio_path_chain_cd">Percorso del segnale: da %1$s a %2$s</string>
-    <string name="settings_audio_path_mode_on_no_dac">Motore interno · collega un DAC USB per l\'uscita diretta</string>
-    <string name="settings_audio_path_mode_on_not_ready">Motore interno · DAC non pronto per l\'uscita diretta</string>
-    <string name="settings_audio_path_mode_off">Pipeline ExoPlayer, meno CPU</string>
     <string name="settings_group_audio">Audio</string>
     <string name="settings_group_library">Libreria</string>
     <string name="settings_group_playback">Riproduzione</string>

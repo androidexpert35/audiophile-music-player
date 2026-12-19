@@ -19,8 +19,6 @@ import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.PillButton
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.PillButtonStyle
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.AboutAppIntro
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.DonationCard
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.OpenSourceCard
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsSubPage
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.settingsCardSurface
@@ -30,7 +28,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 
 /**
- * Presents the Audiophile project story and ways to support or inspect the app.
+ * Presents the Audiophile project story and the bug report. The source-code and donation links
+ * live only in the Settings root's App group, so they are not repeated here.
  *
  * @param viewModel Coordinates preparation of the session diagnostic report.
  */
@@ -55,7 +54,7 @@ private fun AboutSettingsContent(
     ) {
         AboutAppIntro(
             versionName = BuildConfig.VERSION_NAME,
-            modifier = Modifier.padding(top = SettingsEditorialTokens.PathCardTopGap),
+            modifier = Modifier.padding(top = SettingsEditorialTokens.ContentTopGap),
         )
         Column(
             modifier = Modifier
@@ -90,7 +89,5 @@ private fun AboutSettingsContent(
                     .minimumInteractiveComponentSize(),
             )
         }
-        DonationCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
-        OpenSourceCard(modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap))
     }
 }

@@ -251,22 +251,23 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
   description, teal 28 % border and `SettingsStatusPill`s while on, optional "Come funziona" link),
   `SettingsPageHeader` (44 dp glass Back button + 30 sp title) inside `SettingsSubPage`, the frame of
   every sub-page. Line icons come from `SettingsLineIcons` (mockup SVG paths via `addPathNodes`).
-- **Root** `SettingsScreen`: "Impostazioni" masthead, `SettingsAudioPathCard` ("Bit-perfect" /
-  "Motore standard", `engine → output` chips with output "USB DAC" when `isUsbDacConnected`, the
-  "Android bypassato" subtitle only when `isUsbDirectOutputReady`, a "DAC non pronto" one when connected but not ready), then the groups Audio, Libreria,
-  Riproduzione, App. The card's switch sends `SettingsUiEvent.SetAudiophileEngineEnabled`, which
-  `SettingsViewModel` handles exactly like `AudioEngineSettingsViewModel` (same
-  `SetAudiophileEngineEnabledUseCase`, in-progress guard, `settings_audiophile_toggle_error_fallback`
-  snackbar); the hub combine copies the current model so the in-progress flag survives. The mockup's
-  source chip is omitted: the hub observes no current-track format flow. Source-code and donation
-  rows open `SettingsLinks`.
+- **Root** `SettingsScreen`: "Impostazioni" masthead, then the groups Audio, Libreria,
+  Riproduzione, App (the App group adds the source-code and donation rows, opening `SettingsLinks`).
+  No audio-path summary card: the engine toggle lives only in "Motore audio e DSP", and
+  `SettingsViewModel` only observes state for the row subtitles.
+- **Viewport**: the root and every `SettingsSubPage` sit in `SettingsViewport`, which scales the
+  density by `referenceLayoutScale` (shared with the telemetry sheet: width / 411.43 dp, clamped to
+  0.8–1). Samsung / Oppo default display sizes therefore get the same proportions as the reference
+  phone; the user's font scale, pixel insets and 48 system-dp touch targets are kept and
+  `LocalShellBottomPadding` is converted to the scaled dp.
 - **Motore audio e DSP**: Riproduzione (Modalità audiofilo) and Effetti audio (SUE, Hi-Res
   Remaster) as `SettingsToggleCard`s with the same events as before. SUE keeps every description
   state and shows codec / profile / failure pills; Hi-Res Remaster shows a pill while
   `SueStatus.isHiResRemasterActive`. `DspInfoDialog` opens from each effect card's link. The
   mockup's SoX VHQ toggle is not shown: no SoX preference or use case exists.
 - **Other sub-pages** (USB e DAC, Cartelle, Sezioni, Comportamento riproduzione, Informazioni) keep
-  their content and behaviour in `SettingsSubPage`; every settings sub-page ViewModel handles `NavigateBack`
+  their content and behaviour in `SettingsSubPage` (Informazioni: intro + bug report only, the links
+  are not duplicated); every settings sub-page ViewModel handles `NavigateBack`
   with `navigateUp()`.
 - **Bottom bar**: `BottomNavDestination.iconRes` points at the line-icon drawables
   `ic_nav_library`, `ic_nav_search`, `ic_nav_settings` (24 dp, stroke 1.9, round caps), tinted by
