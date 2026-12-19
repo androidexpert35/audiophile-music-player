@@ -15,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,57 +43,50 @@ internal fun LibraryArtistRow(
     onImageRequest: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    val albumCountLabel = pluralStringResource(R.plurals.library_album_count, artist.albumCount, artist.albumCount)
+    val trackCountLabel = pluralStringResource(R.plurals.library_track_count, artist.trackCount, artist.trackCount)
+    // Memoize the secondary label — listOf + joinToString allocate every recomposition.
+    val subtitleText = remember(artist.id, albumCountLabel, trackCountLabel) {
+        listOf(albumCountLabel, trackCountLabel).joinToString(separator = " · ")
+    }
+
+    // Editorial restyle: a flat row (no card or elevation) on the design's type scale;
+    // the content (round portrait, name, album and track counts) is unchanged.
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp,
-        shadowElevation = 4.dp
+            .heightIn(min = LibraryEditorialTokens.PlaylistRowHeight)
+            .clip(RoundedCornerShape(LibraryEditorialTokens.TrackRowCorner))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PlaylistRowGap),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        val albumCountLabel = pluralStringResource(R.plurals.library_album_count, artist.albumCount, artist.albumCount)
-        val trackCountLabel = pluralStringResource(R.plurals.library_track_count, artist.trackCount, artist.trackCount)
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        ArtistArtwork(
+            artist = artist,
+            shape = CircleShape,
+            onImageRequest = onImageRequest,
+            modifier = Modifier.size(LibraryEditorialTokens.PlaylistMosaicSize)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            ArtistArtwork(
-                artist = artist,
-                shape = CircleShape,
-                onImageRequest = onImageRequest,
-                modifier = Modifier.size(48.dp)
+            Text(
+                text = artist.name,
+                fontSize = LibraryEditorialTokens.TrackTitleSize,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            // Memoize the secondary label — listOf + joinToString allocate every recomposition.
-            val subtitleText = remember(artist.id, artist.albumCount, artist.trackCount) {
-                listOf(
-                    albumCountLabel,
-                    trackCountLabel
-                ).joinToString(separator = " • ")
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = artist.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitleText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = subtitleText,
+                fontSize = LibraryEditorialTokens.TrackSubtitleSize,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

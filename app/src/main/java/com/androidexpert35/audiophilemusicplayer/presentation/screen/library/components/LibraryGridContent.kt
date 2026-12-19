@@ -116,7 +116,7 @@ fun LibraryGridContent(
                     }
                 } else {
                     items(items = model.playlists, key = { playlist -> "playlist_grid_${playlist.id}" }) { playlist ->
-                        LibraryPlaylistRow(
+                        EditorialPlaylistRow(
                             playlist = playlist,
                             onClick = { onEvent(LibraryUiEvent.OpenPlaylistOverview(playlist)) }
                         )

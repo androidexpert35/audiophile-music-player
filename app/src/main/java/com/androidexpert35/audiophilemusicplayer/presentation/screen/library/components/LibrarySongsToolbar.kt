@@ -99,7 +99,7 @@ internal fun LibrarySongsToolbar(
                 leadingIcon = Icons.Rounded.Shuffle,
             )
             Spacer(modifier = Modifier.weight(1f))
-            SortMenuLabel(
+            LibrarySortMenuLabel(
                 sortOrder = sortOrder,
                 isGridView = isGridView,
                 onSetSortOrder = onSetSortOrder,
@@ -129,106 +129,6 @@ internal fun LibrarySongsToolbar(
             }
         }
     }
-}
-
-@Composable
-private fun SortMenuLabel(
-    sortOrder: LibrarySortOrder,
-    isGridView: Boolean,
-    onSetSortOrder: (LibrarySortOrder) -> Unit,
-    onToggleViewMode: () -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val label = sortOrder.toShortLabel()
-    val sortDescription = stringResource(R.string.cd_library_sort, label)
-    Box {
-        Row(
-            modifier = Modifier
-                .height(LibraryEditorialTokens.PillHeight)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.DropdownList) { expanded = true }
-                .semantics { contentDescription = sortDescription }
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = label,
-                fontSize = LibraryEditorialTokens.SectionActionSize,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            LibrarySortOrder.entries.forEach { order ->
-                val isSelected = order == sortOrder
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = order.toShortLabel(),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                    },
-                    leadingIcon = {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.size(18.dp))
-                        }
-                    },
-                    onClick = {
-                        expanded = false
-                        onSetSortOrder(order)
-                    },
-                )
-            }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (isGridView) R.string.library_view_as_list else R.string.library_view_as_grid
-                        ),
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (isGridView) Icons.AutoMirrored.Rounded.List else Icons.Rounded.GridView,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onToggleViewMode()
-                },
-            )
-        }
-    }
-}
-
-/** Sort label as the Editorial design words it ("Titolo A–Z" for the alphabetical order). */
-@Composable
-private fun LibrarySortOrder.toShortLabel(): String = when (this) {
-    LibrarySortOrder.ALPHABETICAL -> stringResource(R.string.library_sort_title_a_z)
-    LibrarySortOrder.RECENTLY_ADDED -> stringResource(R.string.library_sort_recently_added)
-    LibrarySortOrder.RECENTLY_PLAYED -> stringResource(R.string.library_sort_recently_played)
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF090B10)

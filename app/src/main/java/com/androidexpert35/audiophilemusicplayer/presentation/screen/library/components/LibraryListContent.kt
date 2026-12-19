@@ -59,12 +59,12 @@ fun LibraryListContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = LibraryEditorialTokens.PagePadding,
+            end = LibraryEditorialTokens.PagePadding,
             top = 0.dp,
             bottom = shellBottomPadding + 8.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         // Sort + view-toggle row.
         item(key = "sort_toggle_row") {
@@ -92,7 +92,7 @@ fun LibraryListContent(
                     }
                 }
                 items(items = model.playlists, key = { playlist -> "playlist_${playlist.id}" }) { playlist ->
-                    LibraryPlaylistRow(
+                    EditorialPlaylistRow(
                         playlist = playlist,
                         onClick = { onEvent(LibraryUiEvent.OpenPlaylistOverview(playlist)) }
                     )
