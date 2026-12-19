@@ -176,7 +176,7 @@
     <string name="telemetry_dsd_rate">DSD Rate</string>
     <string name="telemetry_dsd_output_mode">DSD Output</string>
     <string name="telemetry_dsd_effective_rate">Effective Rate</string>
-    <string name="telemetry_dop_pcm_rate">DoP PCM Rate</string>
+    <string name="telemetry_dop_pcm_rate">DoP carrier</string>
     <string name="telemetry_bitrate">Bitrate</string>
     <string name="telemetry_offload">HW Offload</string>
     <string name="telemetry_direct_playback">Direct Path</string>
@@ -191,8 +191,8 @@
     <string name="telemetry_active_unconfirmed">Active (unconfirmed)</string>
     <string name="telemetry_inactive">Inactive</string>
     <string name="telemetry_unavailable">—</string>
-    <string name="telemetry_dop_carrier">DSD —> PCM</string>
-    <string name="telemetry_resampled_dsd_note">DSD source was decoded to 88.2 kHz / 32-bit PCM because no bit-perfect DSD/DoP transport was available on the active output.</string>
+    <string name="telemetry_dop_carrier">DSD → PCM</string>
+    <string name="telemetry_resampled_dsd_note">The engine converted the DSD signal to PCM for this output.</string>
     <string name="telemetry_advanced_title">Advanced diagnostics</string>
     <string name="telemetry_advanced_supporting">Inspect the checkpoints used to evaluate bit-perfect playback.</string>
     <string name="telemetry_advanced_summary_confirmed">Confirmed</string>

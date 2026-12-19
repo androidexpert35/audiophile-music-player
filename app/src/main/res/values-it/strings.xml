@@ -176,7 +176,7 @@
     <string name="telemetry_dsd_rate">Frequenza DSD</string>
     <string name="telemetry_dsd_output_mode">Uscita DSD</string>
     <string name="telemetry_dsd_effective_rate">Frequenza effettiva</string>
-    <string name="telemetry_dop_pcm_rate">Frequenza PCM DoP</string>
+    <string name="telemetry_dop_pcm_rate">Portante DoP</string>
     <string name="telemetry_bitrate">Bitrate</string>
     <string name="telemetry_offload">Offload HW</string>
     <string name="telemetry_direct_playback">Percorso diretto</string>
@@ -191,8 +191,8 @@
     <string name="telemetry_active_unconfirmed">Ativo (verifica)</string>
     <string name="telemetry_inactive">Non attivo</string>
     <string name="telemetry_unavailable">—</string>
-    <string name="telemetry_dop_carrier">DSD —> PCM</string>
-    <string name="telemetry_resampled_dsd_note">La sorgente DSD è stata decodificata in PCM 88.2 kHz / 32-bit perché nessun trasporto DSD/DoP bit-perfect era disponibile sull\'uscita attiva.</string>
+    <string name="telemetry_dop_carrier">DSD → PCM</string>
+    <string name="telemetry_resampled_dsd_note">Il motore ha convertito il segnale DSD in PCM per questa uscita.</string>
     <string name="telemetry_advanced_title">Diagnostica avanzata</string>
     <string name="telemetry_advanced_supporting">Controlla i passaggi usati per valutare la riproduzione bit-perfect.</string>
     <string name="telemetry_advanced_summary_confirmed">Confermato</string>

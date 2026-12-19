@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -109,13 +104,13 @@ internal fun PlayerOutputPill(
         horizontalArrangement = Arrangement.spacedBy(PlayerLayoutTokens.PillGap),
     ) {
         Icon(
-            imageVector = when (route) {
-                PlayerOutputRoute.USB_DAC -> Icons.Rounded.Usb
-                PlayerOutputRoute.BLUETOOTH -> Icons.Rounded.Bluetooth
-                PlayerOutputRoute.WIRED -> Icons.Rounded.Headphones
-                PlayerOutputRoute.BUILT_IN -> Icons.Rounded.Speaker
-                PlayerOutputRoute.GENERIC -> Icons.Rounded.GraphicEq
-            },
+            painter = painterResource(
+                when (route) {
+                    PlayerOutputRoute.USB_DAC -> R.drawable.ic_signal_usb
+                    PlayerOutputRoute.BLUETOOTH -> R.drawable.ic_signal_bluetooth
+                    else -> R.drawable.ic_signal_output
+                }
+            ),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(PlayerLayoutTokens.PillIcon),

@@ -1,7 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.telemetrydialog
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
 
 /**
@@ -51,26 +50,17 @@ internal fun TelemetryValueRow(
         // Secondary label — 60 % white matches the glass text hierarchy used
         // across the sheet (drag handle, supporting text, etc.).
         Text(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.60f),
         )
         if (badge) {
-            // Tinted glass pill: translucent accent background + accent border
-            // gives the badge a glowing, frosted look consistent with the sheet.
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .background(
-                        color = badgeColor.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(50),
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = badgeColor.copy(alpha = 0.40f),
-                        shape = RoundedCornerShape(50),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                modifier = Modifier.weight(1.2f, fill = false)
+                    .glassCapsule(badgeColor)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = value,
@@ -81,6 +71,7 @@ internal fun TelemetryValueRow(
         } else {
             Text(
                 text = value,
+                modifier = Modifier.weight(1.2f, fill = false),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 // Primary value text at 92 % white — crisp but softer than pure white.
                 color = Color.White.copy(alpha = 0.92f),
@@ -123,11 +114,13 @@ internal fun TelemetryStatusRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.60f),
         )
         Row(
+            modifier = Modifier.weight(1.2f, fill = false),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -163,4 +156,3 @@ internal fun TelemetryStatusRow(
         }
     }
 }
-
