@@ -1,7 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
@@ -21,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -34,24 +33,31 @@ import kotlin.math.roundToInt
  * sheet tracks the finger exactly every frame.
  *
  * **Off-screen entry reset**: When [isOpen] transitions from `false` to `true`, a
- * [LaunchedEffect] snaps both offsets back to `0f`. The outer `graphicsLayer { translationY }`
+ * [LaunchedEffect] snaps the offset back to `0f`. The outer `graphicsLayer { translationY }`
  * animation in `AppNavigator` then provides the GPU-only slide-in, so neither composition
  * nor layout work runs during the enter transition.
  *
- * **Dismiss flow**: [onDismissRequest] is called at the *start* of the dismiss gesture
- * (before the spring animation runs), not after it completes. This ensures that the
+ * **Dismiss flow**: [onDismissRequest] is called as soon as the gesture (or Back) decides
+ * to dismiss. The sheet then stays where the finger left it, and the overlay's own
+ * `translationY` spring in `AppNavigator` carries it off-screen. Only one animation moves
+ * the sheet: animating the drag offset as well made the two springs add up and the
+ * sheet drop at double speed. Dismissal needs a real downward flick
+ * ([MotionTokens.SwipeDismissVelocityThreshold]) or a drag past
+ * [MotionTokens.SwipeDismissDistanceFraction] of the screen,
+ * so small, slow movements snap back instead of closing the player.
+ *
+ * Calling [onDismissRequest] right away also ensures that the
  * player-open flag in the shell ViewModel transitions to `false` immediately, so a quick
  * re-open tap on the mini-player correctly produces a `false → true` transition and
  * re-triggers the [LaunchedEffect] that cancels any in-flight spring and resets the
- * offset. Without this, the spring animation (up to ~1 s for a slow drag-to-threshold
- * swipe) would hold [isOpen] at `true` the entire time, making mini-player taps no-ops.
+ * offset; waiting for the exit animation would hold [isOpen] at `true` the entire time,
+ * making mini-player taps no-ops.
  *
  * @param isOpen Whether the player is currently logically open. Gates the [BackHandler]
  *   and [draggable] modifier to prevent interfering with other screens when off-screen,
  *   and triggers the internal offset reset when the player is reopened.
- * @param onDismissRequest Callback invoked at the start of a dismiss gesture to close
- *   the player overlay. Called before the spring animation runs so the player is
- *   logically closed immediately, even while the visual exit animation is in progress.
+ * @param onDismissRequest Callback invoked when a dismiss gesture (or Back) is accepted.
+ *   The player is logically closed immediately; the overlay's exit animation follows.
  * @param content Player sheet content slot.
  */
 @Composable
@@ -65,8 +71,8 @@ internal fun PlayerBottomSheet(
     val containerSize = LocalWindowInfo.current.containerSize
     val screenHeightPx = containerSize.height.toFloat()
 
-    val dismissThresholdPx = screenHeightPx * DISMISS_DISTANCE_FRACTION
-    val dismissVelocityThresholdPx = with(density) { DISMISS_VELOCITY_THRESHOLD.toPx() }
+    val dismissThresholdPx = screenHeightPx * MotionTokens.SwipeDismissDistanceFraction
+    val dismissVelocityThresholdPx = with(density) { MotionTokens.SwipeDismissVelocityThreshold.toPx() }
 
     var verticalOffsetPx by remember { mutableFloatStateOf(0f) }
     // Holds the current spring/animate Job so a new gesture can cancel an in-flight animation.
@@ -84,29 +90,15 @@ internal fun PlayerBottomSheet(
         }
     }
 
-    fun dismiss(initialVelocity: Float = 0f) {
+    fun dismiss() {
         verticalAnimJob.current?.cancel()
+        verticalAnimJob.current = null
         // Signal the parent immediately so the player-open flag transitions to false
-        // right away. This is critical: if we only called onDismissRequest() after the
-        // spring settled (up to ~1 s for a slow drag-to-threshold release), the flag
-        // would stay true the whole time. Any mini-player tap during that window sets
-        // it to true again — a no-op on MutableStateFlow — so the re-open is silently
-        // dropped. By firing early, the next tap produces a genuine false → true
-        // transition that both re-opens the overlay and triggers LaunchedEffect(isOpen)
-        // to cancel any still-running spring and reset the vertical offset to 0f.
+        // right away and a quick mini-player tap re-opens it (false → true). The offset
+        // stays where the finger left it: AppNavigator's translationY spring carries the
+        // sheet off-screen. Animating the offset too would add a second spring on top and
+        // make the sheet drop at double speed.
         onDismissRequest()
-        verticalAnimJob.current = coroutineScope.launch {
-            animate(
-                initialValue = verticalOffsetPx,
-                targetValue = screenHeightPx,
-                initialVelocity = initialVelocity.coerceAtLeast(0f),
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            ) { value, _ -> verticalOffsetPx = value }
-            // onDismissRequest() was already called above; not repeated here.
-        }
     }
 
     fun snapBack(initialVelocity: Float = 0f) {
@@ -117,8 +109,8 @@ internal fun PlayerBottomSheet(
                 targetValue = 0f,
                 initialVelocity = minOf(initialVelocity, 0f),
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium
+                    dampingRatio = MotionTokens.PlayerSlideDamping,
+                    stiffness = MotionTokens.PlayerSnapBackStiffness
                 )
             ) { value, _ -> verticalOffsetPx = value.coerceAtLeast(0f) }
         }
@@ -150,7 +142,7 @@ internal fun PlayerBottomSheet(
                 onDragStopped = { velocity ->
                     val isFlick = velocity > dismissVelocityThresholdPx
                     val isPastThreshold = velocity >= 0f && verticalOffsetPx >= dismissThresholdPx
-                    if (isFlick || isPastThreshold) dismiss(initialVelocity = velocity)
+                    if (isFlick || isPastThreshold) dismiss()
                     else snapBack(initialVelocity = velocity)
                 }
             )
@@ -158,6 +150,3 @@ internal fun PlayerBottomSheet(
         content()
     }
 }
-
-private const val DISMISS_DISTANCE_FRACTION = 0.20f
-private val DISMISS_VELOCITY_THRESHOLD = 80.dp

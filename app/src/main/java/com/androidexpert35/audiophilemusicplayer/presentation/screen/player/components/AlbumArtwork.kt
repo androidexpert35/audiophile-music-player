@@ -2,6 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 
 import android.content.ContentUris
 import android.provider.MediaStore
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,12 +34,14 @@ import coil3.compose.SubcomposeAsyncImageContent
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSecondary
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
 
 /**
- * Displays the current track's album art as a large, clean rounded-corner square.
+ * Displays the current track's album art as a large rounded square (20 dp corners) with
+ * a deep drop shadow and a 6 % white hairline.
  *
  * **Loading strategy**
  * 1. If [localArtUri] is provided and non-blank (e.g. a `file://` URI for DSD tracks
@@ -85,7 +88,7 @@ internal fun AlbumArtwork(
         }
     }
 
-    val artworkShape = RoundedCornerShape(28.dp)
+    val artworkShape = RoundedCornerShape(PlayerLayoutTokens.ArtworkCorner)
 
     Box(
         modifier = modifier,
@@ -104,8 +107,17 @@ internal fun AlbumArtwork(
                 modifier = Modifier.fillMaxSize(),
                 shape = artworkShape,
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
-                )
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent
+                ),
+                // Deep drop shadow and a 6 % white hairline lift the cover off the
+                // blurred backdrop (design: 0 24 48 black 45 % + 1 px white 6 %).
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = PlayerLayoutTokens.ArtworkShadow,
+                    pressedElevation = PlayerLayoutTokens.ArtworkShadow,
+                    disabledElevation = PlayerLayoutTokens.ArtworkShadow
+                ),
+                border = BorderStroke(PlayerLayoutTokens.ArtworkHairline, AudiophileArtworkHairline)
             ) {
                 // Phase 1: try the pre-computed local art URI (covers DSD file:// and MediaStore content://)
                 SubcomposeAsyncImage(

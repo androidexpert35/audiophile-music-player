@@ -34,11 +34,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,9 +58,12 @@ import androidx.compose.ui.zIndex
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.toStableTrackEntryKeys
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.formatTrackDuration
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import java.util.Locale
 
@@ -91,7 +92,6 @@ internal fun PlaybackQueueSheet(
     onClear: () -> Unit,
     onTrackSelected: (Track) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val listState = rememberLazyListState()
     val reorderState = rememberTrackReorderState(listState)
     var isEditing by remember { mutableStateOf(false) }
@@ -109,9 +109,12 @@ internal fun PlaybackQueueSheet(
         }
     }
 
-    ModalBottomSheet(
+    SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        // The queue wraps its content: a short queue must still dismiss on a short drag.
+        sheetState = rememberSmoothSheetState(
+            dismissDistance = MotionTokens.SwipeDismissShortSheetDistance
+        ),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = null
     ) {

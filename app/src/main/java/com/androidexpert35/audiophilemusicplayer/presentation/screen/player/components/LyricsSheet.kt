@@ -4,18 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.LyricLine
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.Lyrics
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -37,7 +41,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.L
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 
 /**
- * Full-height [ModalBottomSheet] rendering synchronized or plain-text lyrics for
+ * Full-height [SmoothModalBottomSheet] rendering synchronized or plain-text lyrics for
  * the currently playing track.
  *
  * This composable is a **thin orchestrator**: it owns the sheet shell (blurred
@@ -79,15 +83,16 @@ internal fun LyricsSheet(
     localArtUri: String? = null,
     remoteArtUrl: String? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
+        // Material3's default includes top safeDrawing padding inside the sheet content,
+        // which leaves the backdrop below the status bar. Keep its bottom safety inset;
+        // the foreground content applies the top inset locally below.
+        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
     ) {
         LyricsSheetContent(
             lyricsState = lyricsState,
@@ -137,6 +142,7 @@ private fun LyricsSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp),
         ) {

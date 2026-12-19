@@ -229,6 +229,22 @@ in immediately.
 - Animate via the central `MotionTokens` in `presentation/theme/Motion.kt` — no ad-hoc
   duration constants. Theming tokens live in `theme/` (`Color`, `Dimens`, `Shape`,
   `Type`); use them instead of magic values.
+- **Sheet motion.** The player overlay and every modal sheet (queue, lyrics, audio details)
+  share one calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`).
+  `PlayerBottomSheet` lets the overlay's `translationY` spring in `AppNavigator` alone carry
+  a dismissed sheet away (never a second spring on the drag offset) and dismisses only on a
+  deliberate flick (`MotionTokens.SwipeDismissVelocityThreshold`) or a drag past
+  `MotionTokens.SwipeDismissDistanceFraction` of the screen; a short drag settles back with
+  `PlayerSnapBackStiffness`. Modal sheets use `SmoothModalBottomSheet`
+  (`screen/common/components/`) instead of a bare `ModalBottomSheet`: it gives the sheet that
+  spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
+  the spring at 1 px, so a dismissed sheet stops blocking touches at once. Material3 1.5.0
+  ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
+  125 dp/s fling threshold. A sheet that wraps short content (the queue) passes
+  `rememberSmoothSheetState(dismissDistance = MotionTokens.SwipeDismissShortSheetDistance)`,
+  because Material measures the quarter-window threshold whatever the sheet's height. A
+  close button inside a sheet calls `sheetState.hide()` before removing it, so it slides
+  out like a swipe.
 - Add light+dark `@Preview`s for UI-heavy reusable components with realistic sample
   data; previews are optional for wiring-only changes.
 
@@ -242,7 +258,61 @@ telemetry dialog (`telemetrydialog/`), and a full **lyrics sheet** (synced + pla
 driven by `LyricsState` and the `Lyrics`/`LyricLine` domain models). Keep new player UI
 in this folder and stateless.
 
-The player currently exposes no explicit release-DAC or exit-application UI effects.
+### Now-playing layout (design "Variant B — senza card")
+
+Reference: `docs/design/player-ui-redesign/variant-b-senza-card.html` (390 × 844 dp frame);
+every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
+`BlurredBackground`, with no glass card. Top to bottom:
+
+- `PlayerDragHandle`, then `PlayerHeader`: chevron (closes the sheet through
+  `onDismissRequest`), "From the album" + album title (hidden when blank), and a "more"
+  menu with Go to album and Go to artist (one entry per artist when the credit names
+  several).
+- `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
+  element: a square that takes the leftover height, so short screens and large font
+  scales shrink the artwork before any text or control. Spare height opens above the
+  bottom row.
+- `TrackInfoRow` (title marquee, artist, container-less like), `PlayerSignalLine`
+  (quality tag, `PlayerSignalLineFormatter` text, verified path status; opens the
+  telemetry sheet), `SeekBar` (custom track/thumb on the M3 state-based `Slider`,
+  elapsed and remaining time below), `PlaybackControls`.
+- `PlayerUtilityRow`, pinned to the bottom: Lyrics, `PlayerOutputPill` (route from
+  `PlayerOutputRoute`, status from `PlayerPathStatus`; opens the telemetry sheet) and
+  Queue. It owns the queue and lyrics sheet state.
+
+Small icon buttons (`PlayerIconButton`) are laid out as 48 dp touch boxes for the
+design's 44 dp circles; insets are reduced by 2 dp so the glyphs sit where the design
+puts them. Only `PlayerSignalLine`, `PlayerOutputPill` and `PlayerTelemetrySheetHost`
+read `telemetryState.value`; only `SeekBar` and `LyricsSheet` read the position.
+
+The player currently exposes no explicit release-DAC or exit-application UI effects
+(`PlayerOutputMenu` exists but is not wired, so the header menu does not offer them).
+
+### Audio details sheet (`telemetrydialog/`)
+
+Reference: `docs/design/audio-details-glass/`. `PlayerTelemetrySheetHost` shows
+`AudioTelemetryDialog`, a full-height `SmoothModalBottomSheet` opened from
+`PlayerSignalLine` and `PlayerOutputPill`.
+
+- **Liquid Glass, sheet only.** The sheet's glass comes from
+  [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+  (`io.github.kyant0:backdrop` + `shapes`). Only two helpers were ported into
+  `screen/common/components/liquidglass/`: `LiquidGlassTokens` (panel blur/lens) and
+  `glassCapsule` (a cheap rim for the DSD badges, no backdrop capture). The player screen,
+  bottom bar and mini-player stay on their own non-glass styling.
+- The sheet captures only the artwork and fallback gradient in one dedicated backdrop;
+  the output summary and the DSD playback panel share the refracting `TelemetrySection`.
+  Keep glass surfaces few: each one re-samples and refracts every frame.
+- `TelemetryViewport` sizes the content against a 411.43 dp reference width and
+  compensates display zoom down to 80 % scale, preserving the system font scale, insets
+  and 48 dp minimum touch targets. Keep the override local to the sheet; check 360 and
+  384 dp as well as the reference width.
+- The connected stages use local `ic_signal_*` vector drawables (also used by
+  `PlayerOutputPill`). The summary's cached ribbon is decorative and never samples playback.
+- The gold seal and teal connector need both `DIRECT_BIT_PERFECT` and an `ACTIVE`
+  collector verdict: USB bypass alone cannot confirm unchanged samples when software
+  volume or DSP intervenes. Keep the DSD source rate separate from the DoP carrier and
+  converted PCM output.
 
 The telemetry dialog calls the last app-owned PCM stage **Engine Output**. When the
 active route is Bluetooth, the output card uses the neutral **System managed** state

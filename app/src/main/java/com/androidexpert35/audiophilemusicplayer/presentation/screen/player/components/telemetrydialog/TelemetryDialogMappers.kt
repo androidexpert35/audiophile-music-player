@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioPathStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.SueStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
@@ -38,13 +39,14 @@ internal fun resolveHiResRemasterState(sueStatus: SueStatus?): ProcessingStageSt
     else -> ProcessingStageState.BYPASSED
 }
 
-/** Resolves bit-perfect status, including the direct USB bypass override. */
-internal fun resolvedBitPerfectStatus(telemetry: AudioTelemetry): TelemetryStatus =
-    if (telemetry.bitPerfectDiagnostics?.isDirectUsbBypass == true) {
-        TelemetryStatus.ACTIVE
-    } else {
-        telemetry.isBitPerfect
-    }
+/** A direct route can still carry samples changed by DSP or USB software volume. */
+internal fun outputVerdict(telemetry: AudioTelemetry): AudioPathStatus {
+    val diagnostics = telemetry.bitPerfectDiagnostics ?: return AudioPathStatus.UNKNOWN
+    if (diagnostics.outputRouteKind == OutputRouteKind.BLUETOOTH) return AudioPathStatus.RESAMPLED
+    return if (diagnostics.pathStatus == AudioPathStatus.DIRECT_BIT_PERFECT &&
+        telemetry.isBitPerfect != TelemetryStatus.ACTIVE
+    ) AudioPathStatus.DIRECT_SUPPORTED else diagnostics.pathStatus
+}
 
 /** Maps a processing state to the color used by stage cards and status chips. */
 internal fun processingStateColor(state: ProcessingStageState, activeColor: Color): Color = when (state) {
@@ -98,7 +100,9 @@ internal fun hiResRemasterSupportingText(sueStatus: SueStatus?): String = when {
 /** Returns the localized output transport family for the pipeline summary. */
 @Composable
 internal fun outputPipelineLabel(streamInfo: OutputStreamInfo): String = when (streamInfo) {
-    is OutputStreamInfo.Dsd -> stringResource(R.string.telemetry_pipeline_dsd_transport)
+    is OutputStreamInfo.Dsd -> stringResource(
+        if (streamInfo.isResampled) R.string.telemetry_pipeline_pcm_output else R.string.telemetry_pipeline_dsd_transport
+    )
     is OutputStreamInfo.Pcm -> stringResource(R.string.telemetry_pipeline_pcm_output)
     OutputStreamInfo.Unknown -> stringResource(R.string.telemetry_unavailable)
 }
@@ -113,10 +117,9 @@ internal fun outputPipelineShape(streamInfo: OutputStreamInfo): String = when (s
 }
 
 /** Returns the accent color for the current output path. */
-internal fun outputAccentColor(telemetry: AudioTelemetry): Color = when {
-    telemetry.bitPerfectDiagnostics?.isDirectUsbBypass == true -> HiResGold
-    telemetry.isBitPerfect == TelemetryStatus.ACTIVE -> HiResGold
-    telemetry.isDirectPlayback == TelemetryStatus.ACTIVE -> AudiophilePrimary
+internal fun outputAccentColor(telemetry: AudioTelemetry): Color = when (outputVerdict(telemetry)) {
+    AudioPathStatus.DIRECT_BIT_PERFECT -> HiResGold
+    AudioPathStatus.DIRECT_SUPPORTED -> AudiophilePrimary
     else -> AudiophileSecondary
 }
 
@@ -130,3 +133,9 @@ internal fun AudioPathStatus.toDisplayLabel(): String = when (this) {
     AudioPathStatus.UNKNOWN -> stringResource(R.string.telemetry_path_status_unknown)
 }
 
+/**
+ * Fit the 1080 px / 420 dpi reference layout (411.4 dp) to compact phone windows.
+ * Limit reduction for split screen and retain the original scale on wider devices.
+ */
+internal fun telemetryLayoutScale(widthDp: Float): Float =
+    (widthDp / 411.43f).coerceIn(0.8f, 1f)

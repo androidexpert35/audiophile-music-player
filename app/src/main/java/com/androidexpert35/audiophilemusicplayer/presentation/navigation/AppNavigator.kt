@@ -43,11 +43,10 @@ import com.tony.coreui.presentation.navigation.compose.CoreUiNavigator
  *    slide-in animation runs entirely in the GPU draw phase with zero first-frame
  *    composition cost.
  *
- * **Dismiss flow**: [PlayerBottomSheet] animates itself off-screen via its own drag
- * offset and calls [onDismissRequest] when complete. The outer `translationY` then
- * animates back to `screenHeight`, but since the content is already off-screen the
- * animation is invisible. On the next open, `translationY` animates from `screenHeight`
- * to `0f` for a jank-free GPU-layer slide-in.
+ * **Dismiss flow**: [PlayerBottomSheet] keeps its drag offset where the finger left it and
+ * requests the dismiss; the outer `translationY` spring then carries the sheet off-screen
+ * from there, so a single animation moves it (no stacked springs). On the next open,
+ * `translationY` animates from `screenHeight` to `0f` for a jank-free GPU-layer slide-in.
  *
  * **Startup cost control**:
  * - When [startDestination] resolves to [AppStartDestination.Main], the graph is

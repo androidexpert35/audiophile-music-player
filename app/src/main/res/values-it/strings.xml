@@ -88,7 +88,6 @@
 
     <!-- Player Screen — Content Descriptions -->
     <string name="cd_album_art">Copertina dell’album %1$s</string>
-    <string name="cd_toggle_favorite">Attiva o disattiva preferito</string>
     <string name="cd_share_track">Condividi brano</string>
     <string name="cd_more_options">Altre opzioni</string>
     <string name="cd_player_output_menu">Azioni uscita di riproduzione</string>
@@ -100,7 +99,6 @@
     <string name="cd_repeat">Ripeti</string>
     <string name="cd_audio_info">Dettagli sulla qualità audio</string>
     <string name="cd_open_playback_queue">Apri la coda di riproduzione</string>
-    <string name="cd_open_track_destinations">Apri album e artista del brano</string>
     <string name="cd_open_lossy_restorer_info">Apri le informazioni su Lossy Restorer</string>
     <string name="cd_remove_music_folder">Rimuovi cartella musicale</string>
     <string name="cd_open_hires_remaster_info">Apri le informazioni su Hi-Res Remaster</string>
@@ -178,7 +176,7 @@
     <string name="telemetry_dsd_rate">Frequenza DSD</string>
     <string name="telemetry_dsd_output_mode">Uscita DSD</string>
     <string name="telemetry_dsd_effective_rate">Frequenza effettiva</string>
-    <string name="telemetry_dop_pcm_rate">Frequenza PCM DoP</string>
+    <string name="telemetry_dop_pcm_rate">Portante DoP</string>
     <string name="telemetry_bitrate">Bitrate</string>
     <string name="telemetry_offload">Offload HW</string>
     <string name="telemetry_direct_playback">Percorso diretto</string>
@@ -193,8 +191,8 @@
     <string name="telemetry_active_unconfirmed">Ativo (verifica)</string>
     <string name="telemetry_inactive">Non attivo</string>
     <string name="telemetry_unavailable">—</string>
-    <string name="telemetry_dop_carrier">DSD —> PCM</string>
-    <string name="telemetry_resampled_dsd_note">La sorgente DSD è stata decodificata in PCM 88.2 kHz / 32-bit perché nessun trasporto DSD/DoP bit-perfect era disponibile sull\'uscita attiva.</string>
+    <string name="telemetry_dop_carrier">DSD → PCM</string>
+    <string name="telemetry_resampled_dsd_note">Il motore ha convertito il segnale DSD in PCM per questa uscita.</string>
     <string name="telemetry_advanced_title">Diagnostica avanzata</string>
     <string name="telemetry_advanced_supporting">Controlla i passaggi usati per valutare la riproduzione bit-perfect.</string>
     <string name="telemetry_advanced_summary_confirmed">Confermato</string>
@@ -356,14 +354,8 @@
     <string name="player_queue_position">Coda %1$d di %2$d</string>
     <string name="player_queue_unknown">Coda pronta</string>
     <string name="player_playback_panel_title">Controlli di riproduzione</string>
-    <string name="player_queue_action">Coda</string>
-    <string name="player_go_to_action">Vai a</string>
     <string name="player_queue_dialog_title">Coda di riproduzione</string>
     <string name="player_queue_empty_message">Al momento non ci sono brani in coda.</string>
-    <string name="player_go_to_dialog_title">Vai a</string>
-    <string name="player_go_to_dialog_message">Scegli una destinazione per %1$s.</string>
-    <string name="player_go_to_album_title">Album</string>
-    <string name="player_go_to_artist_title">Artista</string>
     <string name="player_empty_title">Non è ancora in riproduzione alcuna musica</string>
     <string name="player_empty_message">Avvia un brano dalla tua libreria per visualizzare qui copertina, dettagli della coda e controlli di riproduzione evoluti.</string>
     <string name="player_queue_sheet_title">Coda di riproduzione</string>
@@ -543,8 +535,23 @@
     <string name="player_dac_release_failed">Impossibile rilasciare il DAC. Riprova.</string>
 
     <!-- Lyrics -->
-    <string name="player_lyrics_action">Testo</string>
     <string name="cd_open_lyrics">Vedi testo</string>
+    <!-- Now-playing redesign (Variant B) -->
+    <string name="cd_close_player">Chiudi player</string>
+    <string name="player_from_the_album">Dall\'album</string>
+    <string name="cd_player_more_actions">Altre azioni: vai ad album o artista</string>
+    <string name="player_hires_tag">HI-RES</string>
+    <string name="cd_player_seek">Posizione nel brano</string>
+    <string name="player_seek_state">%1$s di %2$s</string>
+    <string name="player_state_on">Attivo</string>
+    <string name="player_state_off">Disattivato</string>
+    <string name="player_repeat_state_all">Ripeti tutti</string>
+    <string name="player_repeat_state_one">Ripeti brano</string>
+    <string name="player_output_usb_dac">USB DAC</string>
+    <string name="player_output_bluetooth">Bluetooth</string>
+    <string name="player_output_wired">Cuffie con cavo</string>
+    <string name="player_output_speaker">Altoparlante del telefono</string>
+    <string name="cd_player_output">Uscita audio: %1$s. Apri i dettagli audio</string>
     <string name="lyrics_loading">Caricamento testo…</string>
     <string name="lyrics_not_found">Testo non disponibile per questo brano.</string>
     <string name="lyrics_instrumental">Questo brano è solo strumentale.</string>
