@@ -20,7 +20,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  * @property recentlyPlayedTrackIds Ordered list of track IDs played most-recently first;
  *   used by [LibrarySortOrder.RECENTLY_PLAYED] to sort the visible list.
  * @property selectedContentType Section currently visible in the catalogue surface.
- *   Defaults to the first chip, [LibraryContentType.TRACKS], when the library opens.
+ *   Defaults to the pinned Panoramica tab, [LibraryContentType.OVERVIEW], when the library opens.
  * @property gridViews View mode retained independently for every catalogue section.
  *   Every section defaults to the list view.
  * @property sortOrders Sort strategy retained independently for every catalogue section.
@@ -33,10 +33,10 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  *   `null` when nothing is playing; drives the highlighted row in the Songs surface.
  * @property isCreatePlaylistDialogVisible Whether the create-playlist dialog is open.
  * @property playlistPickerTrack Track awaiting a target playlist selection, if any.
- * @property visibleOrderedSections Catalogue sections to render as filter chips, already
- *   filtered by the user's saved visibility choice and ordered by their saved display
- *   order. Defaults to every section in its declaration order, matching the app's
- *   original behavior before section visibility/order existed as a setting.
+ * @property visibleOrderedSections Catalogue sections to render as text tabs: the pinned
+ *   [LibraryContentType.OVERVIEW] first, then the others filtered by the user's saved
+ *   visibility choice and ordered by their saved display order. Defaults to every section
+ *   in its declaration order.
  */
 @Immutable
 data class LibraryUiModel(
@@ -46,7 +46,7 @@ data class LibraryUiModel(
     val artists: List<Artist> = emptyList(),
     val likedSongIds: Set<Long> = emptySet(),
     val recentlyPlayedTrackIds: List<Long> = emptyList(),
-    val selectedContentType: LibraryContentType = LibraryContentType.TRACKS,
+    val selectedContentType: LibraryContentType = LibraryContentType.OVERVIEW,
     val gridViews: Map<LibraryContentType, Boolean> =
         LibraryContentType.entries.associateWith { false },
     val sortOrders: Map<LibraryContentType, LibrarySortOrder> =

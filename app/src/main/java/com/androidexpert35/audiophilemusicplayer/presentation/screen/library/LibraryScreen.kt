@@ -33,11 +33,13 @@ import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.CreatePlaylistDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryFilterChipsRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTabRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryGridContent
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryHeaderRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryMasthead
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiModel
@@ -48,9 +50,9 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 /**
  * Library screen entry point.
  *
- * Collects the library ViewModel state and renders the Spotify-style indexed local
- * catalogue, exposing tracks, albums, and artists through filter chips, a sort/view
- * toggle bar, and a dynamic list or two-column grid.
+ * Collects the library ViewModel state and renders the Editorial local catalogue: a
+ * masthead, text tabs (Panoramica first), and per section either the overview or a
+ * sort/view toggle bar over a dynamic list or grid.
  *
  * @param viewModel Hilt-provided library ViewModel instance.
  */
@@ -94,9 +96,9 @@ fun LibraryScreen(
 }
 
 /**
- * Stateless Spotify-style library catalogue content.
+ * Stateless Editorial library catalogue content.
  *
- * Provides a sticky header area (profile row + filter chips) that remains visible
+ * Provides a sticky header area (masthead + text tabs) that remains visible
  * at all times, with the sort/toggle row and item list or two-column grid scrolling
  * beneath it via [LibraryListContent] and [LibraryGridContent] respectively.
  * The mini-player and bottom navigation bar are managed by the shared [AppShell].
@@ -135,10 +137,10 @@ private fun LibraryContent(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
-            // Profile avatar | bold "Library" title | Refresh | Add (+)
-            LibraryHeaderRow(
-                onRefreshClick = { onEvent(LibraryUiEvent.RefreshLibrary) },
+            // "Libreria" | Aggiorna | + (new playlist) — Editorial masthead, no stats line.
+            LibraryMasthead(
                 isRefreshing = model.isRefreshing,
+                onRefreshClick = { onEvent(LibraryUiEvent.RefreshLibrary) },
                 onAddClick = { onEvent(LibraryUiEvent.ShowCreatePlaylistDialog) }
             )
 
@@ -160,15 +162,18 @@ private fun LibraryContent(
                 }
             }
 
-            // Songs | Playlists | Albums | Artists — deselect by re-tapping.
-            LibraryFilterChipsRow(
-                visibleSections = model.visibleOrderedSections,
-                selectedContentType = model.selectedContentType,
-                onSelectContentType = { onEvent(LibraryUiEvent.SelectContentType(it)) }
+            // Panoramica · Album · Artisti · Brani · Playlist (+ the user's extra sections).
+            EditorialTabRow(
+                sections = model.visibleOrderedSections,
+                selected = model.selectedContentType,
+                onSelect = { onEvent(LibraryUiEvent.SelectContentType(it)) },
+                modifier = Modifier.padding(top = LibraryEditorialTokens.TabsTopGap)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
-
+            if (model.selectedContentType == LibraryContentType.OVERVIEW) {
+                // Panoramica content lands in the next step.
+                Spacer(modifier = Modifier.weight(1f))
+            } else
             // Crossfade between list and grid modes when the view toggle is tapped.
             AnimatedContent(
                 targetState = model.isGridView,

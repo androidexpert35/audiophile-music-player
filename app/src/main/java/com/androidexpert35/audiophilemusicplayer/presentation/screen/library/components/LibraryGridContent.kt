@@ -53,6 +53,7 @@ fun LibraryGridContent(
         LibraryContentType.ALBUMS,
         LibraryContentType.ARTISTS,
         LibraryContentType.TRACKS -> 3
+        LibraryContentType.OVERVIEW,
         LibraryContentType.PLAYLISTS,
         LibraryContentType.GENRES,
         LibraryContentType.YEARS,
@@ -82,6 +83,9 @@ fun LibraryGridContent(
         }
 
         when (model.selectedContentType) {
+            // Panoramica is rendered by LibraryOverviewContent, never by this surface.
+            LibraryContentType.OVERVIEW -> Unit
+
             LibraryContentType.PLAYLISTS -> {
                 if (model.playlists.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {

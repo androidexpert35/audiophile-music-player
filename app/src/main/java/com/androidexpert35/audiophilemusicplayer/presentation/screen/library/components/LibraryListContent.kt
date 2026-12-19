@@ -69,6 +69,9 @@ fun LibraryListContent(
         }
 
         when (model.selectedContentType) {
+            // Panoramica is rendered by LibraryOverviewContent, never by this surface.
+            LibraryContentType.OVERVIEW -> Unit
+
             LibraryContentType.PLAYLISTS -> {
                 if (model.playlists.isEmpty()) {
                     item(key = "empty_liked") {

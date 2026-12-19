@@ -50,7 +50,7 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
  * Library Sections settings sub-screen.
  *
  * Lets the user choose which library catalogue sections appear as filter chips and
- * drag-reorder them. A fixed, small ([LibraryContentType.entries] never grows beyond a
+ * drag-reorder them. A fixed, small ([LibraryContentType.orderableEntries] never grows beyond a
  * handful of values) `Column` list, deliberately not a `LazyColumn`, per this app's
  * settings-layout convention.
  *
@@ -129,6 +129,8 @@ private fun LibrarySectionsSettingsContent(
 /** Icon representing each library catalogue section on its settings row. */
 private val LibraryContentType.icon: ImageVector
     get() = when (this) {
+        // Panoramica is pinned first and never listed here; the branch keeps the when exhaustive.
+        LibraryContentType.OVERVIEW,
         LibraryContentType.TRACKS -> Icons.Rounded.MusicNote
         LibraryContentType.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
         LibraryContentType.ALBUMS -> Icons.Rounded.Album

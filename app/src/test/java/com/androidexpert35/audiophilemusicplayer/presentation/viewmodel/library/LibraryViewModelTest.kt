@@ -160,7 +160,7 @@ class LibraryViewModelTest {
         assertEquals(tracks, model?.tracks)
         assertEquals(albums, model?.albums)
         assertEquals(artists, model?.artists)
-        assertEquals(LibraryContentType.TRACKS, model?.selectedContentType)
+        assertEquals(LibraryContentType.OVERVIEW, model?.selectedContentType)
     }
 
     @Test
@@ -345,6 +345,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.ALPHABETICAL))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ALBUMS))
         viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.RECENTLY_PLAYED))
@@ -364,6 +366,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ARTISTS))
         assertEquals(false, viewModel.uiState.value.data?.isGridView)
@@ -383,6 +387,8 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        // Panoramica opens first; these choices belong to the Songs section.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
         advanceUntilIdle()
 
@@ -440,7 +446,11 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        assertEquals(savedOrder, viewModel.uiState.value.data?.visibleOrderedSections)
+        // Panoramica is pinned first; the saved order applies to the other sections.
+        assertEquals(
+            listOf(LibraryContentType.OVERVIEW) + savedOrder,
+            viewModel.uiState.value.data?.visibleOrderedSections
+        )
         assertEquals(tracks, viewModel.uiState.value.data?.tracks)
     }
 
@@ -467,8 +477,8 @@ class LibraryViewModelTest {
 
         val model = viewModel.uiState.value.data
         assertEquals(false, model?.visibleOrderedSections?.contains(LibraryContentType.TRACKS))
-        // The default selection was just hidden, so it must fall back to a visible section.
-        assertEquals(LibraryContentType.PLAYLISTS, model?.selectedContentType)
+        // The pinned Panoramica default can never be hidden, so the selection stays on it.
+        assertEquals(LibraryContentType.OVERVIEW, model?.selectedContentType)
     }
 
     @Test

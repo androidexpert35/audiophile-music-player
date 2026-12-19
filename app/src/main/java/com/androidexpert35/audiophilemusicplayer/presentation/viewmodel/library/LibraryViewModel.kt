@@ -373,7 +373,7 @@ class LibraryViewModel @Inject constructor(
      * Keeps [LibraryUiModel.visibleOrderedSections] live so a section hidden or
      * reordered from the Library Sections settings screen applies immediately, without
      * requiring this screen to be recreated. Falls back the active selection to the
-     * first remaining visible section if it was just hidden.
+     * pinned Panoramica section if it was just hidden.
      */
     private fun observeVisibleOrderedSections() {
         combine(
@@ -382,10 +382,11 @@ class LibraryViewModel @Inject constructor(
         ) { preferences, order ->
             latestLibraryDisplayPreferences = preferences
             val orderedTypes = order.mapNotNull { name ->
-                LibraryContentType.entries.firstOrNull { it.name == name }
+                LibraryContentType.orderableEntries.firstOrNull { it.name == name }
             }
-            val missingTypes = LibraryContentType.entries.filterNot { it in orderedTypes }
-            (orderedTypes + missingTypes).filter { contentType ->
+            val missingTypes = LibraryContentType.orderableEntries.filterNot { it in orderedTypes }
+            // Panoramica is pinned first and always visible, whatever the saved order says.
+            listOf(LibraryContentType.OVERVIEW) + (orderedTypes + missingTypes).filter { contentType ->
                 preferences.preferenceFor(contentType.name).isVisible
             }
         }
@@ -400,7 +401,7 @@ class LibraryViewModel @Inject constructor(
                 val selectedContentType = if (current.selectedContentType in visibleOrderedSections) {
                     current.selectedContentType
                 } else {
-                    visibleOrderedSections.firstOrNull() ?: LibraryContentType.TRACKS
+                    LibraryContentType.OVERVIEW
                 }
                 // Patches data only — the initial catalogue load owns the loading status
                 // and must keep showing its spinner until the tracks actually arrive.
