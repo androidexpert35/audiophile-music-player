@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -23,6 +25,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
  * @param checked Current value.
  * @param onCheckedChange Invoked with the new value when the user flips the switch.
  * @param modifier Optional [Modifier] for the 52 dp slot.
+ * @param contentDescription Accessible name read with the switch state (usually the card title).
  * @param inProgress Whether a change is being applied; disables the switch.
  */
 @Composable
@@ -30,6 +33,7 @@ internal fun SettingsSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     inProgress: Boolean = false,
 ) {
     Box(
@@ -46,6 +50,11 @@ internal fun SettingsSwitch(
             checked = checked,
             enabled = !inProgress,
             onCheckedChange = onCheckedChange,
+            modifier = if (contentDescription != null) {
+                Modifier.semantics { this.contentDescription = contentDescription }
+            } else {
+                Modifier
+            },
             colors = SwitchDefaults.colors(
                 checkedTrackColor = AudiophilePrimary,
                 checkedThumbColor = LibraryEditorialTokens.OnTeal,

@@ -51,6 +51,7 @@ fun SueEnhancerCard(
         onCheckedChange = onToggle,
         infoLabel = stringResource(R.string.settings_dsp_how_it_works),
         onInfoClick = onInfoClick,
+        infoContentDescription = stringResource(R.string.cd_open_lossy_restorer_info),
         statusContent = sueStatus?.let { status ->
             {
                 SettingsStatusPill(
@@ -66,7 +67,11 @@ fun SueEnhancerCard(
                     ),
                 )
                 status.failureReason?.takeIf { it.isNotBlank() }?.let { failureReason ->
-                    SettingsStatusPill(text = failureReason, dotColor = MaterialTheme.colorScheme.error)
+                    SettingsStatusPill(
+                        text = failureReason,
+                        dotColor = MaterialTheme.colorScheme.error,
+                        textColor = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         },

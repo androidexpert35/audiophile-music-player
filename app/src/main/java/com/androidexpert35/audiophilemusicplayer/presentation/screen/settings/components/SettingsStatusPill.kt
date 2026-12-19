@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,12 +30,14 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
  * @param text Status text, taken from the existing live status strings.
  * @param modifier Optional [Modifier] for the pill.
  * @param dotColor Dot colour: teal for a working state, the error colour for a failure.
+ * @param textColor Text colour; the error colour for a failure message.
  */
 @Composable
 internal fun SettingsStatusPill(
     text: String,
     modifier: Modifier = Modifier,
     dotColor: Color = AudiophilePrimary,
+    textColor: Color = Color.Unspecified,
 ) {
     Row(
         modifier = modifier
@@ -56,7 +59,7 @@ internal fun SettingsStatusPill(
             text = text,
             fontFamily = FontFamily.Monospace,
             fontSize = SettingsEditorialTokens.StatusPillTextSize,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = textColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
         )
     }
 }

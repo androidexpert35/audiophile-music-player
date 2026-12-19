@@ -41,6 +41,7 @@ fun HiResRemasterCard(
         onCheckedChange = onToggle,
         infoLabel = stringResource(R.string.settings_dsp_how_it_works),
         onInfoClick = onInfoClick,
+        infoContentDescription = stringResource(R.string.cd_open_hires_remaster_info),
         statusContent = if (isActive) {
             { SettingsStatusPill(text = stringResource(R.string.settings_hires_remaster_status_active)) }
         } else {

@@ -23,6 +23,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.co
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -152,6 +153,30 @@ class SettingsViewModelTest {
         val model = viewModel.uiState.value.data
         assertFalse(model?.isAudiophileEngineSwitchInProgress ?: true)
         assertFalse(model?.audiophileEngineEnabled ?: true)
+    }
+
+    @Test
+    fun `given a switch in progress when toggled again or sources emit then one call and the flag survives`() = runTest {
+        stubObservationUseCases()
+        val pending = CompletableDeferred<Resource<Unit>>()
+        coEvery { setAudiophileEngineEnabledUseCase.invoke(true) } coAnswers { pending.await() }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsUiEvent.SetAudiophileEngineEnabled(true))
+        advanceUntilIdle()
+        usbAudioStatusFlow.value = UsbAudioStatus(isDeviceConnected = true)
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsUiEvent.SetAudiophileEngineEnabled(true))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.data?.isAudiophileEngineSwitchInProgress == true)
+        assertEquals(true, viewModel.uiState.value.data?.isUsbDacConnected)
+        coVerify(exactly = 1) { setAudiophileEngineEnabledUseCase.invoke(true) }
+
+        pending.complete(Resource.Success(Unit))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.data?.isAudiophileEngineSwitchInProgress ?: true)
     }
 
     private fun stubObservationUseCases() {

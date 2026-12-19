@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +41,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
  *
  * @param audiophileEngineEnabled Whether the bit-perfect engine is on.
  * @param isUsbDacConnected Whether a USB DAC is connected; picks the output chip.
+ * @param isUsbDirectOutputReady Whether direct USB output is permitted and ready; only then does
+ *   the subtitle say Android is bypassed.
  * @param inProgress Whether the engine is hot-swapping; disables the switch.
  * @param onToggle Invoked with the new value when the user flips the switch.
  * @param modifier Optional [Modifier] for the card.
@@ -48,6 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
 internal fun SettingsAudioPathCard(
     audiophileEngineEnabled: Boolean,
     isUsbDacConnected: Boolean,
+    isUsbDirectOutputReady: Boolean,
     inProgress: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -60,7 +64,7 @@ internal fun SettingsAudioPathCard(
             inProgress && audiophileEngineEnabled -> R.string.settings_audiophile_mode_switching_disabled
             inProgress -> R.string.settings_audiophile_mode_switching_enabled
             !audiophileEngineEnabled -> R.string.settings_audio_path_mode_off
-            isUsbDacConnected -> R.string.settings_audio_path_mode_on
+            isUsbDirectOutputReady -> R.string.settings_audio_path_mode_on
             else -> R.string.settings_audio_path_mode_on_no_dac
         }
     )
@@ -122,10 +126,11 @@ internal fun SettingsAudioPathCard(
         val outputLabel = stringResource(
             if (isUsbDacConnected) R.string.settings_audio_path_output_usb else R.string.settings_audio_path_output_mixer
         )
+        val chainDescription = stringResource(R.string.settings_audio_path_chain_cd, engineLabel, outputLabel)
         Row(
             modifier = Modifier
                 .padding(top = SettingsEditorialTokens.ChainTopGap)
-                .semantics(mergeDescendants = true) { contentDescription = "$engineLabel → $outputLabel" },
+                .semantics(mergeDescendants = true) { contentDescription = chainDescription },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SettingsEditorialTokens.ChainGap),
         ) {
@@ -169,6 +174,7 @@ internal fun SettingsAudioPathCard(
                 )
             }
             SettingsSwitch(
+                contentDescription = stringResource(R.string.settings_audiophile_mode_title),
                 checked = audiophileEngineEnabled,
                 onCheckedChange = onToggle,
                 inProgress = inProgress,
@@ -181,7 +187,7 @@ internal fun SettingsAudioPathCard(
 private fun ChainChip(label: String) {
     Box(
         modifier = Modifier
-            .height(SettingsEditorialTokens.ChipHeight)
+            .heightIn(min = SettingsEditorialTokens.ChipHeight)
             .background(SettingsEditorialTokens.ChipFill, RoundedCornerShape(SettingsEditorialTokens.ChipHeight / 2))
             .padding(horizontal = SettingsEditorialTokens.ChipHorizontalPadding),
         contentAlignment = Alignment.Center,
@@ -203,6 +209,7 @@ private fun SettingsAudioPathCardOnPreview() {
         SettingsAudioPathCard(
             audiophileEngineEnabled = true,
             isUsbDacConnected = true,
+            isUsbDirectOutputReady = true,
             inProgress = false,
             onToggle = {},
             modifier = Modifier.padding(16.dp),
@@ -217,6 +224,7 @@ private fun SettingsAudioPathCardOffPreview() {
         SettingsAudioPathCard(
             audiophileEngineEnabled = false,
             isUsbDacConnected = false,
+            isUsbDirectOutputReady = false,
             inProgress = false,
             onToggle = {},
             modifier = Modifier.padding(16.dp),

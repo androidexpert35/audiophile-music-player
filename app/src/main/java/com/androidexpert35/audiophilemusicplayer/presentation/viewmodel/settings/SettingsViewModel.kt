@@ -68,6 +68,7 @@ class SettingsViewModel @Inject constructor(
             (uiState.value.data ?: SettingsUiModel()).copy(
                 audiophileEngineEnabled = engineEnabled,
                 isUsbDacConnected = usbStatus.isDeviceConnected,
+                isUsbDirectOutputReady = usbStatus.isDirectOutputReady,
                 musicFolderCount = musicFolders.size,
                 visibleLibrarySectionCount = LibraryContentType.orderableEntries.count { contentType ->
                     libraryDisplayPreferences.preferenceFor(contentType.name).isVisible

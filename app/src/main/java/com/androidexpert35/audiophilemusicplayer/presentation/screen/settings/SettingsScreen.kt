@@ -131,6 +131,7 @@ private fun SettingsContent(
             SettingsAudioPathCard(
                 audiophileEngineEnabled = model.audiophileEngineEnabled,
                 isUsbDacConnected = model.isUsbDacConnected,
+                isUsbDirectOutputReady = model.isUsbDirectOutputReady,
                 inProgress = model.isAudiophileEngineSwitchInProgress,
                 onToggle = { onEvent(SettingsUiEvent.SetAudiophileEngineEnabled(it)) },
                 modifier = Modifier.padding(top = SettingsEditorialTokens.PathCardTopGap),
@@ -147,7 +148,8 @@ private fun SettingsContent(
                             showDivider = index > 0,
                         )
                     }
-                    if (titleRes == R.string.settings_group_app) {
+                    // The App group also links out to the source code and the donation page.
+                    if (SettingsCategory.ABOUT in categories) {
                         SettingsRow(
                             icon = SettingsLineIcons.Code,
                             tint = SettingsTileTint.GREY,

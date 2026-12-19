@@ -15,9 +15,18 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
  * @property background Tile fill.
  */
 enum class SettingsTileTint(val foreground: Color, val background: Color) {
+    /** Audio engine. */
     TEAL(AudiophilePrimary, AudiophilePrimary.copy(alpha = 0.14f)),
+
+    /** Library folders and donation. */
     GOLD(HiResGold, HiResGold.copy(alpha = 0.14f)),
+
+    /** USB and DAC. */
     VIOLET(AudiophileTertiary, AudiophileTertiary.copy(alpha = 0.14f)),
+
+    /** Library sections and playback behaviour. */
     BLUE(AudiophileSecondary, AudiophileSecondary.copy(alpha = 0.14f)),
+
+    /** App information and links. */
     GREY(AudiophileOnSurfaceVariant, AudiophileOnSurfaceVariant.copy(alpha = 0.12f)),
 }

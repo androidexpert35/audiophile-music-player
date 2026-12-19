@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +46,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
  * @param inProgress Whether a change is being applied; disables the switch and shows a spinner.
  * @param infoLabel Text of the optional "Come funziona" link under the description.
  * @param onInfoClick Invoked when the info link is tapped; the link shows only when both are set.
+ * @param infoContentDescription Accessible name of the info link, telling the cards apart.
  * @param statusContent Live status shown under the description while [checked] is `true`;
  *   `null` for none.
  */
@@ -56,6 +60,7 @@ internal fun SettingsToggleCard(
     inProgress: Boolean = false,
     infoLabel: String? = null,
     onInfoClick: (() -> Unit)? = null,
+    infoContentDescription: String? = null,
     statusContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val borderColor = if (checked) {
@@ -85,6 +90,7 @@ internal fun SettingsToggleCard(
                 modifier = Modifier.weight(1f),
             )
             SettingsSwitch(
+                contentDescription = title,
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 inProgress = inProgress,
@@ -106,12 +112,18 @@ internal fun SettingsToggleCard(
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .padding(top = 2.dp)
-                    // 40 dp touch height around the short link text.
-                    .heightIn(min = 40.dp)
+                    // 48 dp touch height around the short link text.
+                    .heightIn(min = 48.dp)
                     .clip(MaterialTheme.shapes.small)
                     .clickable(role = Role.Button, onClick = onInfoClick)
-                    .padding(vertical = 10.dp),
+                    .then(
+                        if (infoContentDescription != null) {
+                            Modifier.semantics { contentDescription = infoContentDescription }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .wrapContentHeight(),
             )
         }
         AnimatedVisibility(
