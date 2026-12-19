@@ -16,4 +16,7 @@ sealed interface LibrarySectionsSettingsUiEvent {
      * Moves the row at [fromIndex] to [toIndex] in the displayed order.
      */
     data class MoveSection(val fromIndex: Int, val toIndex: Int) : LibrarySectionsSettingsUiEvent
+
+    /** Returns to the Settings root from the page's Back button. */
+    data object NavigateBack : LibrarySectionsSettingsUiEvent
 }
