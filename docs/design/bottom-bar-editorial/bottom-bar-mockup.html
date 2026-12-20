@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Bottom bar Editorial — mockup a 411.43 px</title>
+<!-- Reference frame: 411.43 px = ReferenceLayoutWidthDp. 1 px = 1 dp, 1 px font = 1 sp.
+     Values already converted from the 390 px canvas (x 411.43 / 390). Do not convert again.
+     The coloured rows are placeholders that make the backdrop blur visible. -->
+<style>
+body{margin:0;padding:24px;background:#000;display:flex;flex-wrap:wrap;gap:32px;font-family:Roboto,system-ui,sans-serif;color:#F4F7FF}
+figure{margin:0}figcaption{font-size:13px;color:#BCC6D8;margin-bottom:10px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;border:0;background:none;padding:0;color:inherit}
+.f{width:411.43px;height:460px;position:relative;overflow:hidden;background:#090B10}
+.fade{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(9,11,16,0) 0%,rgba(9,11,16,.85) 55%,#090B10 100%)}
+.r{display:flex;align-items:center;gap:14px;padding:8px 17px;font-size:15px}.r i{width:60px;height:60px;border-radius:10px}
+</style></head><body>
+<figure><figcaption>Libreria attiva</figcaption><div class="f"><div class="r"><i style="background:#17284A"></i><span>Contenuto della schermata 1</span></div><div class="r"><i style="background:#D3A04A"></i><span>Contenuto della schermata 2</span></div><div class="r"><i style="background:#7A2E3A"></i><span>Contenuto della schermata 3</span></div><div class="r"><i style="background:#2F6B5E"></i><span>Contenuto della schermata 4</span></div><div class="r"><i style="background:#4B3A78"></i><span>Contenuto della schermata 5</span></div><div class="r"><i style="background:#8A5A2B"></i><span>Contenuto della schermata 6</span></div><div class="fade" style="height:210.99px"></div>
+  <div style="position: absolute; left: 10.55px; right: 10.55px; bottom: 14.77px; padding: 6.33px; border-radius: 31.65px; background: rgba(30,36,48,0.62); border: 1.05px solid rgba(255,255,255,0.10); box-shadow: 0 16.88px 42.2px rgba(0,0,0,0.5); backdrop-filter: blur(25.32px); display: flex; flex-direction: column; gap: 4.22px">
+    <div style="height: 59.08px; padding: 0 6.33px; display: flex; align-items: center; gap: 12.66px">
+      <div role="img" aria-label="Copertina di Night Sessions" style="width: 46.42px; height: 46.42px; border-radius: 10.55px; overflow: hidden; position: relative; background: #17284A">
+        <div style="position: absolute; right: -10.55px; top: 6.33px; width: 33.76px; height: 33.76px; border-radius: 50%; background: #D3A04A"></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2.11px">
+        <span style="font-size: 14.77px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nocturne in Blue</span>
+        <span style="display: flex; align-items: center; gap: 6.33px; font-size: 11.6px; color: #BCC6D8"><span style="color: #F0C96C; font-weight: 700; letter-spacing: 0.63px; font-size: 9.49px">HI-RES</span>Aria Lenz · 24/96</span>
+      </div>
+      <button aria-label="Pausa" style="width: 46.42px; height: 46.42px; border-radius: 23.21px; display: flex; align-items: center; justify-content: center; background: #6AE7D4; color: #06231F">
+        <svg width="21.1" height="21.1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"></rect><rect x="14" y="5" width="4" height="14" rx="1.2"></rect></svg>
+      </button>
+      <button aria-label="Brano successivo" style="width: 46.42px; height: 46.42px; display: flex; align-items: center; justify-content: center">
+        <svg width="23.21" height="23.21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"></path><rect x="16.8" y="5.5" width="2.2" height="13" rx="1.1"></rect></svg>
+      </button>
+    </div>
+    <nav aria-label="Navigazione principale" style="height: 54.86px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center">
+      <a href="#" aria-current="page" aria-label="Libreria" style="width: 92.84px; height: 48.53px; border-radius: 24.26px; display: flex; align-items: center; justify-content: center; background: rgba(244,247,255,0.12); box-shadow: inset 0 1.05px 0 rgba(255,255,255,0.18); color: #6AE7D4">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14.5"></path></svg>
+      </a>
+      <a href="#" aria-label="Cerca" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </a>
+      <a href="#" aria-label="Impostazioni" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </nav>
+  </div>
+</div></figure>
+<figure><figcaption>Impostazioni attiva</figcaption><div class="f"><div class="r"><i style="background:#17284A"></i><span>Contenuto della schermata 1</span></div><div class="r"><i style="background:#D3A04A"></i><span>Contenuto della schermata 2</span></div><div class="r"><i style="background:#7A2E3A"></i><span>Contenuto della schermata 3</span></div><div class="r"><i style="background:#2F6B5E"></i><span>Contenuto della schermata 4</span></div><div class="r"><i style="background:#4B3A78"></i><span>Contenuto della schermata 5</span></div><div class="r"><i style="background:#8A5A2B"></i><span>Contenuto della schermata 6</span></div><div class="fade" style="height:189.89px"></div>
+  <div style="position: absolute; left: 10.55px; right: 10.55px; bottom: 14.77px; padding: 6.33px; border-radius: 31.65px; background: rgba(30,36,48,0.62); border: 1.05px solid rgba(255,255,255,0.10); box-shadow: 0 16.88px 42.2px rgba(0,0,0,0.5); backdrop-filter: blur(25.32px); display: flex; flex-direction: column; gap: 4.22px">
+    <div style="height: 59.08px; padding: 0 6.33px; display: flex; align-items: center; gap: 12.66px">
+      <div role="img" aria-label="Copertina di Night Sessions" style="width: 46.42px; height: 46.42px; border-radius: 10.55px; overflow: hidden; position: relative; background: #17284A">
+        <div style="position: absolute; right: -10.55px; top: 6.33px; width: 33.76px; height: 33.76px; border-radius: 50%; background: #D3A04A"></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2.11px">
+        <span style="font-size: 14.77px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nocturne in Blue</span>
+        <span style="display: flex; align-items: center; gap: 6.33px; font-size: 11.6px; color: #BCC6D8"><span style="color: #F0C96C; font-weight: 700; letter-spacing: 0.63px; font-size: 9.49px">HI-RES</span>Aria Lenz · 24/96</span>
+      </div>
+      <button aria-label="Pausa" style="width: 46.42px; height: 46.42px; border-radius: 23.21px; display: flex; align-items: center; justify-content: center; background: #6AE7D4; color: #06231F">
+        <svg width="21.1" height="21.1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"></rect><rect x="14" y="5" width="4" height="14" rx="1.2"></rect></svg>
+      </button>
+      <button aria-label="Brano successivo" style="width: 46.42px; height: 46.42px; display: flex; align-items: center; justify-content: center">
+        <svg width="23.21" height="23.21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"></path><rect x="16.8" y="5.5" width="2.2" height="13" rx="1.1"></rect></svg>
+      </button>
+    </div>
+    <nav aria-label="Navigazione principale" style="height: 54.86px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center">
+      <a href="#" aria-label="Libreria" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14.5"></path></svg>
+      </a>
+      <a href="#" aria-label="Cerca" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </a>
+      <a href="#" aria-current="page" aria-label="Impostazioni" style="width: 92.84px; height: 48.53px; border-radius: 24.26px; display: flex; align-items: center; justify-content: center; background: rgba(244,247,255,0.12); box-shadow: inset 0 1.05px 0 rgba(255,255,255,0.18); color: #6AE7D4">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </nav>
+  </div>
+</div></figure>
+<figure><figcaption>Nessun brano caricato</figcaption><div class="f"><div class="r"><i style="background:#17284A"></i><span>Contenuto della schermata 1</span></div><div class="r"><i style="background:#D3A04A"></i><span>Contenuto della schermata 2</span></div><div class="r"><i style="background:#7A2E3A"></i><span>Contenuto della schermata 3</span></div><div class="r"><i style="background:#2F6B5E"></i><span>Contenuto della schermata 4</span></div><div class="r"><i style="background:#4B3A78"></i><span>Contenuto della schermata 5</span></div><div class="r"><i style="background:#8A5A2B"></i><span>Contenuto della schermata 6</span></div><div class="fade" style="height:210.99px"></div>
+  <div style="position: absolute; left: 10.55px; right: 10.55px; bottom: 14.77px; padding: 6.33px; border-radius: 31.65px; background: rgba(30,36,48,0.62); border: 1.05px solid rgba(255,255,255,0.10); box-shadow: 0 16.88px 42.2px rgba(0,0,0,0.5); backdrop-filter: blur(25.32px); display: flex; flex-direction: column; gap: 4.22px">
+    <nav aria-label="Navigazione principale" style="height: 54.86px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center">
+      <a href="#" aria-current="page" aria-label="Libreria" style="width: 92.84px; height: 48.53px; border-radius: 24.26px; display: flex; align-items: center; justify-content: center; background: rgba(244,247,255,0.12); box-shadow: inset 0 1.05px 0 rgba(255,255,255,0.18); color: #6AE7D4">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14.5"></path></svg>
+      </a>
+      <a href="#" aria-label="Cerca" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </a>
+      <a href="#" aria-label="Impostazioni" style="width: 92.84px; height: 48.53px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="25.32" height="25.32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </nav>
+  </div>
+</div></figure>
+</body></html>
