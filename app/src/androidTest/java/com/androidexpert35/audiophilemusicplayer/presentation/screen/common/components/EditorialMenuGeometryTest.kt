@@ -279,7 +279,94 @@ class EditorialMenuGeometryTest {
             }
         }
     }
-}
 
+    @Test
+    fun largeFontItalian() = checkLargeFont(Locale.ITALIAN)
+
+    @Test
+    fun largeFontEnglish() = checkLargeFont(Locale.ENGLISH)
+
+    private fun checkLargeFont(locale: Locale) {
+        var page by mutableIntStateOf(0)
+        compose.setContent {
+            val context = LocalContext.current
+            val localized = remember(context) {
+                val configuration = Configuration(context.resources.configuration).apply {
+                    setLocale(locale)
+                    fontScale = 1.3f
+                }
+                context.createConfigurationContext(configuration)
+            }
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalResources provides localized.resources,
+                LocalConfiguration provides localized.resources.configuration,
+            ) {
+                AudiophileMusicPlayerTheme {
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / 390f, 1.3f)) {
+                            val track = com.androidexpert35.audiophilemusicplayer.domain.model.track.Track(
+                                1L, "Blue Hour", "Aria Lenz", "Night Sessions", 1L, 180_000L, "", 1, 1,
+                                com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat.UNKNOWN, 0L, 0L,
+                            )
+                            when (page) {
+                                0 -> com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibrarySongsToolbar(
+                                    com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibrarySortOrder.ALPHABETICAL,
+                                    false,
+                                    com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter.ALL,
+                                    {}, {}, {}, {}, {},
+                                )
+                                1 -> EditorialPanelFrame("track-options", Modifier.width(370.dp)) {
+                                    TrackOptionsContent(track, null, 0L, "", true, {}, {}, {}, {}, {}, {})
+                                }
+                                2 -> EditorialContentFrame("playlist-picker", modifier = Modifier.fillMaxWidth()) {
+                                    PlaylistPickerContent(
+                                        listOf("Notte in cuffia", "Test impianto").map {
+                                            com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.PlaylistUiModel(it, it, 24, emptyList())
+                                        }, track, null, null, {}, {}, {},
+                                    )
+                                }
+                                3 -> EditorialPanelFrame("delete-playlist", Modifier.width(370.dp)) {
+                                    com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.DeletePlaylistContent(
+                                        "Notte in cuffia", emptyList(), 24, 6_720_000L, {}, {},
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val play = if (locale == Locale.ITALIAN) "Riproduci" else "Play"
+        val shuffle = if (locale == Locale.ITALIAN) "Casuale" else "Shuffle"
+        val sortDescription = if (locale == Locale.ITALIAN) "Ordina e vista:" else "Sort and view:"
+        val playBounds = compose.onNodeWithText(play).fetchSemanticsNode().boundsInRoot
+        val shuffleBounds = compose.onNodeWithText(shuffle).fetchSemanticsNode().boundsInRoot
+        val sortBounds = compose.onNodeWithContentDescription(sortDescription, substring = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("Toolbar controls overlap at 1.3 (locale = $locale)",
+            playBounds.right <= shuffleBounds.left && shuffleBounds.right <= sortBounds.left)
+        assertTrue("Toolbar controls no longer share a row (locale = $locale)",
+            abs(playBounds.center.y - shuffleBounds.center.y) <= 1f &&
+                abs(playBounds.center.y - sortBounds.center.y) <= 1f)
+        for (index in 0..3) {
+            compose.runOnIdle { page = index }
+            compose.waitForIdle()
+            val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+                useUnmergedTree = true).fetchSemanticsNodes()
+            val clipped = nodes.flatMap { node ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                layouts.filter { layout ->
+                    layout.didOverflowHeight || (0 until layout.lineCount).any { line ->
+                        layout.isLineEllipsized(line) ||
+                            layout.getLineRight(line) > layout.size.width + 1f ||
+                            layout.getLineLeft(line) < -1f
+                    }
+                }.map { it.layoutInput.text.text }
+            }
+            assertTrue("Text overflow (page $index, locale $locale): $clipped", clipped.isEmpty())
+        }
+    }
+}
 
 

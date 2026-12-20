@@ -92,7 +92,7 @@ internal fun SortMenuContent(sortOrder: LibrarySortOrder,isGridView: Boolean,onS
     }
     HorizontalDivider(Modifier.padding(vertical=8.dp,horizontal=8.dp),color=t.Hairline)
     Text(stringResource(R.string.editorial_view),Modifier.padding(start=t.SortInset,bottom=10.dp),style=editorialMenuTextStyle(12.sp,14.sp,FontWeight.Medium),color=AudiophileOnSurfaceVariant)
-    Row(Modifier.padding(horizontal=8.dp).padding(bottom=10.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.padding(horizontal=4.dp).padding(bottom=2.dp).clip(RoundedCornerShape(24.dp)).background(AudiophileBlack.copy(alpha=.45f)).padding(4.dp), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
         listOf(false,true).forEach { grid ->
             val selected=grid==isGridView
             val color=if(selected) AudiophileBlack else AudiophileOnSurfaceVariant
@@ -126,4 +126,6 @@ private fun LibrarySortMenuLabelPreview() {
         )
     }
 }
+
+
 

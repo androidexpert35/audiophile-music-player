@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
@@ -98,7 +99,7 @@ internal fun PillButton(
 
     Row(
         modifier = modifier
-            .then(if (centered) Modifier.heightIn(min = height) else Modifier.height(height))
+            .heightIn(min = height)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
             .background(container)
@@ -132,6 +133,8 @@ internal fun PillButton(
             text = text,
             color = content,
             fontSize = if (large) LibraryEditorialTokens.LargePillTextSize else if (compact) LibraryEditorialTokens.CompactPillTextSize else LibraryEditorialTokens.PillTextSize,
+            fontFamily = EditorialRoboto,
+            lineHeight = if (large) 18.sp else if (compact) 14.sp else 20.sp,
             fontWeight = if (style == PillButtonStyle.PRIMARY) FontWeight.Bold else FontWeight.SemiBold,
             letterSpacing = 0.sp,
             maxLines = if (centered) Int.MAX_VALUE else 1,
@@ -160,3 +163,4 @@ private fun PillButtonPreview() {
         }
     }
 }
+
