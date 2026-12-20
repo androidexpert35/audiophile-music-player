@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
 
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 
 /**
  * Material 3 dialog explaining how a DSP engine works in technically honest terms.

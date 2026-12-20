@@ -9,37 +9,38 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpOffset
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.shadow.Shadow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.shadow.Shadow
 
 /**
  * Floating glassmorphism panel that composes the mini-player bar and bottom
@@ -50,6 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
  * [com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding]
  * value never jumps while the panel is animating.
  *
+ * @param backdrop Captured screen and fade, rendered as siblings of the panel.
  * @param model Current immutable shell UI state supplying track, route, and playback status.
  * @param visible Whether the panel is shown; drives the outer [AnimatedVisibility].
  * @param onPlayPauseClick Callback for the mini-player play/pause action.
@@ -74,11 +76,17 @@ internal fun ShellBottomPanel(
     modifier: Modifier = Modifier
 ) {
     val currentTrack = model.playbackState.currentTrack
-
+    // Keep the last track visible during the exit animation, so the mini-player
+    // shrinks with its content instead of snapping to an empty row.
+    var lastTrack by remember { mutableStateOf(currentTrack) }
+    SideEffect { if (currentTrack != null) lastTrack = currentTrack }
 
     // Measuring Box sits outside AnimatedVisibility so panelHeightPx stays stable
     // while the panel fades out, preventing a layout jump during the exit animation.
-    Box(modifier = modifier.widthIn(max = ShellEditorialTokens.MaxWidth).fillMaxWidth().onSizeChanged { onHeightChanged(it.height) }) {
+    Box(
+        modifier = modifier.widthIn(max = ShellEditorialTokens.MaxWidth).fillMaxWidth()
+            .onSizeChanged { onHeightChanged(it.height) },
+    ) {
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn(tween(MotionTokens.DurationShort)),
@@ -115,41 +123,39 @@ internal fun ShellBottomPanel(
                             }
                             .padding(tokens.ContentInset)
                     ) {
-                    AnimatedVisibility(
-                        visible = currentTrack != null,
-                        enter = expandVertically(
-                            animationSpec = tween(MotionTokens.DurationMedium),
-                            expandFrom = Alignment.Top
-                        ) + fadeIn(tween(MotionTokens.DurationMedium)),
-                        exit = shrinkVertically(
-                            animationSpec = tween(MotionTokens.DurationShort),
-                            shrinkTowards = Alignment.Top
-                        ) + fadeOut(tween(MotionTokens.DurationShort))
-                    ) {
-                        currentTrack?.let { track ->
-                            Column {
-                            MiniPlayerBar(
-                                track = track,
-                                playbackStatus = model.playbackState.status,
-                                onPlayPauseClick = onPlayPauseClick,
-                                onSkipNextClick = onSkipNextClick,
-                                onMiniPlayerClick = onMiniPlayerClick
-                            )
-                            Box(Modifier.height(tokens.RowGap))
+                        AnimatedVisibility(
+                            visible = currentTrack != null,
+                            enter = expandVertically(
+                                animationSpec = tween(MotionTokens.DurationMedium),
+                                expandFrom = Alignment.Top,
+                            ) + fadeIn(tween(MotionTokens.DurationMedium)),
+                            exit = shrinkVertically(
+                                animationSpec = tween(MotionTokens.DurationShort),
+                                shrinkTowards = Alignment.Top,
+                            ) + fadeOut(tween(MotionTokens.DurationShort)),
+                        ) {
+                            (currentTrack ?: lastTrack)?.let { track ->
+                                Column {
+                                    MiniPlayerBar(
+                                        track = track,
+                                        playbackStatus = model.playbackState.status,
+                                        onPlayPauseClick = onPlayPauseClick,
+                                        onSkipNextClick = onSkipNextClick,
+                                        onMiniPlayerClick = onMiniPlayerClick,
+                                    )
+                                    Box(Modifier.height(tokens.RowGap))
+                                }
                             }
                         }
-                    }
 
-                    AppBottomNavBar(
-                        currentRoute = model.currentRoute,
-                        isPlayerOpen = model.isPlayerOpen,
-                        onDestinationSelected = onDestinationSelected,
-                        modifier = Modifier
-                    )
+                        AppBottomNavBar(
+                            currentRoute = model.currentRoute,
+                            isPlayerOpen = model.isPlayerOpen,
+                            onDestinationSelected = onDestinationSelected,
+                        )
                     }
                 }
             }
         }
     }
 }
-

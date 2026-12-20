@@ -4,8 +4,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.comp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Checks that the Library frame maps every phone width onto the 390 dp artboard. */
-class LibraryLayoutScaleTest {
+/** Checks that the shared frame maps every phone width onto the 390 dp artboard. */
+class AppLayoutScaleTest {
 
     @Test
     fun `artboard width keeps the system density`() {
@@ -30,6 +30,8 @@ class LibraryLayoutScaleTest {
             assertEquals(390f, width / scale, 0.001f)
             assertEquals(440f / 390f, 440f * scale / width, 0.0001f)
             assertEquals(150f / 390f, 150f * scale / width, 0.0001f)
+            assertEquals(10f / 390f, 10f * scale / width, 0.0001f)
+            assertEquals(44f / 390f, 44f * scale / width, 0.0001f)
         }
     }
 

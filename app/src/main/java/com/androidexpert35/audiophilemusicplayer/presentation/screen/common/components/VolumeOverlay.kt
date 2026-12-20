@@ -98,7 +98,7 @@ private fun systemVolumePctToDbString(pct: Int): String {
  * - A label showing the percentage alongside the quartic-tapered dB equivalent
  * - A [Slider] the user can drag with a finger to set the level directly
  *
- * The card surface matches the app's floating bottom panel glassmorphism style:
+ * The card retains its own opaque volume overlay styling:
  * `surfaceContainer` fill, `AudiophileGlassHighlight` 1 dp border, 32 dp corner
  * radius, and a 12 dp shadow elevation.
  *
@@ -181,7 +181,7 @@ fun UsbVolumeOverlay(
 /**
  * Stateless glassmorphism card rendered inside [UsbVolumeOverlay].
  *
- * Matches the [ShellBottomPanel] surface recipe:
+ * Uses the existing volume overlay surface recipe:
  * - Fill  : `MaterialTheme.colorScheme.surfaceContainer`
  * - Border: 1 dp [AudiophileGlassHighlight] (translucent white edge)
  * - Shape : `RoundedCornerShape(32.dp)`

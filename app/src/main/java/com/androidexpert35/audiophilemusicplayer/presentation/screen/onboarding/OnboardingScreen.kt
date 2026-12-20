@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding
 
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -64,6 +63,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.FolderSelectionStep
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.LibraryErrorDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme

@@ -1,20 +1,19 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.Brush
-import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.ShellEditorialTokens
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,16 +23,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
+import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackState
+import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackStatus
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.BottomNavDestination
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.ShellBottomPanel
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.ShellEditorialTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellViewModel
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /**
  * Global app shell that wraps all screen content with a floating bottom panel.
@@ -174,3 +189,55 @@ private fun AppShellContent(
 }
 
 
+
+@Preview(name = "360 dp", widthDp = 360, heightDp = 460)
+@Preview(name = "390 dp", widthDp = 390, heightDp = 460)
+@Preview(name = "411 dp", widthDp = 411, heightDp = 460)
+@Preview(name = "448 dp", widthDp = 448, heightDp = 460)
+@Composable
+private fun EditorialShellPreview() {
+    ShellPreview(hasTrack = true)
+}
+
+@Preview(name = "No track", widthDp = 390, heightDp = 460)
+@Composable
+private fun EmptyEditorialShellPreview() {
+    ShellPreview(hasTrack = false)
+}
+
+@Composable
+private fun ShellPreview(hasTrack: Boolean) {
+    val track = Track(
+        id = 1L, title = "Nocturne in Blue", artistName = "Aria Lenz",
+        albumTitle = "Night Sessions", albumId = 1L, durationMs = 240_000L,
+        uri = "content://tracks/1", trackNumber = 1, discNumber = 1,
+        audioFormat = AudioFormat(96_000, 24, 2, AudioCodec.FLAC, true),
+        fileSizeBytes = 30_000_000L, dateAdded = 0L,
+    )
+    AudiophileMusicPlayerTheme {
+        AppShellContent(
+            model = AppShellUiModel(
+                currentRoute = AppRoutes.Library.route,
+                playbackState = if (hasTrack) PlaybackState(PlaybackStatus.PLAYING, track) else PlaybackState.IDLE,
+            ),
+            showShellChrome = true,
+            snackbarHostState = remember { SnackbarHostState() },
+            onEvent = {},
+        ) {
+            AppViewport(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().background(AudiophileBlack)) {
+                    listOf(0xFF17284A, 0xFFD3A04A, 0xFF7A2E3A, 0xFF2F6B5E, 0xFF4B3A78, 0xFF8A5A2B).forEachIndexed { index, color ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(60.dp).background(Color(color), RoundedCornerShape(10.dp)))
+                            Text("Contenuto della schermata ${index + 1}", color = AudiophileOnSurface)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

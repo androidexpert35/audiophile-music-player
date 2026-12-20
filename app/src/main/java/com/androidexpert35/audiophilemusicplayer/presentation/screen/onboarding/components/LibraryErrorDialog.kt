@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components
 
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -11,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.tony.coreui.presentation.state.UIError
 
 /**

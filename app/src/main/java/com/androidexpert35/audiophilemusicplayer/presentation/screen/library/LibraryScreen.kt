@@ -216,7 +216,7 @@ private fun LibraryContent(
         }
         }
 
-        // Dialogs stay outside the scaled frame: they use the system's own dialog metrics.
+        // Dialogs establish the same shared viewport in their own window.
         if (model.isCreatePlaylistDialogVisible) {
                 CreatePlaylistDialog(
                     onDismiss = { onEvent(LibraryUiEvent.DismissCreatePlaylistDialog) },

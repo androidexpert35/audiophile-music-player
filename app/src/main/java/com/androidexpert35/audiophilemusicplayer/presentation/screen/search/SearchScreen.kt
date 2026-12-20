@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.search
 
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -36,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppTopBar
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryAlbumRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryArtistRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState

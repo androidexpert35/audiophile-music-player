@@ -16,7 +16,13 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.Loca
 private data class ViewportScale(val systemDensity: Density, val scale: Float)
 private val LocalViewportScale = staticCompositionLocalOf<ViewportScale?> { null }
 
-/** Measures a surface on the shared 390 dp artboard while preserving physical insets. */
+/**
+ * Measures a surface on the shared 390 dp artboard while preserving physical insets.
+ *
+ * @param modifier Modifier measured in the parent density.
+ * @param useSystemFontScale Whether to retain the user's font magnification.
+ * @param content Surface measured in reference dp and sp.
+ */
 @Composable
 internal fun AppViewport(
     modifier: Modifier = Modifier,

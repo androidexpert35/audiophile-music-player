@@ -1,12 +1,12 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 
 /**
  * Confirms permanent removal of a local playlist before the listener's decision is irreversible.

@@ -63,12 +63,12 @@ fun AppBottomNavBar(
     BoxWithConstraints(modifier.fillMaxWidth().height(tokens.TabHeight)) {
         val columnWidth = maxWidth / BottomNavDestination.entries.size
         val targetOffset = columnWidth * ((selected?.ordinal ?: 0) + 0.5f) - tokens.DropletWidth / 2
-        val offset by animateDpAsState(
-            targetValue = targetOffset,
-            animationSpec = tween(MotionTokens.DurationMedium, easing = MotionTokens.EasingStandard),
-            label = "tab droplet",
-        )
         if (selected != null) {
+            val offset by animateDpAsState(
+                targetValue = targetOffset,
+                animationSpec = tween(MotionTokens.DurationMedium, easing = MotionTokens.EasingStandard),
+                label = "tab droplet",
+            )
             Box(
                 Modifier.align(Alignment.CenterStart).offset(x = offset)
                     .size(tokens.DropletWidth, tokens.DropletHeight)
