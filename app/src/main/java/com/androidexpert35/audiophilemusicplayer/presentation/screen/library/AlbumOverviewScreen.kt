@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,18 +43,25 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailActionRow
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailDiscHeader
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailHeroHeader
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailTopBar
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumDetailTrackItem
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialRelatedSection
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialSignalLine
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LetterHeader
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialHero
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialBackground
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialTopBar
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialTrackRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileNight
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewViewModel
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatGroups
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatKey
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -142,7 +152,7 @@ fun AlbumOverviewScreen(
  * Stateless content composable for the album detail screen.
  *
  * Renders a [LazyColumn] whose items cover the full hero section, the action row,
- * optional disc headers, and the ordered track list. [AlbumDetailTopBar] floats
+ * optional disc headers, and the ordered track list. [AlbumEditorialTopBar] floats
  * on top as a separate Box layer; its alpha is driven by a draw-phase-only lambda so
  * it never recomposes on scroll. Per-item `isCurrentlyPlaying` state is scoped with
  * [derivedStateOf] so only the two rows that swap playing state recompose on track change.
@@ -158,196 +168,180 @@ private fun AlbumOverviewContent(
     onEvent: (AlbumOverviewUiEvent) -> Unit
 ) {
     val shellBottomPadding = LocalShellBottomPadding.current
-    val listState = rememberLazyListState()
+    LibraryViewport(
+        shellBottomPadding = shellBottomPadding,
+        modifier = Modifier.fillMaxSize().background(AudiophileBlack).statusBarsPadding(),
+        useSystemFontScale = false,
+    ) { scaledShellBottomPadding ->
+        ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+            val listState = rememberLazyListState()
+            val collapseStartPx = with(LocalDensity.current) { 100.dp.toPx() }
+            val collapseDistancePx = with(LocalDensity.current) { 240.dp.toPx() }
 
-    // Alpha ramps 0 → 1 across the first 350 px of scroll within the hero item,
-    // then locks at 1 once any subsequent item reaches the top of the viewport.
-    // derivedStateOf avoids redundant State object changes when the computed
-    // Float has not actually changed between frames.
-    val topBarAlphaState = remember {
-        derivedStateOf {
-            when {
-                listState.firstVisibleItemIndex >= 1 -> 1f
-                listState.firstVisibleItemScrollOffset > 0 ->
-                    ((listState.firstVisibleItemScrollOffset - 100f) / 350f).coerceIn(0f, 1f)
-                else -> 0f
-            }
-        }
-    }
-
-    // Stable lambda — created once, reads topBarAlphaState.value at call-site.
-    // AlbumDetailTopBar passes this lambda into drawBehind / graphicsLayer blocks,
-    // so those draw layers redraw on scroll without recomposing the top bar composable.
-    val topBarAlphaProvider: () -> Float = remember { { topBarAlphaState.value } }
-
-    // rememberUpdatedState keeps the same State<Long?> reference across recompositions,
-    // so the stable playingTrackIdProvider lambda never changes identity. This lets
-    // each item's derivedStateOf scope its isCurrentlyPlaying recomposition independently:
-    // only the two rows that actually swap playing state recompose on track change.
-    val currentPlayingTrackIdState = rememberUpdatedState(model.currentPlayingTrackId)
-    val playingTrackIdProvider: () -> Long? = remember { { currentPlayingTrackIdState.value } }
-
-    // Multi-disc grouping is expensive — memoize against tracklist identity so the
-    // CPU only regroups when track data changes, not on scroll or playing-track changes.
-    val tracksByDisc = remember(model.tracks) {
-        model.tracks
-            .groupBy { track -> track.discNumber.coerceAtLeast(1) }
-            .entries
-            .sortedBy { it.key }
-    }
-
-    // Subtle dark gradient keeping the back button legible over bright artwork.
-    val topScrimBrush = remember {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to AudiophileNight.copy(alpha = 0.85f),
-                1.0f to Color.Transparent
-            ),
-            startY = 0f,
-            endY = 180f
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(androidx.compose.material3.MaterialTheme.colorScheme.background)
-    ) {
-        // ── Layer 1: Main scrollable content ───────────────────────────────────
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = shellBottomPadding + 24.dp)
-        ) {
-            // Hero — album artwork + title + artist info row
-            item(key = "hero") {
-                model.album?.let { album ->
-                    AlbumDetailHeroHeader(
-                        album = album,
-                        totalDurationMs = model.totalDurationMs,
-                        artistImageUrl = model.artistImageUrl,
-                        onArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(album.artistName)) },
-                        maxSampleRateHz = model.maxSampleRateHz,
-                        maxBitDepth = model.maxBitDepth,
-                        codecSummary = model.codecSummary,
-                        isLossless = model.losslessTrackCount > 0,
-                    )
-                }
-            }
-
-            // Action row — like + album overflow (left), shuffle + play (right).
-            item(key = "actions") {
-                AlbumDetailActionRow(
-                    isLiked = model.isLiked,
-                    onPlayClick = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
-                    onShuffleClick = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
-                    onLikeClick = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
-                    onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
-                    onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
-                    onAddToPlaylistClick = {
-                        onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
-                    },
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
-
-            // ── Tracklist ──────────────────────────────────────────────────────
-            if (model.tracks.isEmpty()) {
-                item(key = "empty") {
-                    LibraryEmptyState(
-                        icon = Icons.Filled.Album,
-                            title = stringResource(R.string.album_overview_empty_tracks_title),
-                            message = stringResource(R.string.album_overview_empty_tracks_message),
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp)
-                    )
-                }
-            } else if (model.discCount > 1) {
-                // Multi-disc: insert a labelled section header before each disc group.
-                tracksByDisc.forEach { (disc, discTracks) ->
-                    item(key = "disc_$disc") {
-                        AlbumDetailDiscHeader(discNumber = disc)
+            // Alpha ramps 0 → 1 across the first 350 px of scroll within the hero item,
+            // then locks at 1 once any subsequent item reaches the top of the viewport.
+            // derivedStateOf avoids redundant State object changes when the computed
+            // Float has not actually changed between frames.
+            val topBarAlphaState = remember(collapseStartPx, collapseDistancePx) {
+                derivedStateOf {
+                    when {
+                        listState.firstVisibleItemIndex >= 1 -> 1f
+                        listState.firstVisibleItemScrollOffset > 0 ->
+                            ((listState.firstVisibleItemScrollOffset - collapseStartPx) / collapseDistancePx).coerceIn(0f, 1f)
+                        else -> 0f
                     }
-                    itemsIndexed(
-                        items = discTracks,
-                        key = { _, track -> track.id }
-                    ) { index, track ->
-                        val isPlaying by remember(track.id) {
-                            derivedStateOf { playingTrackIdProvider() == track.id }
+                }
+            }
+
+            // Stable lambda — created once, reads topBarAlphaState.value at call-site.
+            // AlbumEditorialTopBar passes this lambda into drawBehind / graphicsLayer blocks,
+            // so those draw layers redraw on scroll without recomposing the top bar composable.
+            val topBarAlphaProvider: () -> Float = remember(topBarAlphaState) { { topBarAlphaState.value } }
+
+            // rememberUpdatedState keeps the same State<Long?> reference across recompositions,
+            // so the stable playingTrackIdProvider lambda never changes identity. This lets
+            // each item's derivedStateOf scope its isCurrentlyPlaying recomposition independently:
+            // only the two rows that actually swap playing state recompose on track change.
+            val currentPlayingTrackIdState = rememberUpdatedState(model.currentPlayingTrackId)
+            val playingTrackIdProvider: () -> Long? = remember { { currentPlayingTrackIdState.value } }
+
+            // Multi-disc grouping is expensive — memoize against tracklist identity so the
+            // CPU only regroups when track data changes, not on scroll or playing-track changes.
+            val tracksByDisc = remember(model.tracks) {
+                model.tracks
+                    .groupBy { track -> track.discNumber.coerceAtLeast(1) }
+                    .entries
+                    .sortedBy { it.key }
+            }
+
+            val mainQuality = remember(model.tracks) {
+                model.tracks.albumFormatGroups().maxByOrNull { it.value.size }?.key
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AudiophileBlack)
+            ) {
+                AlbumEditorialBackground(
+                    model.album,
+                    Modifier.fillMaxWidth().height(600.dp)
+                        .graphicsLayer { alpha = 1f - topBarAlphaProvider() },
+                )
+
+                // ── Layer 1: Main scrollable content ───────────────────────────────────
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 64.dp, bottom = scaledShellBottomPadding + 24.dp)
+                ) {
+                    // Hero — album artwork + title + artist info row
+                    item(key = "hero") {
+                        model.album?.let { album ->
+                            AlbumEditorialHero(
+                                album = album,
+                                onArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(album.artistName)) },
+                            )
                         }
-                        AlbumDetailTrackItem(
-                            track = track,
-                            trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
-                            isCurrentlyPlaying = isPlaying,
-                            onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
-                            onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
-                            onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
-                            onAddToPlaylistClick = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) }
+                    }
+
+                    item(key = "signal") {
+                        AlbumEditorialSignalLine(model, Modifier.padding(top = 10.dp))
+                    }
+                    item(key = "actions") {
+                        AlbumEditorialActions(
+                            isLiked = model.isLiked,
+                            onPlay = { onEvent(AlbumOverviewUiEvent.PlayAlbum) },
+                            onShuffle = { onEvent(AlbumOverviewUiEvent.ShuffleAlbum) },
+                            onLike = { onEvent(AlbumOverviewUiEvent.ToggleLike) },
+                            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
                         )
                     }
-                }
-            } else {
-                // Single-disc or un-tagged album: flat tracklist.
-                itemsIndexed(
-                    items = model.tracks,
-                    key = { _, track -> track.id }
-                ) { index, track ->
-                    val isPlaying by remember(track.id) {
-                        derivedStateOf { playingTrackIdProvider() == track.id }
+
+                    // ── Tracklist ──────────────────────────────────────────────────────
+                    if (model.tracks.isEmpty()) {
+                        item(key = "empty") {
+                            LibraryEmptyState(
+                                icon = Icons.Filled.Album,
+                                    title = stringResource(R.string.album_overview_empty_tracks_title),
+                                    message = stringResource(R.string.album_overview_empty_tracks_message),
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp)
+                            )
+                        }
+                    } else {
+                        tracksByDisc.forEach { (disc, discTracks) ->
+                            if (model.discCount > 1) {
+                                item(key = "disc_$disc") {
+                                    LetterHeader(
+                                        letter = stringResource(R.string.library_disc_label, disc),
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                            itemsIndexed(items = discTracks, key = { _, track -> track.id }) { index, track ->
+                                val isPlaying by remember(track.id) {
+                                    derivedStateOf { playingTrackIdProvider() == track.id }
+                                }
+                                AlbumEditorialTrackRow(
+                                    track = track,
+                                    trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
+                                    isPlaying = isPlaying,
+                                    showSpec = track.audioFormat.albumFormatKey() != mainQuality,
+                                    onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
+                                    onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
+                                    onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
+                                    onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
+                                    onGoToArtist = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) },
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                )
+                            }
+                        }
                     }
-                    AlbumDetailTrackItem(
-                        track = track,
-                        trackNumber = if (track.trackNumber > 0) track.trackNumber else index + 1,
-                        isCurrentlyPlaying = isPlaying,
-                        onClick = { onEvent(AlbumOverviewUiEvent.PlayTrack(track)) },
-                        onPlayNextClick = { onEvent(AlbumOverviewUiEvent.PlayNext(track)) },
-                        onAddToQueueClick = { onEvent(AlbumOverviewUiEvent.AddToQueue(track)) },
-                        onAddToPlaylistClick = { onEvent(AlbumOverviewUiEvent.ShowTrackOptions(track)) },
-                        onGoToArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(track.artistName)) }
+
+                    if (model.relatedAlbums.isNotEmpty()) {
+                        item(key = "related_albums") {
+                            AlbumEditorialRelatedSection(
+                                artistName = model.album?.artistName.orEmpty(),
+                                albums = model.relatedAlbums,
+                                onArtistClick = { model.album?.let { onEvent(AlbumOverviewUiEvent.OpenArtist(it.artistName)) } },
+                                onAlbumClick = { onEvent(AlbumOverviewUiEvent.OpenAlbum(it)) },
+                                modifier = Modifier.padding(top = 32.dp),
+                            )
+                        }
+                    }
+
+                    item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
+                }
+
+                AlbumEditorialTopBar(
+                    title = model.album?.title.orEmpty(),
+                    collapseFraction = topBarAlphaProvider,
+                    onBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
+                    onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
+                    onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
+                    onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker) },
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+
+                if (model.playlistPickerTracks.isNotEmpty()) {
+                    PlaylistPickerDialog(
+                        playlists = model.playlists,
+                        onDismiss = { onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker) },
+                        onPlaylistSelected = { playlistId ->
+                            onEvent(AlbumOverviewUiEvent.AddTrackToPlaylist(playlistId))
+                        }
                     )
                 }
+
+                // ── Layer 4: Snackbar ─────────────────────────────────────────────────
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = scaledShellBottomPadding + 8.dp)
+                )
             }
-
-            item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
         }
-
-        // ── Layer 2: Top gradient scrim ────────────────────────────────────────
-        // Permanently drawn to keep the back button legible over bright artwork.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .align(Alignment.TopStart)
-                .background(topScrimBrush)
-        )
-
-        // ── Layer 3: Floating top bar ──────────────────────────────────────────
-        // topBarAlphaProvider is read only inside draw-phase lambdas inside
-        // AlbumDetailTopBar, so this composable never recomposes on scroll.
-        AlbumDetailTopBar(
-            albumTitle = model.album?.title.orEmpty(),
-            topBarAlphaProvider = topBarAlphaProvider,
-            onNavigateBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
-            modifier = Modifier.align(Alignment.TopStart)
-        )
-
-        if (model.playlistPickerTracks.isNotEmpty()) {
-            PlaylistPickerDialog(
-                playlists = model.playlists,
-                onDismiss = { onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker) },
-                onPlaylistSelected = { playlistId ->
-                    onEvent(AlbumOverviewUiEvent.AddTrackToPlaylist(playlistId))
-                }
-            )
-        }
-
-        // ── Layer 4: Snackbar ─────────────────────────────────────────────────
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = shellBottomPadding + 8.dp)
-        )
     }
 }
 

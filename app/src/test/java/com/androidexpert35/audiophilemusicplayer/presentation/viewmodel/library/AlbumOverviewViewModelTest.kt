@@ -172,6 +172,31 @@ class AlbumOverviewViewModelTest {
         assertTrue(viewModel.uiState.value.data?.isLiked == true)
     }
 
+    @Test
+    fun `related albums include document-only releases and exclude other artists and unavailable albums`() = runTest {
+        stubLoadedAlbum()
+        val documentAlbum = album.copy(id = -42L, title = "Bitches Brew", year = 1970)
+        val emptyAlbum = album.copy(id = 12L, title = "No tracks")
+        val unrelatedAlbum = album.copy(id = 13L, artistName = "Other artist")
+        val documentTrack = tracks.first().copy(
+            id = -8L,
+            albumId = documentAlbum.id,
+            albumTitle = documentAlbum.title,
+        )
+        val unrelatedTrack = tracks.first().copy(id = 3L, albumId = unrelatedAlbum.id)
+        coEvery { getAlbumsUseCase.invoke() } returns Resource.Success(
+            listOf(album, documentAlbum, emptyAlbum, unrelatedAlbum)
+        )
+        coEvery { getTracksUseCase.invoke() } returns Resource.Success(tracks + documentTrack + unrelatedTrack)
+        val viewModel = createViewModel()
+
+        initialize(viewModel)
+
+        val related = viewModel.uiState.value.data?.relatedAlbums.orEmpty()
+        assertEquals(listOf(documentAlbum.id), related.map { it.coverTrack.albumId })
+        assertEquals(documentAlbum.year, related.single().coverTrack.year)
+    }
+
     private fun stubLoadedAlbum(likedIds: Set<Long> = emptySet()) {
         every { observePlaybackStateUseCase.invoke() } returns flowOf(PlaybackState.IDLE)
         every { observeLikedSongIdsUseCase.invoke() } returns flowOf(likedIds)

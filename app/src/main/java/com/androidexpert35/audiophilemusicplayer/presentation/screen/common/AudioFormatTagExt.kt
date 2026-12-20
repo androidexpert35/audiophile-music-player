@@ -6,9 +6,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 /**
  * Shared presentation-layer helpers for building compact audio-quality tag strings.
  *
- * These functions are consumed by both [MiniPlayerBar] (track-level) and
- * [AlbumDetailHeroHeader] (album-level aggregate) to guarantee identical labels
- * and colours across every surface that displays audio quality information.
+ * These functions keep compact audio quality labels consistent across the shared
+ * presentation surfaces.
  */
 
 /**

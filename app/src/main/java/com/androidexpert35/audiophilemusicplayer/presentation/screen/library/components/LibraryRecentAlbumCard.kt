@@ -28,12 +28,14 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
  * @param album Recently added album.
  * @param onClick Opens the album overview, or `null` when the album has no screen (untagged files).
  * @param modifier Optional [Modifier] for the card.
+ * @param subtitle Secondary label, defaulting to the artist name.
  */
 @Composable
 internal fun LibraryRecentAlbumCard(
     album: LibraryRecentAlbum,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    subtitle: String = album.artistName,
 ) {
     val shape = RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner)
     Column(
@@ -59,7 +61,7 @@ internal fun LibraryRecentAlbumCard(
             modifier = Modifier.padding(top = 9.dp),
         )
         Text(
-            text = album.artistName,
+            text = subtitle,
             fontSize = LibraryEditorialTokens.TrackSubtitleSize,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

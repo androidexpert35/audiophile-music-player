@@ -55,9 +55,10 @@ private val ReducedMotionScales = floatArrayOf(0.6f, 1f, 0.45f)
  * animations"), the bars stand still at fixed heights.
  *
  * @param modifier Optional [Modifier]; the overlay fills it.
+ * @param coverOverlay Whether to dim the artwork behind the bars.
  */
 @Composable
-internal fun EqualizerBars(modifier: Modifier = Modifier) {
+internal fun EqualizerBars(modifier: Modifier = Modifier, coverOverlay: Boolean = true) {
     val context = LocalContext.current
     val isInspection = LocalInspectionMode.current
     val reduceMotion = remember(context, isInspection) {
@@ -73,12 +74,12 @@ internal fun EqualizerBars(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AudiophileBlack.copy(alpha = LibraryEditorialTokens.EqualizerScrimAlpha))
+            .background(if (coverOverlay) AudiophileBlack.copy(alpha = LibraryEditorialTokens.EqualizerScrimAlpha) else Color.Transparent)
             .semantics { contentDescription = description },
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (coverOverlay) Alignment.BottomCenter else Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.padding(bottom = LibraryEditorialTokens.EqualizerBottomPadding),
+            modifier = Modifier.padding(bottom = if (coverOverlay) LibraryEditorialTokens.EqualizerBottomPadding else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.EqualizerBarGap),
             verticalAlignment = Alignment.Bottom,
         ) {

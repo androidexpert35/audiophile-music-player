@@ -601,4 +601,12 @@
     <string name="lyrics_fetch_failed">Impossibile caricare il testo. Riprova.</string>
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="album_editorial_overline">ALBUM</string>
+    <string name="album_editorial_year">ALBUM · %1$d</string>
+    <string name="album_editorial_mixed">Misto · %1$s</string>
+    <string name="album_editorial_cd">CD</string>
+    <string name="album_editorial_like">Aggiungi album ai preferiti</string>
+    <string name="album_editorial_unlike">Rimuovi album dai preferiti</string>
+    <string name="album_editorial_more_by">Altro di %1$s</string>
+    <string name="album_editorial_artist">Artista</string>
 </resources>

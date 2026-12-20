@@ -112,6 +112,9 @@ class AlbumOverviewViewModel @Inject constructor(
             is AlbumOverviewUiEvent.OpenArtist -> navigateToRoute(
                 AppRoutes.artistDescriptionRoute(event.artistName)
             )
+            is AlbumOverviewUiEvent.OpenAlbum -> navigateToRoute(
+                AppRoutes.albumOverviewRoute(event.albumId)
+            )
             is AlbumOverviewUiEvent.NavigateBack -> navigateUp()
         }
     }
@@ -326,12 +329,14 @@ class AlbumOverviewViewModel @Inject constructor(
                 if (albumsResult is Resource.Error) return@launchUiStateUpdate albumsResult
                 if (tracksResult is Resource.Error) return@launchUiStateUpdate tracksResult
 
-                val album = (albumsResult as Resource.Success).data.firstOrNull { it.id == albumId }
+                val albums = (albumsResult as Resource.Success).data
+                val album = albums.firstOrNull { it.id == albumId }
                     ?: return@launchUiStateUpdate Resource.Error(
                         ResourceError.LogicError(LibraryStrings.albumOverviewNotFoundMessage)
                     )
 
-                val orderedTracks = (tracksResult as Resource.Success).data
+                val allTracks = (tracksResult as Resource.Success).data
+                val orderedTracks = allTracks
                     .filter { track -> track.albumId == albumId }
                     .sortedByAlbumOrder()
 
@@ -344,13 +349,31 @@ class AlbumOverviewViewModel @Inject constructor(
                     }
                     ?.imageUrl
 
-                Resource.Success(Triple(album, orderedTracks, artistImageUrl))
+                val tracksByAlbum = allTracks.groupBy { it.albumId }
+                val relatedAlbums = albums.asSequence()
+                    .filter { it.id != 0L && it.id != albumId && it.artistName.equals(album.artistName, ignoreCase = true) }
+                    .sortedWith(compareByDescending<Album> { it.year }.thenBy { it.title })
+                    .mapNotNull { related ->
+                        val cover = tracksByAlbum[related.id]?.firstOrNull() ?: return@mapNotNull null
+                        LibraryRecentAlbum(
+                            key = "id_${related.id}",
+                            title = related.title,
+                            artistName = related.artistName,
+                            coverTrack = cover.copy(
+                                artUri = related.remoteArtUrl ?: related.artUri ?: cover.artUri,
+                                year = related.year,
+                            ),
+                        )
+                    }.toList()
+
+                Resource.Success(AlbumOverviewLoadResult(album, orderedTracks, artistImageUrl, relatedAlbums))
             },
-            processSuccess = { (album, tracks, artistImageUrl) ->
+            processSuccess = { (album, tracks, artistImageUrl, relatedAlbums) ->
                 buildUiModel(
                     album = album,
                     tracks = tracks,
                     artistImageUrl = artistImageUrl,
+                    relatedAlbums = relatedAlbums,
                     currentPlayingTrackId = uiState.value.data?.currentPlayingTrackId
                 )
             }
@@ -458,6 +481,7 @@ class AlbumOverviewViewModel @Inject constructor(
      * @param album Selected album metadata.
      * @param tracks Ordered list of tracks belonging to the album.
      * @param artistImageUrl Cached profile image associated with [album]'s artist.
+     * @param relatedAlbums Other albums by the album artist.
      * @param currentPlayingTrackId Identifier of the active playback track, if it belongs to this album.
      * @return Constructed [AlbumOverviewUiModel].
      */
@@ -465,6 +489,7 @@ class AlbumOverviewViewModel @Inject constructor(
         album: Album,
         tracks: List<Track>,
         artistImageUrl: String?,
+        relatedAlbums: List<LibraryRecentAlbum>,
         currentPlayingTrackId: Long?
     ): AlbumOverviewUiModel {
         val stats = tracks.computeAudioStats()
@@ -483,10 +508,19 @@ class AlbumOverviewViewModel @Inject constructor(
             maxBitDepth = stats.maxBitDepth,
             codecSummary = stats.codecSummary,
             artistImageUrl = artistImageUrl,
-            playlists = uiState.value.data?.playlists.orEmpty()
+            playlists = uiState.value.data?.playlists.orEmpty(),
+            relatedAlbums = relatedAlbums
         )
     }
 }
+
+/** Data collected from the existing local catalogue queries for one album load. */
+private data class AlbumOverviewLoadResult(
+    val album: Album,
+    val tracks: List<Track>,
+    val artistImageUrl: String?,
+    val relatedAlbums: List<LibraryRecentAlbum>,
+)
 
 /** Returns true only when a non-empty album is represented entirely in liked songs. */
 private fun List<Track>.areAllLiked(likedSongIds: Set<Long>): Boolean =

@@ -42,25 +42,29 @@ internal fun libraryLayoutScale(widthDp: Float): Float =
  * Lays the Library out on the 390 dp Editorial frame whatever the phone's display size.
  *
  * Inside [content], 1 dp is one artboard px of the current screen width (see
- * [libraryLayoutScale]); Android's font scale is kept, so a user who enlarged text still
- * gets larger text. Touch targets keep at least 48 system dp, and the floating shell's
+ * [libraryLayoutScale]); Android's font scale is retained by default; album Editorial content uses the fixed
+ * reference scale to prevent manufacturer text magnification from changing its layout. Touch targets keep at least 48 system dp, and the floating shell's
  * bottom padding, which is measured in system dp, is converted to the scaled unit before
  * it is handed to [content]. Popups opened from inside (menus) follow the same scale.
  *
  * @param shellBottomPadding Space reserved for the mini-player and tab bar, in system dp.
  * @param modifier Optional [Modifier] for the viewport.
+ * @param useSystemFontScale Whether to retain the system text magnification.
  * @param content Library content, receiving the shell padding in the scaled unit.
  */
 @Composable
 internal fun LibraryViewport(
     shellBottomPadding: Dp,
     modifier: Modifier = Modifier,
+    useSystemFontScale: Boolean = true,
     content: @Composable BoxWithConstraintsScope.(scaledShellBottomPadding: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val system = LocalDensity.current
         val scale = libraryLayoutScale(maxWidth.value)
-        val density = remember(system, scale) { Density(system.density * scale, system.fontScale) }
+        val density = remember(system, scale, useSystemFontScale) {
+            Density(system.density * scale, if (useSystemFontScale) system.fontScale else 1f)
+        }
         CompositionLocalProvider(
             LocalDensity provides density,
             LocalMinimumInteractiveComponentSize provides (48.dp / scale),

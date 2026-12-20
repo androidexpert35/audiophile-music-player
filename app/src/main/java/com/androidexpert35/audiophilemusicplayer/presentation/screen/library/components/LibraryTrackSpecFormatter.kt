@@ -34,9 +34,10 @@ internal object LibraryTrackSpecFormatter {
      * Resolves the row tag and spec for [track].
      *
      * @param track Indexed local track.
+     * @param codecFirst Whether to put the codec first in a PCM signal line.
      * @return The tag (Hi-Res and DSD only) and the monospace spec text.
      */
-    fun build(track: Track): LibraryTrackSpec {
+    fun build(track: Track, codecFirst: Boolean = false): LibraryTrackSpec {
         val format = track.audioFormat
         return when (format.toLibraryTrackQuality()) {
             LibraryTrackQuality.DSD -> {
@@ -48,11 +49,11 @@ internal object LibraryTrackSpecFormatter {
             }
             LibraryTrackQuality.HI_RES -> LibraryTrackSpec(
                 tag = PlayerQualityTag.HiRes,
-                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec),
+                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst),
             )
             LibraryTrackQuality.LOSSLESS -> LibraryTrackSpec(
                 tag = null,
-                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec),
+                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst),
             )
             LibraryTrackQuality.LOSSY -> LibraryTrackSpec(
                 tag = null,
@@ -61,6 +62,15 @@ internal object LibraryTrackSpecFormatter {
         }
     }
 
+    /**
+     * Return a spec only when every file in the group has the same displayed format.
+     *
+     * @param tracks Local files in one album format group.
+     * @return Common codec-first spec, or null when their displayed specs differ.
+     */
+    fun uniformAlbumSpec(tracks: List<Track>): String? =
+        tracks.map { build(it, codecFirst = true).specText }.distinct().singleOrNull()
+
     private fun dsdRateOfCodec(codec: AudioCodec): DsdRate = when (codec) {
         AudioCodec.DSD_128 -> DsdRate.DSD128
         AudioCodec.DSD_256 -> DsdRate.DSD256
@@ -68,7 +78,7 @@ internal object LibraryTrackSpecFormatter {
     }
 
     /** Formats `"24/96 FLAC"`, `"16/44,1 FLAC"`, or whichever parts are known. */
-    private fun formatPcm(bitDepth: Int, sampleRateHz: Int, codec: AudioCodec): String {
+    private fun formatPcm(bitDepth: Int, sampleRateHz: Int, codec: AudioCodec, codecFirst: Boolean): String {
         val depth = bitDepth.takeIf { it > 0 }?.toString()
         val rate = sampleRateHz.takeIf { it > 0 }?.let(::formatKilohertz)
         val shape = when {
@@ -77,7 +87,11 @@ internal object LibraryTrackSpecFormatter {
             depth != null -> "$depth bit"
             else -> null
         }
-        return listOfNotNull(shape, codecLabel(codec)).joinToString(" ")
+        return if (codecFirst) {
+            listOfNotNull(codecLabel(codec), shape).joinToString(" ")
+        } else {
+            listOfNotNull(shape, codecLabel(codec)).joinToString(" ")
+        }
     }
 
     /** Formats `"MP3 320k"`, or only the codec when the bitrate is unknown. */
