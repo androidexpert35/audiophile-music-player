@@ -57,7 +57,7 @@ internal fun EditorialContentSheet(
     ) {
         AppViewport(Modifier.fillMaxWidth()) {
             EditorialContentFrame(tag, artwork, fallbackFirst, fallbackSecond,
-                Modifier.fillMaxWidth().padding(top = EditorialMenuTokens.SheetTop)) {
+                Modifier.fillMaxWidth().padding(top = EditorialMenuTokens.SheetTop), padNavigation = true) {
                 content(close)
             }
         }
@@ -72,6 +72,7 @@ internal fun EditorialContentFrame(
     fallbackFirst: Color = EditorialMenuTokens.Navy,
     fallbackSecond: Color = EditorialMenuTokens.Warm,
     modifier: Modifier = Modifier,
+    padNavigation: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val t = EditorialMenuTokens
@@ -96,7 +97,7 @@ internal fun EditorialContentFrame(
                         .blur(t.WashBlur).background(fallbackSecond, CircleShape))
                 },
             )
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = t.SheetPadding)) {
+            Column(Modifier.fillMaxWidth().then(if (padNavigation) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = t.SheetPadding)) {
                 Box(Modifier.fillMaxWidth().height(t.HandleArea), contentAlignment = Alignment.Center) {
                     Spacer(Modifier.size(t.HandleWidth, t.HandleHeight)
                         .background(AudiophileOnSurface.copy(alpha = .22f), CircleShape))
@@ -115,3 +116,4 @@ private fun SheetPreview() {
         EditorialSectionHeader("Coda")
     }
 }
+

@@ -1,5 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library
 
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.CreatePlaylistUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.Playlist
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
@@ -70,6 +72,7 @@ class AlbumOverviewViewModel @Inject constructor(
     private val observeLikedSongIdsUseCase: ObserveLikedSongIdsUseCase,
     private val setTracksLikedUseCase: SetTracksLikedUseCase,
     private val observePlaylistsUseCase: ObservePlaylistsUseCase,
+    private val createPlaylistUseCase: CreatePlaylistUseCase,
     private val addTrackToPlaylistUseCase: AddTrackToPlaylistUseCase,
     private val addTracksToPlaylistUseCase: AddTracksToPlaylistUseCase,
     private val playNextUseCase: PlayNextUseCase,
@@ -85,6 +88,8 @@ class AlbumOverviewViewModel @Inject constructor(
     uiErrorMapper = uiErrorMapper
 ) {
 
+    private var catalogueTracks: List<Track> = emptyList()
+    private var playlistEntries: List<Playlist> = emptyList()
     private var likedSongIds: Set<Long> = emptySet()
 
     init {
@@ -107,6 +112,9 @@ class AlbumOverviewViewModel @Inject constructor(
             is AlbumOverviewUiEvent.ToggleLike -> toggleLike()
             is AlbumOverviewUiEvent.ShowTrackOptions -> showPlaylistPicker(event.track)
             is AlbumOverviewUiEvent.ShowAlbumPlaylistPicker -> showAlbumPlaylistPicker()
+            is AlbumOverviewUiEvent.ShowCreatePlaylistDialog -> updateCreateVisibility(true)
+            is AlbumOverviewUiEvent.DismissCreatePlaylistDialog -> updateCreateVisibility(false)
+            is AlbumOverviewUiEvent.CreatePlaylist -> createPlaylist(event.name)
             is AlbumOverviewUiEvent.DismissPlaylistPicker -> dismissPlaylistPicker()
             is AlbumOverviewUiEvent.AddTrackToPlaylist -> addTrackToPlaylist(event.playlistId)
             is AlbumOverviewUiEvent.OpenArtist -> navigateToRoute(
@@ -122,24 +130,49 @@ class AlbumOverviewViewModel @Inject constructor(
     /** Opens the common playlist selector for the selected album track. */
     private fun showPlaylistPicker(track: Track) {
         val model = uiState.value.data ?: return
-        updateUiData(model.copy(playlistPickerTracks = listOf(track)))
+        updateUiData(model.copy(playlistPickerTracks = listOf(track), isAlbumPlaylistPicker = false))
     }
 
     /** Opens the common playlist selector for every ordered track in this album. */
     private fun showAlbumPlaylistPicker() {
         val model = uiState.value.data ?: return
         if (model.tracks.isEmpty()) return
-        updateUiData(model.copy(playlistPickerTracks = model.tracks))
+        updateUiData(model.copy(playlistPickerTracks = model.tracks, isAlbumPlaylistPicker = true))
     }
 
     /** Clears the album track currently awaiting playlist selection. */
     private fun dismissPlaylistPicker() {
         val model = uiState.value.data ?: return
-        updateUiData(model.copy(playlistPickerTracks = emptyList()))
+        updateUiData(model.copy(playlistPickerTracks = emptyList(), isCreatePlaylistDialogVisible = false, isAlbumPlaylistPicker = false))
+    }
+
+    /** Changes the create panel while retaining any pending source. */
+    private fun updateCreateVisibility(visible: Boolean) {
+        val model = uiState.value.data ?: return
+        updateUiData(model.copy(isCreatePlaylistDialogVisible = visible))
+    }
+
+    /** Creates a destination for the pending album or song. */
+    private fun createPlaylist(name: String) {
+        viewModelScope.launch(exceptionHandler) {
+            createPlaylistUseCase(name).fold(
+                onSuccess = { playlist ->
+                    if (playlistEntries.none { it.id == playlist.id }) {
+                        playlistEntries = playlistEntries + playlist
+                        uiState.value.data?.let { updateUiData(it.copy(playlists = playlistEntries.toUiModels(catalogueTracks))) }
+                    }
+                    addTrackToPlaylist(playlist.id, playlist.name)
+                },
+                onError = { error ->
+                    uiState.value.data?.let { updateUiData(it.copy(createPlaylistRetry = it.createPlaylistRetry + 1)) }
+                    emitEffect(AlbumOverviewUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to create the playlist."))
+                }
+            )
+        }
     }
 
     /** Appends the pending album track to the selected local M3U playlist. */
-    private fun addTrackToPlaylist(playlistId: String) {
+    private fun addTrackToPlaylist(playlistId: String, createdName: String? = null) {
         val model = uiState.value.data ?: return
         val tracks = model.playlistPickerTracks
         if (tracks.isEmpty()) return
@@ -152,12 +185,12 @@ class AlbumOverviewViewModel @Inject constructor(
             }
             result.fold(
                 onSuccess = {
-                    val playlistName = uiState.value.data?.playlists
+                    val playlistName = createdName ?: uiState.value.data?.playlists
                         ?.firstOrNull { playlist -> playlist.id == playlistId }
                         ?.name
                         .orEmpty()
                     dismissPlaylistPicker()
-                    if (tracks.size == 1) {
+                    if (!model.isAlbumPlaylistPicker) {
                         emitEffect(
                             AlbumOverviewUiEffect.TrackAddedToPlaylist(
                                 playlistName = playlistName,
@@ -174,6 +207,7 @@ class AlbumOverviewViewModel @Inject constructor(
                     }
                 },
                 onError = { error ->
+                    uiState.value.data?.let { updateUiData(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false)) }
                     emitEffect(
                         AlbumOverviewUiEffect.PlaybackError(
                             error?.toUserMessage() ?: "Unable to update the playlist."
@@ -250,19 +284,8 @@ class AlbumOverviewViewModel @Inject constructor(
         observePlaylistsUseCase()
             .onEach { playlists ->
                 val model = uiState.value.data ?: return@onEach
-                updateUiData(
-                    model.copy(
-                        playlists = playlists.map { playlist ->
-                            PlaylistUiModel(
-                                id = playlist.id,
-                                name = playlist.name,
-                                trackCount = playlist.trackUris.size,
-                                albumArtUris = emptyList(),
-                                kind = playlist.kind
-                            )
-                        }
-                    )
-                )
+                playlistEntries = playlists
+                updateUiData(model.copy(playlists = playlists.toUiModels(catalogueTracks)))
             }
             .launchIn(viewModelScope)
     }
@@ -366,9 +389,10 @@ class AlbumOverviewViewModel @Inject constructor(
                         )
                     }.toList()
 
-                Resource.Success(AlbumOverviewLoadResult(album, orderedTracks, artistImageUrl, relatedAlbums))
+                Resource.Success(AlbumOverviewLoadResult(album, orderedTracks, artistImageUrl, relatedAlbums, allTracks))
             },
-            processSuccess = { (album, tracks, artistImageUrl, relatedAlbums) ->
+            processSuccess = { (album, tracks, artistImageUrl, relatedAlbums, allTracks) ->
+                catalogueTracks = allTracks
                 buildUiModel(
                     album = album,
                     tracks = tracks,
@@ -508,7 +532,7 @@ class AlbumOverviewViewModel @Inject constructor(
             maxBitDepth = stats.maxBitDepth,
             codecSummary = stats.codecSummary,
             artistImageUrl = artistImageUrl,
-            playlists = uiState.value.data?.playlists.orEmpty(),
+            playlists = playlistEntries.toUiModels(catalogueTracks),
             relatedAlbums = relatedAlbums
         )
     }
@@ -520,6 +544,7 @@ private data class AlbumOverviewLoadResult(
     val tracks: List<Track>,
     val artistImageUrl: String?,
     val relatedAlbums: List<LibraryRecentAlbum>,
+    val allTracks: List<Track>,
 )
 
 /** Returns true only when a non-empty album is represented entirely in liked songs. */

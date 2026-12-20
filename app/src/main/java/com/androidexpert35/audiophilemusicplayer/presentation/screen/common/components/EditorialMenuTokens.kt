@@ -53,6 +53,56 @@ internal object EditorialMenuTokens {
     val ButtonLine = 18.sp
     val CircleSize = 44.dp
     val CircleIcon = 20.dp
+    // Track/album options and playlist dialogs
+    val OptionHeaderPadding = 8.dp
+    val OptionHeaderGap = 14.dp
+    val OptionSmallGap = 6.dp
+    val OptionTrackGap = 8.dp
+    val OptionCover = 60.dp
+    val OptionCoverRadius = 12.dp
+    val OptionTileHeight = 76.dp
+    val OptionRowHeight = 58.dp
+    val OptionIcon = 22.dp
+    val OptionChev = 16.dp
+    val PlaylistInset = 12.dp
+    val PlaylistButtonInset = 8.dp
+    val PlaylistCover = 52.dp
+    val PlaylistField = 52.dp
+    val PlaylistFieldRadius = 26.dp
+    val PlaylistSourceCover = 32.dp
+    val PlaylistRow = 72.dp
+    val PlaylistNewRow = 68.dp
+    val PlaylistAddCircle = 36.dp
+    val PlaylistPickerHeight = 660.dp
+    val PlaylistSourceGap = 17.dp
+    val OptionTitleText = 19.sp
+    val OptionTitleLine = 24.sp
+    val OptionTitleTrack = (-.4).sp
+    val OptionSmallText = 13.sp
+    val OptionSmallLine = 15.sp
+    val OptionSpecText = 11.sp
+    val OptionSpecLine = 13.sp
+    val PlaylistMetaText = 12.sp
+    val PlaylistMetaLine = 14.sp
+    val PlaylistTitleText = 26.sp
+    val PlaylistTitleLine = 32.sp
+    val PlaylistTitleTracking = (-.6).sp
+    val PickerTitleTracking = (-.7).sp
+    val PlaylistFieldText = 17.sp
+    val PlaylistFieldLine = 20.sp
+    val PlaylistRowText = 16.sp
+    val PlaylistRowLine = 19.sp
+    val PlaylistMessageText = 14.sp
+    val PlaylistMessageLine = 20.sp
+    val OptionTileFill = Color(0xFFF4F7FF).copy(alpha = .07f)
+    val PlaylistFieldFill = Color(0xFF090B10).copy(alpha = .5f)
+    val PlaylistNewTileFill = Color(0xFF6AE7D4).copy(alpha = .08f)
+    val CreateButtonTopPadding = 6.dp
+    val CreateButtonBottomPadding = 8.dp
+    val PlaylistTitleHeight = 32.dp
+    val PlaylistLabelHeight = 15.dp
+    val DeleteMessageHeight = 60.dp
+    val DeleteButtonVerticalPadding = 8.dp
     val SectionHeight = 30.dp
     val SectionGap = 12.dp
     val SectionText = 21.sp

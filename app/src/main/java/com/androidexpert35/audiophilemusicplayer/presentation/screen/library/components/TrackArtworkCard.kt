@@ -139,6 +139,7 @@ internal fun TrackArtworkCard(
                 }
 
                 TrackOptionsMenu(
+                    track = track,
                     onPlayNext = onPlayNextClick,
                     onAddToQueue = onAddToQueueClick,
                     onAddToPlaylist = onAddToPlaylistClick,

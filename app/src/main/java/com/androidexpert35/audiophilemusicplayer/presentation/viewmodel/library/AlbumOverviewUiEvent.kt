@@ -40,6 +40,17 @@ sealed interface AlbumOverviewUiEvent {
     data object ShowAlbumPlaylistPicker : AlbumOverviewUiEvent
 
     /** Closes the playlist selector without modifying a playlist. */
+    /** Opens the create panel while retaining the pending playlist source. */
+    data object ShowCreatePlaylistDialog : AlbumOverviewUiEvent
+
+    /** Returns to the destination picker without creating a playlist. */
+    data object DismissCreatePlaylistDialog : AlbumOverviewUiEvent
+
+    /** Creates the named destination and adds the pending source. */
+    data class CreatePlaylist(val name: String) : AlbumOverviewUiEvent
+
+    /** Discards the pending playlist source. */
+
     data object DismissPlaylistPicker : AlbumOverviewUiEvent
 
     /**

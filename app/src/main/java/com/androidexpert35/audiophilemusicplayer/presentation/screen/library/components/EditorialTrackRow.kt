@@ -182,6 +182,7 @@ internal fun EditorialTrackRow(
         if (hasMenu) {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 TrackOptionsMenu(
+                    track = track,
                     onPlayNext = onPlayNextClick,
                     onAddToQueue = onAddToQueueClick,
                     onAddToPlaylist = onAddToPlaylistClick,

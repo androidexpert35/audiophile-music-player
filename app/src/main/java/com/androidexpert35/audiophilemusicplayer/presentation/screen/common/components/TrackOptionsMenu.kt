@@ -1,17 +1,24 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.*
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 
 /**
@@ -49,6 +56,10 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param triggerHeight Height of the overflow button.
  * @param triggerDescription Accessibility label for a context-specific menu.
  * @param isLiked Whether the track is liked; picks the like or unlike label.
+ * @param track Indexed source song, when opening song actions.
+ * @param album Indexed album, when opening collection actions.
+ * @param albumDurationMs Sum of the album's indexed song durations.
+ * @param title Fallback source title while album data is loading.
  */
 @Composable
 internal fun TrackOptionsMenu(
@@ -64,6 +75,10 @@ internal fun TrackOptionsMenu(
     triggerSize: Dp = 36.dp,
     triggerHeight: Dp = triggerSize,
     triggerDescription: String? = null,
+    track: Track? = null,
+    album: Album? = null,
+    albumDurationMs: Long = 0L,
+    title: String = "",
 ) {
     if (onPlayNext == null && onAddToQueue == null && onAddToPlaylist == null &&
         onGoToAlbum == null && onGoToArtist == null && onToggleLike == null
@@ -85,91 +100,100 @@ internal fun TrackOptionsMenu(
                 modifier = Modifier.size(20.dp)
             )
         }
-        AppDropdownMenu(
-            expanded = isVisible,
-            onDismissRequest = { isVisible = false }
-        ) {
-            onToggleLike?.let { action ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (isLiked) R.string.track_unlike_action else R.string.track_like_action
-                            )
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = null
-                        )
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
+        if (isVisible) {
+            EditorialPanelSheet({ isVisible = false }, if (track != null) "track-options" else "album-options") { close ->
+                TrackOptionsContent(track, album, albumDurationMs, title, isLiked, onToggleLike,
+                    onPlayNext?.let { { close(it) } }, onAddToQueue?.let { { close(it) } },
+                    onAddToPlaylist?.let { { close(it) } }, onGoToAlbum?.let { { close(it) } },
+                    onGoToArtist?.let { { close(it) } })
             }
-            onPlayNext?.let { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.track_play_next_action)) },
-                    leadingIcon = {
-                        Icon(Icons.Filled.SkipNext, contentDescription = null)
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
+        }
+    }
+}
+
+/** Draws the selected source and available actions independently of its hosting window. */
+@Composable
+internal fun TrackOptionsContent(
+    track: Track?, album: Album?, albumDurationMs: Long, title: String, isLiked: Boolean,
+    onToggleLike: (() -> Unit)?, onPlayNext: (() -> Unit)?, onAddToQueue: (() -> Unit)?,
+    onAddToPlaylist: (() -> Unit)?, onGoToAlbum: (() -> Unit)?, onGoToArtist: (() -> Unit)?,
+) {
+    val t = EditorialMenuTokens
+    Row(Modifier.fillMaxWidth().padding(t.OptionHeaderPadding), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderGap)) {
+        val shape = RoundedCornerShape(t.OptionCoverRadius)
+        if (track != null) TrackAlbumArtwork(track, shape, Modifier.size(t.OptionCover))
+        else if (album != null) ArtistAlbumArtwork(album, Modifier.size(t.OptionCover).clip(shape))
+        Column(Modifier.weight(1f)) {
+            Text(track?.title ?: album?.title ?: title, style = editorialMenuTextStyle(t.OptionTitleText, t.OptionTitleLine, FontWeight.ExtraBold, t.OptionTitleTrack), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track?.artistName ?: album?.artistName.orEmpty(), style = editorialMenuTextStyle(t.OptionSmallText, t.OptionSmallLine), color = AudiophileOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (track != null) {
+                val spec = LibraryTrackSpecFormatter.build(track)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.OptionSmallGap)) {
+                    spec.tag?.let { QualityBadge(it) }
+                    Text(spec.specText, style = editorialMenuTextStyle(t.OptionSpecText, t.OptionSpecLine, mono = true), color = AudiophileOnSurfaceVariant)
+                }
+            } else if (album != null) {
+                val count = pluralStringResource(R.plurals.library_track_count, album.trackCount, album.trackCount)
+                val duration = stringResource(R.string.format_duration_minutes_short, albumDurationMs / 60_000L)
+                Text(stringResource(R.string.library_playlist_summary, count, duration), style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine), color = AudiophileOnSurfaceVariant)
             }
-            onAddToQueue?.let { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.track_add_to_queue_action)) },
-                    leadingIcon = {
-                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
+        }
+        onToggleLike?.let {
+            IconButton(onClick = it, modifier = Modifier.size(t.ButtonHeight)) {
+                Icon(if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    stringResource(if (isLiked) R.string.track_unlike_action else R.string.track_like_action),
+                    tint = if (isLiked) AudiophilePrimary else AudiophileOnSurfaceVariant)
             }
-            onAddToPlaylist?.let { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.playlist_add_track_action)) },
-                    leadingIcon = {
-                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
+        }
+    }
+    Spacer(Modifier.height(if (track != null) t.OptionTrackGap else t.OptionSmallGap))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderPadding)) {
+        listOf(
+            Triple(EditorialMenuIcons.Next, R.string.editorial_play_next to R.string.track_play_next_action, onPlayNext),
+            Triple(EditorialMenuIcons.Queue, R.string.editorial_queue to R.string.track_add_to_queue_action, onAddToQueue),
+            Triple(EditorialMenuIcons.Playlist, R.string.editorial_playlist to R.string.playlist_add_track_action, onAddToPlaylist),
+        ).forEach { (icon, labels, action) ->
+            if (action != null) {
+                val description = stringResource(labels.second)
+                Column(Modifier.weight(1f).heightIn(min = t.OptionTileHeight).clip(RoundedCornerShape(t.PopoverCorner))
+                    .background(t.OptionTileFill).clickable(role = Role.Button, onClick = action)
+                    .semantics { contentDescription = description },
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(icon, null, tint = AudiophilePrimary, modifier = Modifier.size(t.OptionIcon))
+                    Spacer(Modifier.height(t.OptionSmallGap))
+                    Text(stringResource(labels.first), style = editorialMenuTextStyle(t.OptionSmallText, t.OptionSmallLine, FontWeight.SemiBold))
+                }
             }
-            onGoToAlbum?.let { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.track_go_to_album_action)) },
-                    leadingIcon = {
-                        Icon(Icons.Filled.Album, contentDescription = null)
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
-            }
-            onGoToArtist?.let { action ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.track_go_to_artist_action)) },
-                    leadingIcon = {
-                        Icon(Icons.Filled.Person, contentDescription = null)
-                    },
-                    onClick = {
-                        isVisible = false
-                        action()
-                    }
-                )
-            }
+        }
+    }
+    if (onGoToAlbum != null || onGoToArtist != null) Spacer(Modifier.height(t.OptionSmallGap))
+    onGoToAlbum?.let { OptionNavigationRow(EditorialMenuIcons.Album, stringResource(R.string.track_go_to_album_action), track?.albumTitle.orEmpty(), it) }
+    onGoToArtist?.let { OptionNavigationRow(EditorialMenuIcons.Person, stringResource(R.string.track_go_to_artist_action), track?.artistName.orEmpty(), it) }
+}
+
+@Composable
+private fun OptionNavigationRow(icon: ImageVector, label: String, value: String, action: () -> Unit) {
+    val t = EditorialMenuTokens
+    Row(Modifier.fillMaxWidth().heightIn(min = t.OptionRowHeight).clickable(role = Role.Button, onClick = action)
+        .padding(horizontal = t.OptionCoverRadius), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderGap)) {
+        Icon(icon, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionIcon))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = editorialMenuTextStyle(t.ButtonText, t.ButtonLine, FontWeight.SemiBold))
+            Text(value, style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine), color = AudiophileOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(EditorialMenuIcons.Chev, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionChev))
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun TrackOptionsPreview() {
+    AudiophileMusicPlayerTheme {
+        EditorialPanelFrame("album-options", Modifier.width(370.dp)) {
+            TrackOptionsContent(null, Album(1L, "Night Sessions", "Aria Lenz", null, trackCount = 9, year = 2024),
+                3_480_000L, "", false, null, {}, {}, {}, null, null)
         }
     }
 }

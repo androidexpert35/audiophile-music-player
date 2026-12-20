@@ -50,6 +50,8 @@ internal fun AlbumEditorialTopBar(
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
     modifier: Modifier = Modifier,
+    album: com.androidexpert35.audiophilemusicplayer.domain.model.track.Album? = null,
+    albumDurationMs: Long = 0L,
 ) {
     val accent = MaterialTheme.colorScheme.onSurface
     Row(
@@ -81,6 +83,7 @@ internal fun AlbumEditorialTopBar(
                 .graphicsLayer { alpha = collapseFraction() },
         )
         TrackOptionsMenu(
+            album = album, albumDurationMs = albumDurationMs, title = title,
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,

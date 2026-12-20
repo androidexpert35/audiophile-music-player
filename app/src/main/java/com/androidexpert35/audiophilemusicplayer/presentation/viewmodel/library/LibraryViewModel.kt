@@ -209,7 +209,7 @@ class LibraryViewModel @Inject constructor(
     /** Discards the pending track and closes the shared playlist selector. */
     private fun dismissPlaylistPicker() {
         val current = uiState.value.data ?: return
-        setSuccessState(current.copy(playlistPickerTrack = null))
+        setSuccessState(current.copy(playlistPickerTrack = null, isCreatePlaylistDialogVisible = false))
     }
 
     /** Creates an empty M3U playlist and leaves the collection observer to refresh the list. */
@@ -218,10 +218,21 @@ class LibraryViewModel @Inject constructor(
             createPlaylistUseCase(name).fold(
                 onSuccess = { playlist ->
                     val current = uiState.value.data ?: LibraryUiModel()
-                    setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
-                    emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
+                    if (current.playlistPickerTrack != null) {
+                        if (playlistEntries.none { it.id == playlist.id }) {
+                            playlistEntries = playlistEntries + playlist
+                            setSuccessState(current.copy(playlists = playlistEntries.toUiModels(current.tracks)))
+                        }
+                        addTrackToPlaylist(playlist.id, playlist.name)
+                    } else {
+                        setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
+                        emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
+                    }
                 },
                 onError = { error ->
+                    uiState.value.data?.let { current ->
+                        setSuccessState(current.copy(createPlaylistRetry = current.createPlaylistRetry + 1))
+                    }
                     emitEffect(
                         LibraryUiEffect.PlaybackError(
                             error?.toUserMessage() ?: "Unable to create the playlist."
@@ -233,12 +244,12 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** Appends the pending track to the selected M3U playlist. */
-    private fun addTrackToPlaylist(playlistId: String) {
+    private fun addTrackToPlaylist(playlistId: String, createdName: String? = null) {
         val track = uiState.value.data?.playlistPickerTrack ?: return
         viewModelScope.launch(exceptionHandler) {
             addTrackToPlaylistUseCase(playlistId, track).fold(
                 onSuccess = {
-                    val playlistName = playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
+                    val playlistName = createdName ?: playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
                     dismissPlaylistPicker()
                     emitEffect(
                         LibraryUiEffect.PlaylistSuccess(
@@ -248,6 +259,7 @@ class LibraryViewModel @Inject constructor(
                     )
                 },
                 onError = { error ->
+                    uiState.value.data?.let { setSuccessState(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false)) }
                     emitEffect(
                         LibraryUiEffect.PlaybackError(
                             error?.toUserMessage() ?: "Unable to update the playlist."
@@ -874,25 +886,24 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    /** Converts file-backed playlists into the precise summaries consumed by Compose. */
-    private fun List<Playlist>.toUiModels(tracks: List<Track>): List<PlaylistUiModel> {
-        val tracksByUri = tracks.associateBy(Track::uri)
-        return map { playlist ->
-            PlaylistUiModel(
-                id = playlist.id,
-                name = playlist.name,
-                trackCount = playlist.trackUris.size,
-                albumArtUris = playlist.trackUris
-                    .asReversed()
-                    .take(MAX_PLAYLIST_ARTWORKS)
-                    .mapNotNull { uri -> tracksByUri[uri]?.artUri },
-                kind = playlist.kind,
-                totalDurationMs = playlist.trackUris.sumOf { uri -> tracksByUri[uri]?.durationMs ?: 0L },
-            )
-        }
-    }
+}
 
-    private companion object {
-        const val MAX_PLAYLIST_ARTWORKS = 4
+/** Converts file-backed playlists into the precise summaries consumed by Compose. */
+internal fun List<Playlist>.toUiModels(tracks: List<Track>): List<PlaylistUiModel> {
+    val tracksByUri = tracks.associateBy(Track::uri)
+    return map { playlist ->
+        PlaylistUiModel(
+            id = playlist.id,
+            name = playlist.name,
+            trackCount = playlist.trackUris.size,
+            albumArtUris = playlist.trackUris
+                .asReversed()
+                .take(MAX_PLAYLIST_ARTWORKS)
+                .mapNotNull { uri -> tracksByUri[uri]?.artUri },
+            kind = playlist.kind,
+            totalDurationMs = playlist.trackUris.sumOf { uri -> tracksByUri[uri]?.durationMs ?: 0L },
+        )
     }
 }
+
+private const val MAX_PLAYLIST_ARTWORKS = 4

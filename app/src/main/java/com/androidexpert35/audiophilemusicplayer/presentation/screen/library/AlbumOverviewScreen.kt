@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.CreatePlaylistDialog
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -315,6 +316,7 @@ private fun AlbumOverviewContent(
 
                 AlbumEditorialTopBar(
                     title = model.album?.title.orEmpty(),
+                    album = model.album, albumDurationMs = model.tracks.sumOf { it.durationMs },
                     collapseFraction = topBarAlphaProvider,
                     onBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
                     onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
@@ -323,8 +325,18 @@ private fun AlbumOverviewContent(
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                 )
 
-                if (model.playlistPickerTracks.isNotEmpty()) {
+                if (model.isCreatePlaylistDialogVisible) {
+                    CreatePlaylistDialog(
+                    retry = model.createPlaylistRetry,
+                        onDismiss = { onEvent(AlbumOverviewUiEvent.DismissCreatePlaylistDialog) },
+                        onConfirm = { onEvent(AlbumOverviewUiEvent.CreatePlaylist(it)) },
+                    )
+                } else if (model.playlistPickerTracks.isNotEmpty()) {
                     PlaylistPickerDialog(
+                    retry = model.playlistPickerRetry,
+                        track = model.playlistPickerTracks.singleOrNull().takeUnless { model.isAlbumPlaylistPicker },
+                        album = model.album.takeIf { model.isAlbumPlaylistPicker },
+                        onCreate = { onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog) },
                         playlists = model.playlists,
                         onDismiss = { onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker) },
                         onPlaylistSelected = { playlistId ->

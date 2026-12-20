@@ -11,6 +11,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackS
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.CreatePlaylistUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddTrackToPlaylistUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddTrackToQueueUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddTracksToPlaylistUseCase
@@ -59,6 +61,7 @@ class AlbumOverviewViewModelTest {
     private val observeLikedSongIdsUseCase = mockk<ObserveLikedSongIdsUseCase>()
     private val setTracksLikedUseCase = mockk<SetTracksLikedUseCase>()
     private val observePlaylistsUseCase = mockk<ObservePlaylistsUseCase>()
+    private val createPlaylistUseCase = mockk<CreatePlaylistUseCase>()
     private val addTrackToPlaylistUseCase = mockk<AddTrackToPlaylistUseCase>()
     private val addTracksToPlaylistUseCase = mockk<AddTracksToPlaylistUseCase>()
     private val playNextUseCase = mockk<PlayNextUseCase>()
@@ -214,7 +217,68 @@ class AlbumOverviewViewModelTest {
         assertEquals(tracks, viewModel.uiState.value.data?.tracks)
     }
 
+
+    @Test
+    fun `create destination and add pending source`() = runTest {
+        stubLoadedAlbum()
+        val viewModel = createViewModel()
+        initialize(viewModel)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
+        coEvery { createPlaylistUseCase.invoke(playlist.name) } returns Resource.Success(playlist)
+        coEvery { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) } returns Resource.Success(Unit)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog)
+        viewModel.onEvent(AlbumOverviewUiEvent.CreatePlaylist(playlist.name))
+        advanceUntilIdle()
+        coVerify(exactly = 1) { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) }
+        assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isEmpty() == true)
+    }
+
+    @Test
+    fun `failed add retains source and retries existing destination`() = runTest {
+        stubLoadedAlbum()
+        val viewModel = createViewModel()
+        initialize(viewModel)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
+        coEvery { createPlaylistUseCase.invoke(playlist.name) } returns Resource.Success(playlist)
+        coEvery { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) } returnsMany listOf(Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE), Resource.Success(Unit))
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog)
+        viewModel.onEvent(AlbumOverviewUiEvent.CreatePlaylist(playlist.name))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isNotEmpty() == true)
+        viewModel.onEvent(AlbumOverviewUiEvent.AddTrackToPlaylist(playlist.id))
+        advanceUntilIdle()
+        coVerify(exactly = 1) { createPlaylistUseCase.invoke(playlist.name) }
+        assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isEmpty() == true)
+    }
+
+    @Test
+    fun `cancel create returns to pending source`() = runTest {
+        stubLoadedAlbum()
+        val viewModel = createViewModel()
+        initialize(viewModel)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog)
+        viewModel.onEvent(AlbumOverviewUiEvent.DismissCreatePlaylistDialog)
+        assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isNotEmpty() == true)
+        assertTrue(viewModel.uiState.value.data?.isCreatePlaylistDialogVisible == false)
+    }
+
+    @Test
+    fun `failed creation retains pending source`() = runTest {
+        stubLoadedAlbum()
+        val viewModel = createViewModel()
+        initialize(viewModel)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker)
+        coEvery { createPlaylistUseCase.invoke(playlist.name) } returns Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE)
+        viewModel.onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog)
+        viewModel.onEvent(AlbumOverviewUiEvent.CreatePlaylist(playlist.name))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isNotEmpty() == true)
+        coVerify(exactly = 0) { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) }
+    }
+
     private fun createViewModel(): AlbumOverviewViewModel = AlbumOverviewViewModel(
+        createPlaylistUseCase = createPlaylistUseCase,
         getAlbumsUseCase = getAlbumsUseCase,
         getArtistsUseCase = getArtistsUseCase,
         getTracksUseCase = getTracksUseCase,

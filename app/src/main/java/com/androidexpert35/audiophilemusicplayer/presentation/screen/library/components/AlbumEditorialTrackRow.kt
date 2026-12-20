@@ -114,6 +114,7 @@ internal fun AlbumEditorialTrackRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TrackOptionsMenu(
+                    track = track,
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,

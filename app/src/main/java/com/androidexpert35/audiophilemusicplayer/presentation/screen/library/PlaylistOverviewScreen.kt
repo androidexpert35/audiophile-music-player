@@ -230,6 +230,7 @@ private fun PlaylistOverviewContent(
         if (model.isDeletePlaylistDialogVisible) {
             DeletePlaylistDialog(
                 playlistName = model.playlistName,
+                albumArtUris = model.albumArtUris, count = model.trackCount, duration = model.tracks.sumOf { it.durationMs },
                 onDismiss = { onEvent(PlaylistOverviewUiEvent.DismissDeletePlaylistDialog) },
                 onConfirm = { onEvent(PlaylistOverviewUiEvent.ConfirmDeletePlaylist) }
             )

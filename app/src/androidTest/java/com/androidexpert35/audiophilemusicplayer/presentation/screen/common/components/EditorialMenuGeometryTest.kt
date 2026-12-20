@@ -4,7 +4,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import android.content.res.Configuration
+import java.util.Locale
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -35,6 +43,16 @@ class EditorialMenuGeometryTest {
     ) {
         var width by mutableIntStateOf(widths.first())
         compose.setContent {
+            val context = LocalContext.current
+            val localized = remember(context) {
+                val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale.ITALIAN) }
+                context.createConfigurationContext(configuration)
+            }
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides localized.resources.configuration,
+                LocalResources provides localized.resources,
+            ) {
             AudiophileMusicPlayerTheme {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val physicalWidth = constraints.maxWidth
@@ -44,6 +62,7 @@ class EditorialMenuGeometryTest {
                     }
                 }
             }
+        }
         }
         val errors = mutableListOf<String>()
         for (w in widths) {
@@ -85,7 +104,14 @@ class EditorialMenuGeometryTest {
                 errors += "$state $width $name expected $expected actual missing"
                 continue
             }
-            val rect = node.boundsInRoot
+            val nodeRect = node.boundsInRoot
+            val layouts = mutableListOf<TextLayoutResult>()
+            val rect = if (kind == "text" && node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) == true && layouts.isNotEmpty()) {
+                val layout = layouts.first()
+                val left = (0 until layout.lineCount).minOf { layout.getLineLeft(it) }
+                val right = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
+                androidx.compose.ui.geometry.Rect(nodeRect.left + left, nodeRect.top, nodeRect.left + right, nodeRect.bottom)
+            } else nodeRect
             val actual = listOf((rect.left-base.left)/pxPerArtboardDp, (rect.top-base.top)/pxPerArtboardDp,
                 rect.width/pxPerArtboardDp, rect.height/pxPerArtboardDp)
             val target = (0..3).map { expected.getDouble(it).toFloat() }
@@ -127,6 +153,61 @@ class EditorialMenuGeometryTest {
         }.exceptionOrNull()
         assertTrue(failure is AssertionError)
     }
+
+    @Test
+    fun albumOptionsFrameMatchesArtboard() {
+        checkGeometry("album-options", setOf("Opzioni album")) {
+            EditorialPanelFrame("album-options", Modifier.width(370.dp)) {
+                TrackOptionsContent(null,
+                    com.androidexpert35.audiophilemusicplayer.domain.model.track.Album(1L, "Night Sessions", "Aria Lenz", null, trackCount = 9, year = 2024),
+                    3_480_000L, "", false, null, {}, {}, {}, null, null)
+            }
+        }
+    }
+
+    @Test
+    fun trackOptionsFrameMatchesArtboard() {
+        checkGeometry("track-options", setOf("Opzioni brano")) {
+            EditorialPanelFrame("track-options", Modifier.width(370.dp)) {
+                val track = com.androidexpert35.audiophilemusicplayer.domain.model.track.Track(
+                    1L, "Blue Hour", "Aria Lenz", "Night Sessions", 1L, 180_000L, "", 1, 1,
+                    com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat.UNKNOWN, 0L, 0L)
+                TrackOptionsContent(track, null, 0L, "", true, {}, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
+    @Test
+    fun createPlaylistFrameMatchesArtboard() {
+        checkGeometry("create-playlist", setOf("Crea playlist")) {
+            EditorialPanelFrame("create-playlist", Modifier.width(370.dp)) {
+                CreatePlaylistContent("Notte in cuffia", {}, {}, {})
+            }
+        }
+    }
+
+    @Test
+    fun deletePlaylistFrameMatchesArtboard() {
+        checkGeometry("delete-playlist", setOf("Elimina playlist")) {
+            EditorialPanelFrame("delete-playlist", Modifier.width(370.dp)) {
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.DeletePlaylistContent(
+                    "Notte in cuffia", emptyList(), 24, 6_720_000L, {}, {})
+            }
+        }
+    }
+
+    @Test
+    fun pickerFrameMatchesArtboard() {
+        checkGeometry("playlist-picker", setOf("Aggiungi alla playlist")) {
+            EditorialContentFrame("playlist-picker", modifier = Modifier.fillMaxWidth()) {
+                PlaylistPickerContent(
+                    listOf("Notte in cuffia", "Test impianto", "Domenica lenta", "DSD da ascoltare", "In viaggio").map {
+                        com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.PlaylistUiModel(it, it, 24, emptyList())
+                    }, null, null, null, {}, {}, {})
+            }
+        }
+    }
 }
+
 
 

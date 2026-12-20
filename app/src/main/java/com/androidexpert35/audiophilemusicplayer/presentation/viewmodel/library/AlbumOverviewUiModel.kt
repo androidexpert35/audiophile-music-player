@@ -43,6 +43,10 @@ data class AlbumOverviewUiModel(
     val codecSummary: String = "",
     val artistImageUrl: String? = null,
     val playlists: List<PlaylistUiModel> = emptyList(),
+    val createPlaylistRetry: Int = 0,
+    val isAlbumPlaylistPicker: Boolean = false,
+    val isCreatePlaylistDialogVisible: Boolean = false,
+    val playlistPickerRetry: Int = 0,
     val playlistPickerTracks: List<Track> = emptyList(),
     val relatedAlbums: List<LibraryRecentAlbum> = emptyList()
 )

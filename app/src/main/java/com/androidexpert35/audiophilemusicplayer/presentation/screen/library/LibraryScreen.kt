@@ -219,13 +219,17 @@ private fun LibraryContent(
         // Dialogs establish the same shared viewport in their own window.
         if (model.isCreatePlaylistDialogVisible) {
                 CreatePlaylistDialog(
+                    retry = model.createPlaylistRetry,
                     onDismiss = { onEvent(LibraryUiEvent.DismissCreatePlaylistDialog) },
                     onConfirm = { name -> onEvent(LibraryUiEvent.CreatePlaylist(name)) }
                 )
             }
 
-            model.playlistPickerTrack?.let {
+            model.playlistPickerTrack?.takeUnless { model.isCreatePlaylistDialogVisible }?.let {
                 PlaylistPickerDialog(
+                    retry = model.playlistPickerRetry,
+                    track = it,
+                    onCreate = { onEvent(LibraryUiEvent.ShowCreatePlaylistDialog) },
                     playlists = model.playlists,
                     onDismiss = { onEvent(LibraryUiEvent.DismissPlaylistPicker) },
                     onPlaylistSelected = { playlistId ->

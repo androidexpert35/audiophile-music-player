@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.CreatePlaylistDialog
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -155,8 +156,18 @@ private fun LibraryFacetTracksContent(
             }
         }
         }
-        model.playlistPickerTrack?.let {
+        if (model.isCreatePlaylistDialogVisible) {
+            CreatePlaylistDialog(
+                    retry = model.createPlaylistRetry,
+                onDismiss = { onEvent(LibraryUiEvent.DismissCreatePlaylistDialog) },
+                onConfirm = { onEvent(LibraryUiEvent.CreatePlaylist(it)) },
+            )
+        }
+        model.playlistPickerTrack?.takeUnless { model.isCreatePlaylistDialogVisible }?.let {
             PlaylistPickerDialog(
+                    retry = model.playlistPickerRetry,
+                    track = it,
+                    onCreate = { onEvent(LibraryUiEvent.ShowCreatePlaylistDialog) },
                 playlists = model.playlists,
                 onDismiss = { onEvent(LibraryUiEvent.DismissPlaylistPicker) },
                 onPlaylistSelected = { playlistId ->
