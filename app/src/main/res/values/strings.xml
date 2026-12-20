@@ -652,4 +652,18 @@
     <string name="onboarding_permission_optional_prefix">Optional.</string>
     <string name="onboarding_folder_failed_title">Folder\nnot added</string>
     <string name="onboarding_choose_another_folder">Choose another folder</string>
+    <string name="editorial_sort">Sort</string>
+    <string name="editorial_sort_by">Sort by</string>
+    <string name="editorial_view">View</string>
+    <string name="editorial_list">List</string>
+    <string name="editorial_grid">Grid</string>
+    <string name="editorial_play_next">Play next</string>
+    <string name="editorial_queue">Queue</string>
+    <string name="editorial_playlist">Playlist</string>
+    <string name="editorial_create">Create</string>
+    <string name="editorial_queue_title">Queue</string>
+    <string name="editorial_dsp_what">What it does</string>
+    <string name="editorial_dsp_when">When it stays off</string>
+    <string name="editorial_lossy_restorer">Lossy Restorer</string>
+    <string name="editorial_hires_remaster">Hi-Res Remaster</string>
 </resources>

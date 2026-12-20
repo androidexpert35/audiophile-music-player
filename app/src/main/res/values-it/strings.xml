@@ -624,4 +624,23 @@
     <string name="onboarding_permission_optional_prefix">Facoltativa.</string>
     <string name="onboarding_folder_failed_title">Cartella\nnon aggiunta</string>
     <string name="onboarding_choose_another_folder">Scegli un’altra cartella</string>
+    <string name="editorial_sort">Ordina</string>
+    <string name="editorial_sort_by">Ordina per</string>
+    <string name="editorial_view">Vista</string>
+    <string name="editorial_list">Elenco</string>
+    <string name="editorial_grid">Griglia</string>
+    <string name="editorial_play_next">Prossimo</string>
+    <string name="editorial_queue">In coda</string>
+    <string name="editorial_playlist">Playlist</string>
+    <string name="editorial_create">Crea</string>
+    <string name="editorial_queue_title">Coda</string>
+    <string name="editorial_dsp_what">Cosa fa</string>
+    <string name="editorial_dsp_when">Quando non interviene</string>
+    <string name="editorial_lossy_restorer">Lossy Restorer</string>
+    <string name="editorial_hires_remaster">Hi-Res Remaster</string>
+    <string name="player_queue_clear_title">Svuotare la coda?</string>
+    <string name="player_queue_clear_message">Il brano in riproduzione continua, tutti gli altri vengono rimossi dalla coda.</string>
+    <string name="player_queue_clear_action">Svuota</string>
+    <string name="player_queue_clear_content_description">Svuota la coda</string>
+    <string name="cd_close_playlist_picker">Chiudi la selezione della playlist</string>
 </resources>
