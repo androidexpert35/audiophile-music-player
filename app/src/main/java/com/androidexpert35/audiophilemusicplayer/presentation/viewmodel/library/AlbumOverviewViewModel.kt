@@ -351,7 +351,7 @@ class AlbumOverviewViewModel @Inject constructor(
 
                 val tracksByAlbum = allTracks.groupBy { it.albumId }
                 val relatedAlbums = albums.asSequence()
-                    .filter { it.id > 0L && it.id != albumId && it.artistName.equals(album.artistName, ignoreCase = true) }
+                    .filter { it.id != 0L && it.id != albumId && it.artistName.equals(album.artistName, ignoreCase = true) }
                     .sortedWith(compareByDescending<Album> { it.year }.thenBy { it.title })
                     .mapNotNull { related ->
                         val cover = tracksByAlbum[related.id]?.firstOrNull() ?: return@mapNotNull null

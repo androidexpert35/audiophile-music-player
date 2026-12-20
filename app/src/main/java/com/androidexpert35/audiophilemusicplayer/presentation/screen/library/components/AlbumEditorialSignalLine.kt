@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.QualityBadge
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.buildQualityLabel
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRobotoMono
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.AlbumOverviewUiModel
@@ -63,8 +64,9 @@ internal fun AlbumEditorialSignalLine(model: AlbumOverviewUiModel, modifier: Mod
         } else {
             // Different resolutions/codecs within the same broad quality class still form a mixed album.
             formatGroups.values.sortedByDescending { it.size }.map { tracks ->
-                val format = LibraryTrackSpecFormatter.build(tracks.first(), codecFirst = true)
-                val label = format.specText.ifBlank { stringResource(R.string.common_unknown) }
+                val label = LibraryTrackSpecFormatter.uniformAlbumSpec(tracks)?.takeIf(String::isNotBlank)
+                    ?: buildQualityLabel(tracks.first().audioFormat)
+                    ?: stringResource(R.string.common_unknown)
                 "${tracks.size} $label"
             }
         }
@@ -72,8 +74,7 @@ internal fun AlbumEditorialSignalLine(model: AlbumOverviewUiModel, modifier: Mod
     } else {
         // A lossy album can use variable bitrates even when codec and resolution match.
         val uniformSpec = remember(model.tracks) {
-            model.tracks.map { LibraryTrackSpecFormatter.build(it, codecFirst = true).specText }
-                .distinct().singleOrNull()
+            LibraryTrackSpecFormatter.uniformAlbumSpec(model.tracks)
         }
         uniformSpec ?: model.codecSummary
     }
@@ -85,13 +86,21 @@ internal fun AlbumEditorialSignalLine(model: AlbumOverviewUiModel, modifier: Mod
         if (!isMixed) {
             spec?.tag?.let { QualityBadge(tag = it) }
         }
+        if (detail.isNotEmpty()) {
+            Text(
+                text = detail,
+                modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = EditorialRobotoMono,
+                fontSize = 11.sp,
+            )
+        }
         Text(
-            text = listOf(detail, count, duration).filter(String::isNotBlank).joinToString(" · "),
-            modifier = Modifier.weight(1f, fill = false),
+            text = if (detail.isNotEmpty()) "· $count · $duration" else "$count · $duration",
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = EditorialRobotoMono,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
         )
     }
 }

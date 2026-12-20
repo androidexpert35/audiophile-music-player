@@ -3,10 +3,12 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryTrackSpecFormatter
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatGroups
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.albumFormatKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AlbumEditorialFormatTest {
@@ -31,6 +33,16 @@ class AlbumEditorialFormatTest {
 
         assertNotEquals(dsd64.albumFormatKey(), dsd128.albumFormatKey())
         assertEquals(dsd64.albumFormatKey(), dsd64.copy(channelCount = 6).albumFormatKey())
+    }
+
+    @Test
+    fun `varying lossy bitrates cannot be presented as one common spec`() {
+        val mp3 = AudioFormat(44_100, 0, 2, AudioCodec.MP3, false)
+        val first = track(1, mp3).copy(fileSizeBytes = 1_920_000L)
+        val second = track(2, mp3).copy(fileSizeBytes = 4_800_000L)
+
+        assertNull(LibraryTrackSpecFormatter.uniformAlbumSpec(listOf(first, second)))
+        assertEquals("MP3 128k", LibraryTrackSpecFormatter.uniformAlbumSpec(listOf(first, first)))
     }
 
     private fun track(id: Long, format: AudioFormat) = Track(

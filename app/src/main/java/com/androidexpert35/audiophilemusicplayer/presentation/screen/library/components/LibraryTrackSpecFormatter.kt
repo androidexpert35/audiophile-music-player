@@ -62,6 +62,15 @@ internal object LibraryTrackSpecFormatter {
         }
     }
 
+    /**
+     * Return a spec only when every file in the group has the same displayed format.
+     *
+     * @param tracks Local files in one album format group.
+     * @return Common codec-first spec, or null when their displayed specs differ.
+     */
+    fun uniformAlbumSpec(tracks: List<Track>): String? =
+        tracks.map { build(it, codecFirst = true).specText }.distinct().singleOrNull()
+
     private fun dsdRateOfCodec(codec: AudioCodec): DsdRate = when (codec) {
         AudioCodec.DSD_128 -> DsdRate.DSD128
         AudioCodec.DSD_256 -> DsdRate.DSD256
