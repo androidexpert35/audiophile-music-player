@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -127,34 +128,36 @@ fun OnboardingScreen(
         }
     }
 
-    AppBaseScreen(
-        uiState = uiState,
-        onErrorDialogDismiss = viewModel::dismissErrorPopup,
-        errorDialog = { error, dismiss ->
-            LibraryErrorDialog(
-                error = error,
-                preparingReport = uiState.data?.preparingReport == true,
-                reportFailure = uiState.data?.reportFailure,
-                onReportBug = { viewModel.onEvent(OnboardingUiEvent.ReportBug) },
-                onDismiss = dismiss,
+    AppViewport(Modifier.fillMaxSize()) {
+        AppBaseScreen(
+            uiState = uiState,
+            onErrorDialogDismiss = viewModel::dismissErrorPopup,
+            errorDialog = { error, dismiss ->
+                LibraryErrorDialog(
+                    error = error,
+                    preparingReport = uiState.data?.preparingReport == true,
+                    reportFailure = uiState.data?.reportFailure,
+                    onReportBug = { viewModel.onEvent(OnboardingUiEvent.ReportBug) },
+                    onDismiss = dismiss,
+                )
+            }
+        ) { model ->
+            OnboardingContent(
+                model = model,
+                onRequestPermission = {
+                    viewModel.onEvent(OnboardingUiEvent.RequestPermissionTapped)
+                },
+                onAddMusicFolder = {
+                    viewModel.onEvent(OnboardingUiEvent.AddMusicFolderTapped)
+                },
+                onContinue = {
+                    viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
+                },
+                onRetryIndexing = {
+                    viewModel.onEvent(OnboardingUiEvent.RetryIndexing)
+                }
             )
         }
-    ) { model ->
-        OnboardingContent(
-            model = model,
-            onRequestPermission = {
-                viewModel.onEvent(OnboardingUiEvent.RequestPermissionTapped)
-            },
-            onAddMusicFolder = {
-                viewModel.onEvent(OnboardingUiEvent.AddMusicFolderTapped)
-            },
-            onContinue = {
-                viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
-            },
-            onRetryIndexing = {
-                viewModel.onEvent(OnboardingUiEvent.RetryIndexing)
-            }
-        )
     }
 }
 

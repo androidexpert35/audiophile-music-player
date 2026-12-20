@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -91,14 +92,16 @@ fun PlaylistOverviewScreen(
         }
     }
 
-    AppBaseScreen(
-        uiState = uiState,
-        onErrorDialogDismiss = viewModel::dismissErrorPopup,
-        loadingType = BaseLoadingType.OVERLAY,
-        statusBarColor = Color.Transparent,
-        containerColor = Color.Transparent
-    ) { model ->
-        PlaylistOverviewContent(model, snackbarHostState, viewModel::onEvent)
+    AppViewport(Modifier.fillMaxSize()) {
+        AppBaseScreen(
+            uiState = uiState,
+            onErrorDialogDismiss = viewModel::dismissErrorPopup,
+            loadingType = BaseLoadingType.OVERLAY,
+            statusBarColor = Color.Transparent,
+            containerColor = Color.Transparent
+        ) { model ->
+            PlaylistOverviewContent(model, snackbarHostState, viewModel::onEvent)
+        }
     }
 }
 

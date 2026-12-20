@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -131,25 +132,27 @@ fun PlayerScreen(
             isOpen = isOpen,
             onDismissRequest = onDismissRequest
         ) {
-            AppBaseScreen(
-                uiState = uiState,
-                onErrorDialogDismiss = viewModel::dismissErrorPopup,
-                loadingType = BaseLoadingType.NONE,
-                statusBarColor = Color.Transparent,
-                useLightStatusIcons = true,
-                containerColor = Color.Transparent,
-                content = { model ->
-                    PlayerContent(
-                        model = model,
-                        positionState = positionState,
-                        telemetryState = telemetryState,
-                        lyricsState = lyricsState,
-                        snackbarHostState = snackbarHostState,
-                        onDismissRequest = onDismissRequest,
-                        onEvent = viewModel::onEvent
-                    )
-                }
-            )
+            AppViewport(Modifier.fillMaxSize()) {
+                AppBaseScreen(
+                    uiState = uiState,
+                    onErrorDialogDismiss = viewModel::dismissErrorPopup,
+                    loadingType = BaseLoadingType.NONE,
+                    statusBarColor = Color.Transparent,
+                    useLightStatusIcons = true,
+                    containerColor = Color.Transparent,
+                    content = { model ->
+                        PlayerContent(
+                            model = model,
+                            positionState = positionState,
+                            telemetryState = telemetryState,
+                            lyricsState = lyricsState,
+                            snackbarHostState = snackbarHostState,
+                            onDismissRequest = onDismissRequest,
+                            onEvent = viewModel::onEvent
+                        )
+                    }
+                )
+            }
         }
     }
 }

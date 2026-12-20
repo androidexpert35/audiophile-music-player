@@ -149,29 +149,31 @@ fun UsbVolumeOverlay(
     isDsdLocked: Boolean = false,
     isUsbMode: Boolean = true,
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(tween(MotionTokens.DurationShort)) +
-                slideInVertically(
-                    animationSpec = tween(MotionTokens.DurationMedium),
-                    initialOffsetY = { -it },
-                ),
-            exit = fadeOut(tween(MotionTokens.DurationShort)) +
-                slideOutVertically(
-                    animationSpec = tween(MotionTokens.DurationShort),
-                    targetOffsetY = { -it },
-                ),
+    AppViewport(Modifier.fillMaxWidth()) {
+        Box(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            VolumeCard(
-                volumePct = volumePct,
-                onVolumeChange = onVolumeChange,
-                isDsdLocked = isDsdLocked,
-                isUsbMode = isUsbMode,
-            )
+            AnimatedVisibility(
+                visible = isVisible,
+                enter = fadeIn(tween(MotionTokens.DurationShort)) +
+                    slideInVertically(
+                        animationSpec = tween(MotionTokens.DurationMedium),
+                        initialOffsetY = { -it },
+                    ),
+                exit = fadeOut(tween(MotionTokens.DurationShort)) +
+                    slideOutVertically(
+                        animationSpec = tween(MotionTokens.DurationShort),
+                        targetOffsetY = { -it },
+                    ),
+            ) {
+                VolumeCard(
+                    volumePct = volumePct,
+                    onVolumeChange = onVolumeChange,
+                    isDsdLocked = isDsdLocked,
+                    isUsbMode = isUsbMode,
+                )
+            }
         }
     }
 }

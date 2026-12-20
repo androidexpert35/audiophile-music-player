@@ -74,7 +74,7 @@ fun AppBottomNavBar(
                     .size(tokens.DropletWidth, tokens.DropletHeight)
                     .drawWithCache {
                         val radius = CornerRadius(tokens.DropletCorner.toPx())
-                        val outer = Path().apply { addRoundRect(RoundRect(Rect(size), radius)) }
+                        val outer = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height), radius)) }
                         val shifted = Path().apply {
                             addRoundRect(
                                 RoundRect(Rect(0f, tokens.DropletHighlight.toPx(), size.width, size.height + tokens.DropletHighlight.toPx()), radius)

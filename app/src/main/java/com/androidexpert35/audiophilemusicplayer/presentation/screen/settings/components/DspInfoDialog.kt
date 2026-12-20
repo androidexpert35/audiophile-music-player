@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,49 +42,51 @@ internal fun DspInfoDialog(
     val bodyText = stringResource(bodyRes)
     val bodyBlocks = remember(bodyText) { DspInfoBodyParser.parse(bodyText) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-            )
-        },
-        title = {
-            Text(text = stringResource(titleRes))
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                bodyBlocks.forEach { block ->
-                    when (block) {
-                        is DspInfoBodyBlock.BulletList -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                block.items.forEach { item ->
-                                    DspInfoBulletRow(text = item)
+    AppViewport() {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                )
+            },
+            title = {
+                Text(text = stringResource(titleRes))
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    bodyBlocks.forEach { block ->
+                        when (block) {
+                            is DspInfoBodyBlock.BulletList -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    block.items.forEach { item ->
+                                        DspInfoBulletRow(text = item)
+                                    }
                                 }
                             }
-                        }
 
-                        is DspInfoBodyBlock.Paragraph -> {
-                            Text(
-                                text = block.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            is DspInfoBodyBlock.Paragraph -> {
+                                Text(
+                                    text = block.text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.dialog_btn_understood))
-            }
-        },
-    )
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.dialog_btn_understood))
+                }
+            },
+        )
+    }
 }
 
 @Composable

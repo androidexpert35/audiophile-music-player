@@ -19,7 +19,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -86,31 +84,13 @@ class AppShellViewModel @Inject constructor(
     /**
      * Single shared subscription to the playback engine state.
      *
-     * Both the main shell model and [positionFlow] subscribe to this one hot
-     * flow, avoiding two separate binder connections to the MediaController.
+     * Shared by shell model and recently-played history tracking.
      */
     private val sharedPlaybackFlow = observePlaybackStateUseCase()
         .shareIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             replay = 1
-        )
-
-    /**
-     * Dedicated position + duration stream for the mini-player progress indicator.
-     *
-     * Served independently from [AppShellUiModel] so that position ticks (~4 Hz
-     * during playback) do NOT rebuild [AppShellUiModel] and recompose [AppShell]
-     * or [AppBottomNavBar] on every update. Only the [LinearProgressIndicator]'s
-     * draw pass re-runs when this flow emits.
-     */
-    val positionFlow: StateFlow<Pair<Long, Long>> = sharedPlaybackFlow
-        .map { state -> state.positionMs to state.durationMs }
-        .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = 0L to 0L
         )
 
     init {
@@ -148,8 +128,7 @@ class AppShellViewModel @Inject constructor(
      *
      * Position-only playback state ticks are suppressed via [distinctUntilChanged]
      * so that the 4 Hz position updates do NOT rebuild the model or trigger
-     * recomposition of [AppShell] and [AppBottomNavBar]. The progress bar in
-     * [MiniPlayerBar] receives its position from [positionFlow] instead.
+     * recomposition of the shell or navigation bar.
      */
     private fun observeShellState() {
         // Auto-close the overlay whenever the nav back-stack changes so that

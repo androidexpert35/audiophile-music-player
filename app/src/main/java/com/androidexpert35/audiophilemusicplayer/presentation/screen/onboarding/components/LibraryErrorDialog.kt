@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -29,27 +30,29 @@ fun LibraryErrorDialog(
     onReportBug: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!preparingReport) onDismiss() },
-        title = { Text(error.title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(error.message)
-                if (preparingReport) Text(stringResource(R.string.bug_report_preparing))
-                reportFailure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            error.retryAction?.let { retry ->
-                TextButton(onClick = retry, enabled = !preparingReport) {
-                    Text(stringResource(R.string.error_retry_action))
+    AppViewport() {
+        AlertDialog(
+            onDismissRequest = { if (!preparingReport) onDismiss() },
+            title = { Text(error.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(error.message)
+                    if (preparingReport) Text(stringResource(R.string.bug_report_preparing))
+                    reportFailure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                error.retryAction?.let { retry ->
+                    TextButton(onClick = retry, enabled = !preparingReport) {
+                        Text(stringResource(R.string.error_retry_action))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onReportBug, enabled = !preparingReport) {
+                    Text(stringResource(R.string.bug_report_action))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onReportBug, enabled = !preparingReport) {
-                Text(stringResource(R.string.bug_report_action))
-            }
-        }
-    )
+        )
+    }
 }

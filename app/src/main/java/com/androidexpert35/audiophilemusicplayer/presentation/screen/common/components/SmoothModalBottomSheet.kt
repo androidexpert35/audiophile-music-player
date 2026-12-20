@@ -2,7 +2,9 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.com
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,10 +78,11 @@ internal fun SmoothModalBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
-            val columnScope = this
             // Restore the app's motion for everything inside the sheet.
             MaterialTheme(motionScheme = appMotionScheme) {
-                columnScope.content()
+                AppViewport(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth(), content = content)
+                }
             }
         }
     }
