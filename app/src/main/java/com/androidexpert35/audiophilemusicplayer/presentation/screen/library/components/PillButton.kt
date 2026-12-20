@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +47,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param modifier Optional [Modifier] for the pill.
  * @param leadingIcon Optional icon drawn before the label (full size only).
  * @param compact Whether to use the smaller filter-pill size.
+ * @param large Whether to use the 52 dp onboarding action size.
+ * @param centered Centers the icon and label in a full-width button.
  * @param enabled When `false` the pill is dimmed and ignores taps.
  * @param isSelected Selection state exposed to accessibility for toggle-like pills;
  *   `null` for plain action buttons.
@@ -62,6 +66,8 @@ internal fun PillButton(
     compact: Boolean = false,
     isSelected: Boolean? = null,
     enabled: Boolean = true,
+    large: Boolean = false,
+    centered: Boolean = large,
 ) {
     val (container, content) = when (style) {
         PillButtonStyle.PRIMARY -> MaterialTheme.colorScheme.primary to LibraryEditorialTokens.OnTeal
@@ -72,7 +78,7 @@ internal fun PillButton(
             MaterialTheme.colorScheme.onSurface
         }
     }
-    val height = if (compact) LibraryEditorialTokens.CompactPillHeight else LibraryEditorialTokens.PillHeight
+    val height = if (large) LibraryEditorialTokens.LargePillHeight else if (compact) LibraryEditorialTokens.CompactPillHeight else LibraryEditorialTokens.PillHeight
     val horizontalPadding = when {
         compact -> LibraryEditorialTokens.CompactPillHorizontalPadding
         style == PillButtonStyle.OUTLINED -> LibraryEditorialTokens.OutlinedPillHorizontalPadding
@@ -92,7 +98,7 @@ internal fun PillButton(
 
     Row(
         modifier = modifier
-            .height(height)
+            .then(if (centered) Modifier.heightIn(min = height) else Modifier.height(height))
             .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
             .background(container)
@@ -106,7 +112,9 @@ internal fun PillButton(
             .then(interaction)
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PillIconGap),
+        horizontalArrangement = if (centered) Arrangement.spacedBy(
+            if (large) LibraryEditorialTokens.LargePillIconGap else LibraryEditorialTokens.PillIconGap, Alignment.CenterHorizontally,
+        ) else Arrangement.spacedBy(LibraryEditorialTokens.PillIconGap),
     ) {
         if (leadingIcon != null && !compact) {
             Icon(
@@ -114,7 +122,8 @@ internal fun PillButton(
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier.size(
-                    if (style == PillButtonStyle.OUTLINED) LibraryEditorialTokens.OutlinedPillIconSize
+                    if (large) { if (style == PillButtonStyle.OUTLINED) LibraryEditorialTokens.LargeOutlinedPillIconSize else LibraryEditorialTokens.LargePillIconSize }
+                    else if (style == PillButtonStyle.OUTLINED) LibraryEditorialTokens.OutlinedPillIconSize
                     else LibraryEditorialTokens.PillIconSize
                 ),
             )
@@ -122,10 +131,11 @@ internal fun PillButton(
         Text(
             text = text,
             color = content,
-            fontSize = if (compact) LibraryEditorialTokens.CompactPillTextSize else LibraryEditorialTokens.PillTextSize,
+            fontSize = if (large) LibraryEditorialTokens.LargePillTextSize else if (compact) LibraryEditorialTokens.CompactPillTextSize else LibraryEditorialTokens.PillTextSize,
             fontWeight = if (style == PillButtonStyle.PRIMARY) FontWeight.Bold else FontWeight.SemiBold,
             letterSpacing = 0.sp,
-            maxLines = 1,
+            maxLines = if (centered) Int.MAX_VALUE else 1,
+            textAlign = if (centered) TextAlign.Center else null,
         )
     }
 }

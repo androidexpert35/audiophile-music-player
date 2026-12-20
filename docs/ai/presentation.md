@@ -271,21 +271,24 @@ newly mounted volumes, a changed audio permission).
 
 ### Onboarding without the audio permission
 
-The "Music and audio" permission is optional. The first step is the folder step
-(`OnboardingState.RequiresMusicFolder`); the permission is offered there as "Allow faster
-scanning" and denying it changes nothing else. The step shows the picker hint ("If «Use this
-folder» is disabled, open a subfolder like Music"), lists `OnboardingUiModel.selectedFolders`
-(from `ObserveMusicFoldersUseCase`), and lets the user add several folders before
-`ContinueWithSelectedFolders` starts the scan. A successful pick no longer starts indexing by
-itself; a cancelled second pick keeps the folders already chosen. Folder-list and permission
-updates go through `updateUiData` so they never dismiss an error dialog.
+The "Music and audio" permission is optional. The welcome screen asks for a music folder.
+After the first successful pick, `OnboardingState.RequiresMusicFolder` renders the selected
+folders and offers the optional permission under "Faster scanning". Denial changes nothing
+else. Folders come from `ObserveMusicFoldersUseCase`; a successful pick never starts indexing
+by itself, and a cancelled second pick keeps the folders already chosen.
+`ContinueWithSelectedFolders` starts the scan. Folder selection and scan admission are
+serialized by the ViewModel to avoid stale grant results overwriting indexing state.
 
-Layout: the folder step is the full-screen `FolderSelectionStep`
-(`screen/onboarding/components/`), not the centred card. Header, folders (keyed by
-`MusicFolder.id`) and the optional permission offer share one `LazyColumn`, so any number of
-folders scrolls; Continue / Add another stay pinned at the bottom above the navigation-bar
-inset, with a divider only while content scrolls underneath. The other steps (Checking,
-Scanning, IndexingFailed, Completed) keep the centred `OnboardingCard`.
+The Editorial onboarding artboards live in `docs/design/onboarding-editorial/`.
+`SettingsViewport` uses the shared `AppViewport` once at the root, retaining the system font
+scale and reference width of 390 dp. `OnboardingUiModel.screenKind()` selects Checking,
+Welcome, Folders, Scanning, Ready, ScanFailed or FolderFailed. The five-bar logo and waveform
+are decorative Canvas art; the waveform's animated fill is read in the draw phase and remains
+mounted across scanning, ready and scan failure. The selected folder card and permission offer
+share a LazyColumn, while Continue is pinned above the navigation inset. Other screens
+shrink their art area before scrolling copy, keeping recovery actions visible.
+The Ready state remains visible for 1,200 ms after a successful scan; cached-library
+navigation stays on Checking and occurs immediately.
 
 ### Library refresh errors
 
@@ -340,14 +343,15 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
 **Select again** (`SelectMusicFolderAgain` → the system chooser; re-picking the same folder
 replaces the stale entry). **Remove** stays available for every folder.
 
-Onboarding maps `LibraryResourceError` to a dialog titled `Error: <code>` with localized
-recovery instructions, never a raw exception message. `LibraryErrorDialog` offers Retry
-only when the mapped error has a recoverable retry action, and Report bug opens a prefilled
-email through `ReportBugUseCase`. Preparation disables duplicate submissions; failures
-remain in the same dialog, and opening a composer is never reported as successful delivery.
-Folder-grant failures remain in `RequiresMusicFolder.errorMessage`; scan failures enter
-`IndexingFailed` and do not reset to a generic folder-required prompt. Dismissing the dialog
-or cancelling the chooser preserves that recovery screen.
+Onboarding maps `LibraryResourceError` into `OnboardingFailure`, which retains the stable
+support code, localized message and recoverability. Known failures render inline in the
+folder or scan screen; unexpected exceptions keep CoreUI's standard dialog. A recoverable
+folder failure retries the same pending folder ID, and a scan failure retries the saved
+selection. If the chooser cannot open during scan recovery, code 1009 replaces the visible
+failure while preserving the original scan retry option. Cancelling the chooser preserves
+the recovery screen. Report bug opens a prefilled email through `ReportBugUseCase`; the
+action stays visible, disables duplicate submissions and presents report preparation failures
+inline. A new failure clears the previous report feedback.
 
 `AppNavigator` also defers composing the player overlay (`PlayerViewModel` flow
 collection + `BlurredBackground` GPU layer) until two frames after launch, then keeps it
