@@ -45,8 +45,9 @@ android {
         val major = 2
         val minor = 0
         val patch = 0
-        versionCode = major * 10000 + minor * 100 + patch   // e.g. 1.2.3 → 10203
-        versionName = "$major.$minor.$patch-RC"
+        // The +1 keeps 2.0.0 above its release candidate, which shipped as 20000.
+        versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.1.3 → 20104
+        versionName = "$major.$minor.$patch"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
