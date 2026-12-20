@@ -1,5 +1,8 @@
 # Dettagli audio · Liquid Glass
 
+> **Superato.** Questo design non è più in uso: la sheet segue ora il layout Editorial in
+> [`docs/design/audio-details-editorial/`](../audio-details-editorial/). Conservato solo come storico.
+
 ![Esempio USB con bit-perfect confermato](mockup.png)
 
 ## Brief per gli agenti

@@ -457,33 +457,57 @@ The player currently exposes no explicit release-DAC or exit-application UI effe
 
 ### Audio details sheet (`telemetrydialog/`)
 
-Reference: `docs/design/audio-details-glass/`. `PlayerTelemetrySheetHost` shows
-`AudioTelemetryDialog`, a full-height `SmoothModalBottomSheet` opened from
-`PlayerSignalLine` and `PlayerOutputPill`.
+Reference: `docs/design/audio-details-editorial/` (USB bit-perfect, Bluetooth and DSD
+mockups plus `IMPLEMENTATION_PROMPT.md`); `docs/design/audio-details-glass/` is superseded.
+`PlayerTelemetrySheetHost` shows `AudioTelemetryDialog`, a full-height
+`SmoothModalBottomSheet` opened from `PlayerSignalLine` and `PlayerOutputPill`.
 
-- **Liquid Glass, sheet only.** The sheet's glass comes from
-  [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
-  (`io.github.kyant0:backdrop` + `shapes`). Only two helpers were ported into
-  `screen/common/components/liquidglass/`: `LiquidGlassTokens` (panel blur/lens) and
-  `glassCapsule` (a cheap rim for the DSD badges, no backdrop capture). The bottom bar shares the backdrop library for its plain frosted panel; the full player keeps its own styling.
-- The sheet captures only the artwork and fallback gradient in one dedicated backdrop;
-  the output summary and the DSD playback panel share the refracting `TelemetrySection`.
-  Keep glass surfaces few: each one re-samples and refracts every frame.
-- `TelemetryViewport` uses the shared 390 dp `AppViewport`, preserving the system font scale,
-  pixel insets and system-sized minimum touch targets. Check 360 and 384 dp as well as the reference width.
+#### Audio details Editorial layout
+
+- **Flat Editorial, no glass.** The sheet uses the language of Library, Search, Album and
+  Artist: `AudiophileBlack` surface with a 1 dp white-6 % outline and 28 dp top corners, a
+  460 dp cover wash (`TelemetrySheetBackground` on the shared `EditorialArtworkWash`, also
+  used by `AlbumEditorialBackground`) with a navy/warm blurred fallback while the cover is
+  missing or loading, `EditorialRoboto` text and `EditorialRobotoMono` for technical values.
+  Every measurement lives in `TelemetryEditorialTokens`; styles come from `telemetryTextStyle`.
+- **One viewport, full height.** `TelemetrySheetContent` is measured once inside the shared
+  390 dp `AppViewport` (system font scale kept); never nest a second scaled frame. The
+  surface runs behind the navigation bar; only the scrolling column gets
+  `navigationBarsPadding()` + 32 dp. The 44 dp close button keeps a 48 system dp hit area
+  through the viewport's `ViewConfiguration`. Verify at 360, 390 and 411 dp — they must be
+  uniform scalings of each other (`AudioTelemetryScreenshotTest`).
+- **Order:** drag handle → "Audio details" header (no track name) → flat verdict hero
+  (`TelemetryVerdictHero`: badge + verdict, 36 sp engine-output format row split by a
+  hairline, mono spec line, one sentence) → "Signal path" (`SignalPathSection`, five stages
+  on a 2 dp rail) → DSD rows (`DsdPlaybackInfoSection`, DSD streams only) → either the
+  collapsed "Technical details" disclosure (`OutputDetailsSection` /
+  `TelemetryDisclosure`) or, on Bluetooth, the lavender `BluetoothNote`.
+- **Colour rule (decided with the user).** Gold (`HiResGold`) only for bit-perfect evidence:
+  the gradient BIT-PERFECT badge, its verdict sentence and the "Bit-perfect · Active" row,
+  and only when `outputVerdict` is `DIRECT_BIT_PERFECT`. Teal is the signal path: rail and
+  output circle on a confirmed path, pass-through values (no DSP, native resampler) and
+  "Direct path · Active". Lavender is Bluetooth. Every other verdict gets an outlined
+  route badge and verdict in `outputAccentColor`, a neutral rail and output circle.
+  `pathAccents`, `statusAppearance`, `isDspPassThrough` and `isResamplerPassThrough` hold
+  these decisions as pure, unit-tested functions.
+- **Hero sentence.** `heroSentenceRes` picks the dedicated copy for Bluetooth, bit-perfect
+  PCM and bit-perfect native DSD; DoP, converted DSD and every other verdict reuse
+  `standardOutputExplanation`, and the technical details then hide their own copy of it.
 - The connected stages use local `ic_signal_*` vector drawables (also used by
-  `PlayerOutputPill`). The summary's cached ribbon is decorative and never samples playback.
-- The gold seal and teal connector need both `DIRECT_BIT_PERFECT` and an `ACTIVE`
+  `PlayerOutputPill`). The rail spans each measured row, so wrapped device names never break
+  it; with large fonts the value moves under the stage title.
+- The gold seal and teal rail need both `DIRECT_BIT_PERFECT` and an `ACTIVE`
   collector verdict: USB bypass alone cannot confirm unchanged samples when software
   volume or DSP intervenes. Keep the DSD source rate separate from the DoP carrier and
   converted PCM output.
+- The disclosure animates with `MotionTokens.DurationShort` and appears at once when the
+  animator duration scale is 0.
 
 The telemetry dialog calls the last app-owned PCM stage **Engine Output**. When the
-active route is Bluetooth, the output card uses the neutral **System managed** state
-and never guesses the codec's final sample rate or bit depth. Keep that Bluetooth
-card compact: device, transport label, system-managed badge, and the app-output
-disclaimer only; do not add expandable routing diagnostics. Confirmed USB/direct
-paths retain the gold bit-perfect treatment. For every non-Bluetooth route, the
-collapsed output card leads with one plain-language verdict (confirmed bit-perfect,
-direct, Android-managed, or checking); individual direct-path and bit-perfect flags
-belong under **Technical details** rather than in the primary summary.
+active route is Bluetooth, the hero uses the lavender **System managed** state, shows the
+engine output format only, and never guesses the codec's final sample rate or bit depth;
+the Bluetooth output stage has no format value. Keep Bluetooth compact: no expandable
+routing diagnostics, only the note recommending a USB DAC. For every non-Bluetooth route
+the hero leads with one plain-language verdict (confirmed bit-perfect, direct,
+Android-managed, or checking); individual direct-path and bit-perfect flags belong under
+**Technical details** rather than in the hero.
