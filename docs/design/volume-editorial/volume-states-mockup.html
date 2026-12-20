@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>A, stati</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+.vol:focus-within{outline:2px solid rgba(106,231,212,0.55);outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 500px; box-sizing: border-box; padding: 26px 10px; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF; display: flex; flex-direction: column; gap: 26px"><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; line-height: 14px; font-weight: 500; color: #9EA7B8; padding-left: 12px">Uscita di sistema</span><div class="vol" style="background: rgba(27,32,43,0.985); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 18px 40px rgba(0,0,0,0.5); box-sizing: border-box; width: 370px; height: 64px; border-radius: 30px; padding: 0 20px 0 18px; display: flex; align-items: center; gap: 14px">
+<span style="display: flex; color: #F4F7FF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.300a8 8 0 0 1 0 11.400"></path></svg></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; padding-top: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 14px; font-weight: 500; color: #BCC6D8; font-variant-numeric: tabular-nums"><span>Volume</span><span></span></div>
+<div style="position: relative; height: 12px; display: flex; align-items: center"><div style="position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(188,198,216,0.22)"></div><div style="position: absolute; left: 0; width: 60%; height: 4px; border-radius: 2px; background: #6AE7D4"></div><div style="position: absolute; left: calc(60% - 6px); width: 12px; height: 12px; border-radius: 6px; background: #6AE7D4; box-shadow: 0 0 0 4px rgba(106,231,212,0.18)"></div></div>
+</div>
+<span style="width: 50px; text-align: right; font-size: 21px; line-height: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">60<span style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: #BCC6D8; margin-left: 1px">%</span></span>
+</div></div><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; line-height: 14px; font-weight: 500; color: #9EA7B8; padding-left: 12px">Muto</span><div class="vol" style="background: rgba(27,32,43,0.985); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 18px 40px rgba(0,0,0,0.5); box-sizing: border-box; width: 370px; height: 64px; border-radius: 30px; padding: 0 20px 0 18px; display: flex; align-items: center; gap: 14px">
+<span style="display: flex; color: #F4F7FF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"></path></svg></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; padding-top: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 14px; font-weight: 500; color: #BCC6D8; font-variant-numeric: tabular-nums"><span>Volume USB</span><span>Muto</span></div>
+<div style="position: relative; height: 12px; display: flex; align-items: center"><div style="position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(188,198,216,0.22)"></div><div style="position: absolute; left: 0; width: 0%; height: 4px; border-radius: 2px; background: #6AE7D4"></div><div style="position: absolute; left: calc(0% - 6px); width: 12px; height: 12px; border-radius: 6px; background: #6AE7D4; box-shadow: 0 0 0 4px rgba(106,231,212,0.18)"></div></div>
+</div>
+<span style="width: 50px; text-align: right; font-size: 21px; line-height: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">0<span style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: #BCC6D8; margin-left: 1px">%</span></span>
+</div></div><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; line-height: 14px; font-weight: 500; color: #9EA7B8; padding-left: 12px">Massimo</span><div class="vol" style="background: rgba(27,32,43,0.985); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 18px 40px rgba(0,0,0,0.5); box-sizing: border-box; width: 370px; height: 64px; border-radius: 30px; padding: 0 20px 0 18px; display: flex; align-items: center; gap: 14px">
+<span style="display: flex; color: #F4F7FF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18.200 6.300a8 8 0 0 1 0 11.400"></path></svg></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; padding-top: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 14px; font-weight: 500; color: #BCC6D8; font-variant-numeric: tabular-nums"><span>Volume USB</span><span>0.0 dB</span></div>
+<div style="position: relative; height: 12px; display: flex; align-items: center"><div style="position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(188,198,216,0.22)"></div><div style="position: absolute; left: 0; width: 100%; height: 4px; border-radius: 2px; background: #6AE7D4"></div><div style="position: absolute; left: calc(100% - 6px); width: 12px; height: 12px; border-radius: 6px; background: #6AE7D4; box-shadow: 0 0 0 4px rgba(106,231,212,0.18)"></div></div>
+</div>
+<span style="width: 50px; text-align: right; font-size: 21px; line-height: 25px; font-weight: 700; letter-spacing: -0.4px; font-variant-numeric: tabular-nums">100<span style="font-size: 12px; font-weight: 500; letter-spacing: 0; color: #BCC6D8; margin-left: 1px">%</span></span>
+</div></div><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; line-height: 14px; font-weight: 500; color: #9EA7B8; padding-left: 12px">DSD nativo</span><div style="background: rgba(27,32,43,0.985); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 18px 40px rgba(0,0,0,0.5); box-sizing: border-box; width: 370px; height: 64px; border-radius: 30px; padding: 0 20px 0 9px; display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 22px; background: rgba(244,247,255,0.08); color: #F0C96C; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 11h9a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 6 18.500v-6A1.500 1.500 0 0 1 7.500 11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"></path></svg></span><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; line-height: 18px; font-weight: 600">DSD nativo</span><span style="font-size: 12px; line-height: 14px; color: #BCC6D8">Regola il volume dal DAC</span></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

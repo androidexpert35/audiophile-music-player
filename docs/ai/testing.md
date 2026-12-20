@@ -46,6 +46,10 @@ Real, committed tests already cover representative logic — follow their style:
   `docs/design/audio-details-editorial/`. It has no assertions and is skipped unless run with
   `-Pandroid.testInstrumentationRunnerArguments.telemetryScreenshots=true` (or
   `am instrument -e telemetryScreenshots true`); repeat at 360/390/411 dp with `wm size`/`wm density`.
+  `VolumePillGeometryTest` compares the volume pill with `assets/volume-editorial/geometry.json` at
+  five simulated widths and at font scale 1.3 (no `wm size` needed). `VolumePillScreenshotTest`
+  captures its states into `volume-shots` and is skipped unless run with
+  `-Pandroid.testInstrumentationRunnerArguments.volumeScreenshots=true`.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
   `UsbAudioSinkFactoryTest`.

@@ -120,6 +120,12 @@ dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's
 - `AppShell` captures content and the bottom gradient together. The panel samples that
   backdrop as a sibling, avoiding recursive sampling. The fade is full-width and omitted
   on album/artist overview; the panel itself is centered and capped at 448.5 system dp.
+- `UsbVolumeOverlay` is a 370 × 64 dp pill (`VolumeOverlayTokens`) drawn at the 390 dp reference
+  without system font scale, with `EditorialRoboto` and fixed colours in both themes. It shows dB
+  only for USB; the system output has no guaranteed gain curve. Its shadow room sits inside the
+  animation and must stay transparent to touches.
+- `EditorialSliderParts` holds the slim thumb, track and layout box shared by the player `SeekBar`
+  and the volume pill; each caller passes its own sizes.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
 - `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
   add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle

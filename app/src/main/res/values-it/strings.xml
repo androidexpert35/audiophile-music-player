@@ -643,4 +643,10 @@
     <string name="player_queue_clear_action">Svuota</string>
     <string name="player_queue_clear_content_description">Svuota la coda</string>
     <string name="cd_close_playlist_picker">Chiudi la selezione della playlist</string>
+    <string name="volume_overlay_label_usb">Volume USB</string>
+    <string name="volume_overlay_label_system">Volume</string>
+    <string name="volume_overlay_mute">Muto</string>
+    <string name="volume_overlay_dsd_text">Regola il volume dal DAC</string>
+    <string name="volume_overlay_state_usb">%1$d%%, %2$s</string>
+    <string name="volume_overlay_state_system">%1$d%%</string>
 </resources>

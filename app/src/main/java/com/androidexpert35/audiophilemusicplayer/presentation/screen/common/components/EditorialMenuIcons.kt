@@ -26,6 +26,10 @@ internal object EditorialMenuIcons {
     val Edit = icon("Edit", "M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z")
     val Clear = icon("Clear", "M4 6h16M4 12h8M4 18h6M15 14l6 6M21 14l-6 6", 2f)
     val Grip = icon("Grip", "M5 9h14M5 15h14", 2f)
+    val VolumeMuted = icon("VolumeMuted", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5")
+    val VolumeLow = icon("VolumeLow", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6")
+    val VolumeHigh = icon("VolumeHigh", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4")
+    val Lock = icon("Lock", "M7.5 11h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18.5v-6A1.5 1.5 0 0 1 7.5 11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
 
     private fun icon(name: String, data: String, width: Float = 1.9f): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)

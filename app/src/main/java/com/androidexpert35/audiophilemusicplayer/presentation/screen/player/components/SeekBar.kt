@@ -2,18 +2,14 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -27,22 +23,16 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialSliderThumb
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialSliderTrack
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.editorialSliderBounds
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import kotlinx.coroutines.delay
@@ -182,18 +172,25 @@ internal fun SeekBar(
             },
             interactionSource = interactionSource,
             thumb = {
-                SeekThumb(color = activeColor, haloColor = haloColor, haloWidth = haloWidth)
+                EditorialSliderThumb(
+                    color = activeColor,
+                    haloColor = haloColor,
+                    haloWidth = haloWidth,
+                    thumbSize = PlayerLayoutTokens.SeekThumb,
+                    maxHaloWidth = PlayerLayoutTokens.SeekHaloDragging,
+                )
             },
             track = { sliderState ->
-                SeekTrack(
+                EditorialSliderTrack(
                     sliderState = sliderState,
                     activeColor = activeColor,
-                    inactiveColor = inactiveTrackColor
+                    inactiveColor = inactiveTrackColor,
+                    trackHeight = PlayerLayoutTokens.SeekTrackHeight,
                 )
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .designBounds(PlayerLayoutTokens.SeekBarHeight, PlayerLayoutTokens.SeekThumbInset)
+                .editorialSliderBounds(PlayerLayoutTokens.SeekBarHeight, PlayerLayoutTokens.SeekThumbInset)
                 .semantics {
                     contentDescription = seekDescription
                     stateDescription = seekState
@@ -223,69 +220,6 @@ internal fun SeekBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-/**
- * Near-zero-width thumb. M3 still gives it its 4 dp minimum handle width, which insets the
- * track by 2 dp per side; [designBounds] cancels that inset. The dot and its halo are drawn
- * around the narrow box, centred on the exact position.
- */
-@Composable
-private fun SeekThumb(color: Color, haloColor: Color, haloWidth: Dp) {
-    Box(
-        modifier = Modifier
-            .width(0.dp)
-            .height(PlayerLayoutTokens.SeekThumb + PlayerLayoutTokens.SeekHaloDragging * 2)
-            .drawBehind {
-                val thumbRadius = PlayerLayoutTokens.SeekThumb.toPx() / 2f
-                drawCircle(color = haloColor, radius = thumbRadius + haloWidth.toPx(), center = center)
-                drawCircle(color = color, radius = thumbRadius, center = center)
-            }
-    )
-}
-
-/** 4 dp rounded track: the full inactive bar, then the played part in [activeColor]. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SeekTrack(sliderState: SliderState, activeColor: Color, inactiveColor: Color) {
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(PlayerLayoutTokens.SeekTrackHeight)
-    ) {
-        val fraction = sliderState.coercedValueAsFraction.coerceIn(0f, 1f)
-        val corner = CornerRadius(size.height / 2f, size.height / 2f)
-        drawRoundRect(color = inactiveColor, cornerRadius = corner)
-        if (fraction > 0f) {
-            drawRoundRect(
-                color = activeColor,
-                topLeft = Offset.Zero,
-                size = Size(size.width * fraction, size.height),
-                cornerRadius = corner
-            )
-        }
-    }
-}
-
-/**
- * Fits the M3 slider to the design box.
- *
- * Vertically, the slider keeps its own 48 dp touch height but reports only [height] to
- * the parent, centred on it, so the column spacing follows the 16 dp visual height while
- * the touch area overlaps the gaps above and below. Horizontally, it is widened by
- * [thumbInset] on each side, which cancels M3's half-thumb track inset so the track runs
- * edge to edge as in the design.
- */
-private fun Modifier.designBounds(height: Dp, thumbInset: Dp): Modifier = layout { measurable, constraints ->
-    val insetPx = thumbInset.roundToPx()
-    val width = constraints.maxWidth
-    val placeable = measurable.measure(
-        Constraints.fixedWidth(width + insetPx * 2).copy(minHeight = 0, maxHeight = Constraints.Infinity)
-    )
-    val reportedHeight = height.roundToPx()
-    layout(width, reportedHeight) {
-        placeable.place(-insetPx, (reportedHeight - placeable.height) / 2)
     }
 }
 
