@@ -41,7 +41,7 @@ import javax.inject.Singleton
  * scan time, bypassing the cached database. It covers incomplete tags and unprobed
  * lossy bitrates; unchanged documents reuse previously indexed bitrate metadata.
  *
- * For album art, [readEmbeddedArtUri] extracts the raw embedded picture bytes via
+ * For album art, `cacheEmbeddedArt` extracts the raw embedded picture bytes via
  * [MediaMetadataRetriever.getEmbeddedPicture] and writes them to a private JPEG file
  * in the app's cache directory. The returned `file://` URI can be stored in Room
  * and loaded by Coil as a first-class local source.
@@ -59,6 +59,12 @@ class MetadataFallbackReader @Inject constructor(
      * avoids triggering the fallback on files that were legitimately untagged by the user.
      */
     private val mediaStoreSentinelArtist = "<unknown>"
+
+    /**
+     * Striped locks serialising cover extraction per album (see [cacheEmbeddedArt]). A fixed
+     * array keeps memory bounded however many albums the library has.
+     */
+    private val artLocks = Array(ART_LOCK_STRIPES) { Any() }
 
     /**
      * Returns `true` when the given [ScannedAudioFile] needs a metadata probe:
@@ -225,20 +231,28 @@ class MetadataFallbackReader @Inject constructor(
      * the document. An existing cache file is reused without reading the picture. The bytes
      * go to a temporary file renamed into place, so a reader never sees a half-written cover.
      * Never throws: a missing or unreadable picture returns `null` and leaves the tags intact.
+     *
+     * Several tracks of one album may call this at once: when the first track tried has no
+     * picture, its siblings must still be tried. A per-album lock makes them take turns, so
+     * the first one with a picture writes the file and the others reuse it without reading
+     * their own picture. The cache directory can be evicted by the OS; a later scan simply
+     * extracts the cover again.
      */
     private fun MediaMetadataRetriever.cacheEmbeddedArt(albumId: Long): String? {
         val cacheFile = embeddedArtCacheFile(albumId)
-        if (cacheFile.exists()) return cacheFile.toURI().toString()
         val partial = File(cacheFile.parentFile, "${cacheFile.name}.part")
-        return try {
-            val bytes = embeddedPicture ?: return null
-            cacheFile.parentFile?.mkdirs()
-            partial.writeBytes(bytes)
-            if (partial.renameTo(cacheFile) || cacheFile.exists()) cacheFile.toURI().toString() else null
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { partial.delete() }
+        return synchronized(artLocks[Math.floorMod(albumId, artLocks.size.toLong()).toInt()]) {
+            if (cacheFile.exists()) return@synchronized cacheFile.toURI().toString()
+            try {
+                val bytes = embeddedPicture ?: return@synchronized null
+                cacheFile.parentFile?.mkdirs()
+                partial.writeBytes(bytes)
+                if (partial.renameTo(cacheFile) || cacheFile.exists()) cacheFile.toURI().toString() else null
+            } catch (_: Exception) {
+                null
+            } finally {
+                runCatching { partial.delete() }
+            }
         }
     }
 
@@ -277,4 +291,8 @@ class MetadataFallbackReader @Inject constructor(
         return bps / 1_000
     }
 
+    private companion object {
+        /** Number of [artLocks]; more than the parallel reads, so unrelated albums rarely wait. */
+        const val ART_LOCK_STRIPES = 32
+    }
 }
