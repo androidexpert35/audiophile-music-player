@@ -14,7 +14,7 @@ Grouped by concern: `audio/` (`AudioTelemetry`, `AudioFormat`, `AudioCodec`,
 (`Track`, `Album`, `Artist` + `TrackArtistParser`, `TrackSortExt`), `playback/`
 (`PlaybackState`, `QueueState`, `RepeatMode`, `ShuffleMode`, `PersistedPlaybackState`),
 `lyrics/` (`Lyrics`, `LyricLine`), `library/` (`LikedSong`, `Playlist`, `PlaylistKind`,
-`RecentlyPlayedEntry`),
+`RecentlyPlayedEntry`, `RecentSearch`),
 `indexing/` (`MediaIndexingProgress`), and `common/` (`Resource`, `ResourceError`).
 
 Rules:
@@ -33,7 +33,7 @@ Rules:
 Contracts only — implementations live in Data. Current set includes
 `MusicRepository`, `PlaybackRepository`, `AudioTelemetryRepository`,
 `MediaIndexRepository`, `SettingsRepository`, `LikedSongsRepository`,
-`RecentlyPlayedRepository`, `LyricsRepository`, `RemoteImageRepository`,
+`RecentlyPlayedRepository`, `RecentSearchRepository`, `LyricsRepository`, `RemoteImageRepository`,
 `PlaybackPersistenceRepository`, `PlaylistRepository`.
 
 `PlaylistRepository` and `LikedSongsRepository` are separate domain contracts but share one Data
@@ -43,6 +43,9 @@ and Presentation can select system-playlist behaviour without depending on filen
 `RecentlyPlayedRepository` owns both recency ordering and persistent per-track
 play counts. `ObserveMostPlayedTracksUseCase` maps a caller-provided artist track
 collection into the live personal ranking without exposing Room rows to Presentation.
+
+`RecentSearchRepository` keeps the identities of items opened from Search. Presentation resolves
+them against its catalogue, so renamed items stay current and removed ones are skipped.
 
 - ✅ Return `Resource<T>` for one-shot operations or `Flow<T>` for streams.
 - ✅ Suspend functions for async one-shots; cold/hot `Flow` for observation.
