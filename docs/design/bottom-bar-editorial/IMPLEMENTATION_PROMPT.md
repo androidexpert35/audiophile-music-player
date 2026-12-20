@@ -26,7 +26,7 @@ run in the app. It shows the bar on Library, on Settings, and with no track load
 - The mockup frame is **390 px** wide, like every Editorial mockup in `docs/design/`. Read
   1 px as 1 dp, and a 1 px font size as 1 sp. Use the values as written.
 - **390 dp is the only reference width allowed in this app.** Today the code has two:
-  `libraryLayoutScale` uses 390, while `referenceLayoutScale` uses 411.43. Several screens do
+  `libraryLayoutScale` uses 390, while the former telemetry scale used a different width. Several screens do
   not scale at all. This prompt fixes that too (see "One scale for the whole app").
 - Never convert the values to 411 dp, and never use a plain dp value outside a scaled frame.
 
@@ -41,8 +41,7 @@ the width and the play button always 11.28 %.
 1. In `common/components/`, replace the content of `ReferenceLayoutScale.kt` with a single
    `appLayoutScale(widthDp) = (widthDp / 390f).coerceIn(0.8f, 1.15f)` and one
    `ReferenceLayoutWidthDp = 390f`. Delete `libraryLayoutScale`, `referenceLayoutScale` and
-   `telemetryLayoutScale`, and move their callers and tests to the new function. The number
-   411.43 must no longer appear as a reference width in the code, the tests or the docs.
+   `telemetryLayoutScale`, and move their callers and tests to the new function. 390 dp is the only reference width in the code, tests and docs.
 2. Add one shared `AppViewport` next to it, and make `LibraryViewport`, `SettingsViewport` and
    `TelemetryViewport` use it instead of repeating the density code. It provides:
    - `LocalDensity` = `Density(system.density * scale, fontScale)`. The user's font scale is
@@ -60,7 +59,7 @@ the width and the play button always 11.28 %.
 4. Never nest two scaled frames: the scale would be applied twice. Each surface is scaled once,
    at its root. Gesture distances and insets stay in pixels.
 5. Apart from scaling, do not restyle those screens and do not change their dp values. Two
-   effects are expected: the telemetry sheet, until now on 411.43, becomes about 5 % larger,
+   effects are expected: the telemetry sheet, previously using the larger reference, becomes about 5 % larger,
    and unscaled screens change size slightly. Check that nothing clips at 360 dp with font
    scale 1.3.
 6. Protect the rule: a unit test for `appLayoutScale` at 300, 360, 384, 390, 411, 448.5 and

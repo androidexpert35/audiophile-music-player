@@ -1,123 +1,118 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 
 /**
- * Bottom navigation section of the floating composite panel.
+ * Icon-only shell navigation with a moving translucent selection indicator.
  *
- * Renders three minimalist nav items on the left — each with a white icon and an
- * Italian label — and the [AudioOutputControl] pill on the right. The entire bar
- * sits below the mini-player section inside the shared glassmorphism surface, so it
- * inherits the panel's background without its own container color.
- *
- * @param currentRoute The currently active navigation route, used to highlight the
- *   selected destination.
- * @param isPlayerOpen Whether the now-playing overlay is currently visible. Used to
- *   highlight the [BottomNavDestination.LIBRARY] (Riproduttore) item while the
- *   player is open.
- * @param onDestinationSelected Callback emitted when the user taps a destination item.
- * @param modifier Optional [Modifier] applied to the root row.
+ * @param currentRoute Active navigation route.
+ * @param isPlayerOpen Whether the now-playing overlay is visible.
+ * @param onDestinationSelected Callback when the user selects a destination.
+ * @param modifier Modifier for the row.
  */
 @Composable
 fun AppBottomNavBar(
     currentRoute: String?,
     isPlayerOpen: Boolean,
     onDestinationSelected: (BottomNavDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        BottomNavDestination.entries.forEach { destination ->
-            val selected = when (destination) {
-                // LIBRARY is selected when browsing catalogue, album/artist pages,
-                // or while the player overlay is open (player sits on top of library).
-                BottomNavDestination.LIBRARY -> {
-                    isPlayerOpen ||
-                        currentRoute == destination.route ||
-                        currentRoute?.startsWith(
-                            AppRoutes.AlbumOverview.routeDefinition.baseRoute
-                        ) == true ||
-                        currentRoute?.startsWith(
-                            AppRoutes.ArtistDescription.routeDefinition.baseRoute
-                        ) == true ||
-                        currentRoute?.startsWith(
-                            AppRoutes.PlaylistOverview.routeDefinition.baseRoute
-                        ) == true
-                }
-                BottomNavDestination.SETTINGS -> currentRoute in AppRoutes.settingsRoutes
-                else -> currentRoute == destination.route
-            }
+    val tokens = ShellEditorialTokens
+    val selected = when {
+        isPlayerOpen || currentRoute == BottomNavDestination.LIBRARY.route ||
+            currentRoute?.startsWith(AppRoutes.AlbumOverview.routeDefinition.baseRoute) == true ||
+            currentRoute?.startsWith(AppRoutes.ArtistDescription.routeDefinition.baseRoute) == true ||
+            currentRoute?.startsWith(AppRoutes.PlaylistOverview.routeDefinition.baseRoute) == true ->
+            BottomNavDestination.LIBRARY
+        currentRoute in AppRoutes.settingsRoutes -> BottomNavDestination.SETTINGS
+        else -> BottomNavDestination.entries.firstOrNull { it.route == currentRoute }
+    }
 
-            // weight(1f) distributes each item equally across the available width
-            // so SpaceBetween produces a perfectly balanced three-column layout.
-            BottomNavItem(
-                destination = destination,
-                selected = selected,
-                onClick = { onDestinationSelected(destination) },
-                modifier = Modifier.weight(1f)
+    BoxWithConstraints(modifier.fillMaxWidth().height(tokens.TabHeight)) {
+        val columnWidth = maxWidth / BottomNavDestination.entries.size
+        val targetOffset = columnWidth * ((selected?.ordinal ?: 0) + 0.5f) - tokens.DropletWidth / 2
+        if (selected != null) {
+            val offset by animateDpAsState(
+                targetValue = targetOffset,
+                animationSpec = tween(MotionTokens.DurationMedium, easing = MotionTokens.EasingStandard),
+                label = "tab droplet",
+            )
+            Box(
+                Modifier.align(Alignment.CenterStart).offset(x = offset)
+                    .size(tokens.DropletWidth, tokens.DropletHeight)
+                    .drawWithCache {
+                        val radius = CornerRadius(tokens.DropletCorner.toPx())
+                        val outer = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height), radius)) }
+                        val shifted = Path().apply {
+                            addRoundRect(
+                                RoundRect(Rect(0f, tokens.DropletHighlight.toPx(), size.width, size.height + tokens.DropletHighlight.toPx()), radius)
+                            )
+                        }
+                        val highlight = Path.combine(PathOperation.Difference, outer, shifted)
+                        onDrawBehind {
+                            drawPath(outer, AudiophileOnSurface.copy(alpha = tokens.DropletAlpha))
+                            drawPath(highlight, Color.White.copy(alpha = tokens.DropletHighlightAlpha))
+                        }
+                    }
             )
         }
-    }
-}
 
-/**
- * Single minimalist navigation item shown inside [AppBottomNavBar].
- *
- * Renders the destination's icon above its Italian label. The icon and label
- * tint shifts from [MaterialTheme.colorScheme.onSurfaceVariant] to
- * [MaterialTheme.colorScheme.primary] when selected.
- *
- * @param destination The destination this item represents.
- * @param selected Whether this item corresponds to the active route.
- * @param onClick Callback emitted when the item is tapped.
- * @param modifier Optional [Modifier] applied to the column.
- */
-@Composable
-private fun BottomNavItem(
-    destination: BottomNavDestination,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            painter = painterResource(destination.iconRes),
-            contentDescription = stringResource(destination.labelRes),
-            tint = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.size(24.dp)
-        )
+        Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
+            BottomNavDestination.entries.forEach { destination ->
+                val isSelected = destination == selected
+                val tint by animateColorAsState(
+                    if (isSelected) AudiophilePrimary else AudiophileOnSurfaceVariant,
+                    animationSpec = tween(MotionTokens.DurationShort),
+                    label = "tab tint",
+                )
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onDestinationSelected(destination) },
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(destination.iconRes),
+                        contentDescription = stringResource(destination.labelRes),
+                        tint = tint,
+                        modifier = Modifier.size(tokens.TabIcon),
+                    )
+                }
+            }
+        }
     }
 }

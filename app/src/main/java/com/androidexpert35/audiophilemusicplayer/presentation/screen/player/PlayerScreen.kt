@@ -56,6 +56,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.playback.QueueStat
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.RepeatMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.ShuffleMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlaybackControls
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerArtworkCarousel
@@ -131,25 +132,27 @@ fun PlayerScreen(
             isOpen = isOpen,
             onDismissRequest = onDismissRequest
         ) {
-            AppBaseScreen(
-                uiState = uiState,
-                onErrorDialogDismiss = viewModel::dismissErrorPopup,
-                loadingType = BaseLoadingType.NONE,
-                statusBarColor = Color.Transparent,
-                useLightStatusIcons = true,
-                containerColor = Color.Transparent,
-                content = { model ->
-                    PlayerContent(
-                        model = model,
-                        positionState = positionState,
-                        telemetryState = telemetryState,
-                        lyricsState = lyricsState,
-                        snackbarHostState = snackbarHostState,
-                        onDismissRequest = onDismissRequest,
-                        onEvent = viewModel::onEvent
-                    )
-                }
-            )
+            AppViewport(Modifier.fillMaxSize()) {
+                AppBaseScreen(
+                    uiState = uiState,
+                    onErrorDialogDismiss = viewModel::dismissErrorPopup,
+                    loadingType = BaseLoadingType.NONE,
+                    statusBarColor = Color.Transparent,
+                    useLightStatusIcons = true,
+                    containerColor = Color.Transparent,
+                    content = { model ->
+                        PlayerContent(
+                            model = model,
+                            positionState = positionState,
+                            telemetryState = telemetryState,
+                            lyricsState = lyricsState,
+                            snackbarHostState = snackbarHostState,
+                            onDismissRequest = onDismissRequest,
+                            onEvent = viewModel::onEvent
+                        )
+                    }
+                )
+            }
         }
     }
 }

@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
@@ -76,10 +75,12 @@ internal fun SmoothModalBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
-            val columnScope = this
-            // Restore the app's motion for everything inside the sheet.
+            val sheetScope = this
+            // Restore the app's motion and viewport for everything inside the separate window.
             MaterialTheme(motionScheme = appMotionScheme) {
-                columnScope.content()
+                RestoreViewportDensity {
+                    sheetScope.content()
+                }
             }
         }
     }
@@ -104,7 +105,7 @@ internal fun SmoothModalBottomSheet(
 @Composable
 internal fun rememberSmoothSheetState(dismissDistance: Dp? = null): SheetState {
     val distance by rememberUpdatedState(dismissDistance)
-    val density by rememberUpdatedState(LocalDensity.current)
+    val density by rememberUpdatedState(currentSystemDensity())
     val windowHeightPx by rememberUpdatedState(
         LocalWindowInfo.current.containerSize.height.toFloat()
     )

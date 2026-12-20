@@ -7,8 +7,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRout
 /**
  * Enumeration of bottom navigation destinations in the floating composite panel.
  *
- * Three destinations are displayed left-to-right with Italian/English labels
- * and minimalist icons:
+ * Three destinations are displayed as line icons, with localized accessibility labels:
  * 1. **Library** — opens the music catalogue screen.
  * 2. **Cerca** — opens the search screen.
  * 3. **Impostazioni** — opens the settings screen.

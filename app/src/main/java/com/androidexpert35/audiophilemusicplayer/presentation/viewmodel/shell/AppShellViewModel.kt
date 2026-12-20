@@ -8,7 +8,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PausePlaybackUse
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentlyPlayedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ResumePlaybackUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SkipNextUseCase
-import com.androidexpert35.audiophilemusicplayer.domain.usecase.SkipPreviousUseCase
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.common.PlaybackStrings
 import com.tony.coreui.data.strings.StringResolver
 import com.tony.coreui.domain.resource.Resource
@@ -20,7 +19,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -29,7 +27,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -49,7 +46,6 @@ import javax.inject.Inject
  * @property pausePlaybackUseCase Pauses the current track.
  * @property resumePlaybackUseCase Resumes from the paused position.
  * @property skipNextUseCase Advances to the next track in the queue.
- * @property skipPreviousUseCase Returns to the previous track in the queue.
  * @property observePlaybackStateUseCase Observes playback state changes.
  * @property recordRecentlyPlayedUseCase Persists a play event when a new track starts.
  * @property navigationManager Provides the current route and dispatches navigation commands.
@@ -59,7 +55,6 @@ class AppShellViewModel @Inject constructor(
     private val pausePlaybackUseCase: PausePlaybackUseCase,
     private val resumePlaybackUseCase: ResumePlaybackUseCase,
     private val skipNextUseCase: SkipNextUseCase,
-    private val skipPreviousUseCase: SkipPreviousUseCase,
     private val observePlaybackStateUseCase: ObservePlaybackStateUseCase,
     private val recordRecentlyPlayedUseCase: RecordRecentlyPlayedUseCase,
     private val navigationManager: NavigationManager,
@@ -89,31 +84,13 @@ class AppShellViewModel @Inject constructor(
     /**
      * Single shared subscription to the playback engine state.
      *
-     * Both the main shell model and [positionFlow] subscribe to this one hot
-     * flow, avoiding two separate binder connections to the MediaController.
+     * Shared by shell model and recently-played history tracking.
      */
     private val sharedPlaybackFlow = observePlaybackStateUseCase()
         .shareIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             replay = 1
-        )
-
-    /**
-     * Dedicated position + duration stream for the mini-player progress indicator.
-     *
-     * Served independently from [AppShellUiModel] so that position ticks (~4 Hz
-     * during playback) do NOT rebuild [AppShellUiModel] and recompose [AppShell]
-     * or [AppBottomNavBar] on every update. Only the [LinearProgressIndicator]'s
-     * draw pass re-runs when this flow emits.
-     */
-    val positionFlow: StateFlow<Pair<Long, Long>> = sharedPlaybackFlow
-        .map { state -> state.positionMs to state.durationMs }
-        .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = 0L to 0L
         )
 
     init {
@@ -124,7 +101,6 @@ class AppShellViewModel @Inject constructor(
         when (event) {
             is AppShellUiEvent.TogglePlayPause -> togglePlayPause()
             is AppShellUiEvent.SkipNext -> executePlaybackCommand { skipNextUseCase() }
-            is AppShellUiEvent.SkipPrevious -> executePlaybackCommand { skipPreviousUseCase() }
             // Open the full-screen overlay; no navigation — the player is an overlay
             // above the NavHost so the library stays in composition behind it.
             is AppShellUiEvent.MiniPlayerClicked -> _isPlayerOpen.value = true
@@ -152,8 +128,7 @@ class AppShellViewModel @Inject constructor(
      *
      * Position-only playback state ticks are suppressed via [distinctUntilChanged]
      * so that the 4 Hz position updates do NOT rebuild the model or trigger
-     * recomposition of [AppShell] and [AppBottomNavBar]. The progress bar in
-     * [MiniPlayerBar] receives its position from [positionFlow] instead.
+     * recomposition of the shell or navigation bar.
      */
     private fun observeShellState() {
         // Auto-close the overlay whenever the nav back-stack changes so that

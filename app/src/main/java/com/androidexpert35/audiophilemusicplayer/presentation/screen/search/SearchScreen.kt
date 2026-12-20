@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppTopBar
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryAlbumRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryArtistRow
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
@@ -70,18 +71,20 @@ fun SearchScreen(viewModel: SearchViewModel = hiltViewModel()) {
         }
     }
 
-    AppBaseScreen(
-        uiState = uiState,
-        onErrorDialogDismiss = viewModel::dismissErrorPopup,
-        // The search screen loads silently in the background — avoid a fullscreen spinner
-        // for data that arrives within milliseconds from the Room cache.
-        loadingType = BaseLoadingType.NONE
-    ) { model ->
-        SearchContent(
-            model = model,
-            snackbarHostState = snackbarHostState,
-            onEvent = viewModel::onEvent
-        )
+    AppViewport(Modifier.fillMaxSize()) {
+        AppBaseScreen(
+            uiState = uiState,
+            onErrorDialogDismiss = viewModel::dismissErrorPopup,
+            // The search screen loads silently in the background — avoid a fullscreen spinner
+            // for data that arrives within milliseconds from the Room cache.
+            loadingType = BaseLoadingType.NONE
+        ) { model ->
+            SearchContent(
+                model = model,
+                snackbarHostState = snackbarHostState,
+                onEvent = viewModel::onEvent
+            )
+        }
     }
 }
 

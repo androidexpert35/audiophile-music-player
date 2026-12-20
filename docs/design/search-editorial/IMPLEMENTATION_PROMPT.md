@@ -43,7 +43,7 @@ run in the app.
 - Scale **once**, at the root of the screen. Never nest two scaled frames, and convert
   `LocalShellBottomPadding` only once. If `SearchScreen` is already wrapped, keep that wrapper.
 - Keep the user's font scale, as Library does. The snackbar stays outside the scaled frame.
-- Never convert the values to 411 dp, and never use `referenceLayoutScale` here.
+- Never convert the values to 411 dp, and use the shared `AppViewport` here.
 
 ## Specification (dp / sp at 390 dp)
 Typeface: `EditorialRoboto`; `EditorialRobotoMono` for the technical specs. Colours: background
