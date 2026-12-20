@@ -26,7 +26,7 @@ Conventions:
 Current impls: `MusicRepositoryImpl`, `MediaIndexRepositoryImpl`,
 `PlaybackRepositoryImpl`, `PlaybackPersistenceRepositoryImpl`,
 `AudioTelemetryRepositoryImpl`,
-`RecentlyPlayedRepositoryImpl`, `LyricsRepositoryImpl`, `RemoteImageRepositoryImpl`,
+`RecentlyPlayedRepositoryImpl`, `RecentSearchRepositoryImpl`, `LyricsRepositoryImpl`, `RemoteImageRepositoryImpl`,
 `SettingsRepositoryImpl`, `PlaylistRepositoryImpl`.
 
 `PlaybackRepositoryImpl.releaseUsbAudio()` crosses the Media3 boundary through the
@@ -56,20 +56,26 @@ original document via the SAF permission already granted on its parent tree (`Co
 ## Room persistence (`data/local/`)
 
 `AudiophileDatabase` (file `audiophile_music.db`) is the local cache and the source of
-truth for indexed library, session state, liked songs, playback history/counts, and lyrics.
+truth for indexed library, session state, liked songs, playback history/counts, the items
+opened from Search, and lyrics.
 
 - **Entities** (`entity/`): `TrackEntity` (including source year, genre, and composer
   metadata), `AlbumEntity`, `ArtistEntity`,
   `LibraryIndexStateEntity`, `PlaybackStateEntity`, `LikedSongEntity`,
-  `RecentlyPlayedEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`.
+  `RecentlyPlayedEntity`, `RecentSearchEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`.
 - **DAOs** (`dao/`): `LibraryIndexDao`, `PlaybackStateDao`, `LikedSongDao`,
-  `RecentlyPlayedDao`, `LyricsCacheDao`, `ImportedPlaylistDao`. Provided in `AppModule`.
+  `RecentlyPlayedDao`, `RecentSearchDao`, `LyricsCacheDao`, `ImportedPlaylistDao`. Provided in `AppModule`.
 - **Converters** (`converter/`): `LongListTypeConverter` (queue ID lists),
   `StringListTypeConverter` (imported-playlist track URIs).
 
+`recent_searches` holds what the listener **opened** from Search (never typed text): kind + item
+key, where the key is the ID of an album or track and the **name** of an artist. `record` stores
+and trims to 10 in one transaction with strictly increasing timestamps. Failures become values:
+an empty history must never block search, navigation or playback.
+
 ### Migrations are mandatory
-Current schema **version is 15** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_14_15`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 16** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_15_16`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.

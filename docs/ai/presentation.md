@@ -190,6 +190,26 @@ scaled unit. The snackbar uses the original density, while dialogs inherit the s
 `TrackArtworkCard` is the shared artwork-first track card for the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
 fallback, and uses the existing HD badge for lossless tracks; do not create a parallel grid card.
 
+### Search "Editorial" layout
+
+Reference: `docs/design/search-editorial/` (idle, results and no-results mockups at 390 dp).
+`SearchScreen` applies the 390 dp viewport once; `SearchPage` draws one `LazyColumn` inside it.
+
+- The title and `SearchInputBar` (a `BasicTextField` pill) scroll with the content. The keyboard
+  opens only on a tap; the Search key, a finger drag and opening a result close it, the clear
+  cross keeps the focus. A new query returns the list to the top.
+- **Idle:** up to three recent items and the genre tiles. **Results:** artists, album covers,
+  `EditorialTrackRow` without menu actions (no ⋮ is drawn). While the library loads only the
+  title and the field are shown.
+- `SearchCatalogue` indexes the library once, off the main thread: genre tiles, artist covers and
+  ID lookups. Never compute them per keystroke. `SearchViewModel.patchModel` is the only way to
+  update the state, so playback, photos, recents and the filter never drop each other's fields.
+- MediaStore gives every album an artwork address even without artwork, so tiles and the artist
+  mosaic receive **candidates** and move on when one fails (`ArtistAlbumArtwork.onUnavailable`).
+- `GenreScrim` keeps the 60/45/0 % scrim of the design and strengthens it only under the name on
+  light covers, up to 4.5:1.
+- `ArtistAlbumMosaic` is shared with the Artist hero; `SectionHeader` takes an optional count.
+
 ### Album overview "Editorial" layout
 
 Reference: `docs/design/album-editorial/album-mockup.html` and its implementation prompt.

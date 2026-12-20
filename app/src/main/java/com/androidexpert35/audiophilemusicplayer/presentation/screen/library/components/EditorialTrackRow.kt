@@ -45,6 +45,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRob
  * cover. Everything is drawn with plain fills and borders (no glass or blur) so a long
  * list scrolls smoothly; the spec text is memoised per track.
  *
+ * Without any menu action the ⋮ button is left out and the spec ends at the row's inset.
+ *
  * @param track Track rendered in the row.
  * @param isCurrentlyPlaying Whether this row is the track loaded in playback.
  * @param onClick Starts playback of this track within the visible list.
@@ -79,6 +81,9 @@ internal fun EditorialTrackRow(
     val subtitle = remember(track.artistName, track.albumTitle) {
         listOf(track.artistName, track.albumTitle).filter(String::isNotBlank).joinToString(" · ")
     }
+    val hasMenu = onPlayNextClick != null || onAddToQueueClick != null ||
+        onAddToPlaylistClick != null || onGoToAlbumClick != null ||
+        onGoToArtistClick != null || onToggleLikeClick != null
     val rowShape = RoundedCornerShape(LibraryEditorialTokens.TrackRowCorner)
     val coverShape = RoundedCornerShape(LibraryEditorialTokens.TrackCoverCorner)
     val primary = MaterialTheme.colorScheme.primary
@@ -99,7 +104,7 @@ internal fun EditorialTrackRow(
             .clickable(onClick = onClick)
             .padding(
                 start = LibraryEditorialTokens.TrackRowInset,
-                end = if (rank != null) LibraryEditorialTokens.TrackRowInset else 0.dp,
+                end = if (rank != null || !hasMenu) LibraryEditorialTokens.TrackRowInset else 0.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.TrackRowGap),
@@ -174,9 +179,7 @@ internal fun EditorialTrackRow(
 
         // The design's 32 × 44 dp ⋮ target; the Material 48 dp minimum is released so the
         // narrow trigger does not steal width from the title.
-        if (rank == null || onPlayNextClick != null || onAddToQueueClick != null ||
-            onAddToPlaylistClick != null || onGoToAlbumClick != null ||
-            onGoToArtistClick != null || onToggleLikeClick != null) {
+        if (hasMenu) {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 TrackOptionsMenu(
                     onPlayNext = onPlayNextClick,
