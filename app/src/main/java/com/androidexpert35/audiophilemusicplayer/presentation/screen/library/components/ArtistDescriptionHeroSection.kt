@@ -112,6 +112,9 @@ private fun ArtistAlbumMosaic(albums: List<Album>, modifier: Modifier) {
                 row.forEach { album ->
                     ArtistAlbumArtwork(album, Modifier.weight(1f).fillMaxHeight())
                 }
+                if (covers.size == 3 && row.size == 1) {
+                    Spacer(Modifier.weight(1f).fillMaxHeight())
+                }
             }
         }
     }

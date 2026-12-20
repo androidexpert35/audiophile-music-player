@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +28,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
 @Composable
 internal fun ArtistEditorialBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.size(44.dp).glassCapsule(MaterialTheme.colorScheme.onSurface)
-            .clickable(role = Role.Button, onClick = onBack),
+        modifier = modifier.clickable(role = Role.Button, onClick = onBack)
+            .minimumInteractiveComponentSize().size(44.dp)
+            .glassCapsule(MaterialTheme.colorScheme.onSurface),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

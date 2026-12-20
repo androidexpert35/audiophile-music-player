@@ -27,14 +27,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.TrackOptionsMenu
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
 /** Width of each track tile in the popular-songs horizontal scroll. */
 private val TrackCardWidth = 140.dp
@@ -43,11 +40,11 @@ private val TrackCardWidth = 140.dp
 private val TrackCardArtHeight = 116.dp
 
 /**
- * Reusable artwork-first tile for artist popular songs and Library track grids.
+ * Reusable artwork-first tile for Library track grids.
  *
  * Renders album artwork with a music-note fallback, an optional rank badge and
  * contextual track menu, then title, optional artist name, duration, and the
- * same HD badge used by the artist's popular-songs row for lossless tracks.
+ * HD badge for lossless tracks.
  *
  * @param track Track whose metadata and artwork are rendered.
  * @param isCurrentlyPlaying Whether this tile represents the active playback track.

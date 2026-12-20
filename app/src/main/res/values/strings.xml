@@ -639,4 +639,6 @@
     <string name="album_editorial_artist">Artist</string>
     <string name="artist_editorial_overline">ARTIST</string>
     <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
+    <string name="artist_editorial_follow">Add artist to favorites</string>
+    <string name="artist_editorial_unfollow">Remove artist from favorites</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param leadingIcon Optional icon drawn before the label (full size only).
  * @param compact Whether to use the smaller filter-pill size.
  * @param enabled When `false` the pill is dimmed and ignores taps.
+ * @param ensureMinimumTouchTarget Whether to reserve the viewport's system touch target.
  * @param isSelected Selection state exposed to accessibility for toggle-like pills;
  *   `null` for plain action buttons.
  */
@@ -61,6 +63,7 @@ internal fun PillButton(
     compact: Boolean = false,
     isSelected: Boolean? = null,
     enabled: Boolean = true,
+    ensureMinimumTouchTarget: Boolean = false,
 ) {
     val (container, content) = when (style) {
         PillButtonStyle.PRIMARY -> MaterialTheme.colorScheme.primary to LibraryEditorialTokens.OnTeal
@@ -78,8 +81,20 @@ internal fun PillButton(
         LibraryEditorialTokens.PillHorizontalPadding
     }
 
+    val interaction = if (isSelected != null) {
+        Modifier.selectable(
+            selected = isSelected,
+            enabled = enabled,
+            role = Role.RadioButton,
+            onClick = onClick,
+        )
+    } else {
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    }
+
     Row(
         modifier = modifier
+            .then(if (ensureMinimumTouchTarget) interaction.minimumInteractiveComponentSize() else Modifier)
             .height(height)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
@@ -91,19 +106,7 @@ internal fun PillButton(
                     Modifier
                 },
             )
-            .then(
-                if (isSelected != null) {
-                    // Filter pills behave as one-of-many choices inside a selectableGroup.
-                    Modifier.selectable(
-                        selected = isSelected,
-                        enabled = enabled,
-                        role = Role.RadioButton,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                },
-            )
+            .then(if (ensureMinimumTouchTarget) Modifier else interaction)
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PillIconGap),

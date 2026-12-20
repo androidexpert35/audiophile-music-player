@@ -35,30 +35,33 @@ internal fun ArtistEditorialActions(
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = LibraryEditorialTokens.PagePadding),
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PillGap),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         PillButton(
             text = stringResource(R.string.artist_description_play_label),
             onClick = onPlay,
             style = PillButtonStyle.PRIMARY,
             leadingIcon = Icons.Rounded.PlayArrow,
+            ensureMinimumTouchTarget = true,
         )
         PillButton(
             text = stringResource(R.string.artist_description_shuffle_label),
             onClick = onShuffle,
             style = PillButtonStyle.OUTLINED,
             leadingIcon = Icons.Rounded.Shuffle,
+            ensureMinimumTouchTarget = true,
         )
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onFollow) {
             Icon(
                 imageVector = if (isFollowed) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = stringResource(
-                    if (isFollowed) R.string.artist_description_following_label
-                    else R.string.artist_description_follow_label
+                    if (isFollowed) R.string.artist_editorial_unfollow
+                    else R.string.artist_editorial_follow
                 ),
                 tint = if (isFollowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),

@@ -25,6 +25,12 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRob
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +97,7 @@ fun ArtistDescriptionScreen(
         }
     }
 
-    // Spotify-style edge-to-edge presentation: the transparent status bar overlays
+    // Edge-to-edge presentation: the transparent status bar overlays
     // a darkened strip of the hero and explicitly uses white system icons.
     AppBaseScreen(
         uiState = uiState,
@@ -133,8 +139,10 @@ private fun ArtistDescriptionContent(
     val shellBottomPadding = LocalShellBottomPadding.current
     val statusTopPx = WindowInsets.statusBars.getTop(LocalDensity.current)
     val tracksByAlbum = remember(model.allTracks) { model.allTracks.groupBy { it.albumId } }
+    val playingTrackId = rememberUpdatedState(model.currentPlayingTrackId)
 
-    Box(Modifier.fillMaxSize().background(AudiophileBlack)) {
+    Box(Modifier.fillMaxSize().background(AudiophileBlack)
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
         LibraryViewport(
             shellBottomPadding = shellBottomPadding,
             modifier = Modifier.fillMaxHeight().widthIn(max = 448.5.dp).fillMaxWidth()
@@ -169,10 +177,13 @@ private fun ArtistDescriptionContent(
                                 )
                             }
                             itemsIndexed(model.popularTracks.take(5), key = { _, track -> track.id }) { index, track ->
+                                val isPlaying by remember(track.id) {
+                                    derivedStateOf { playingTrackId.value == track.id }
+                                }
                                 EditorialTrackRow(
                                     track = track,
                                     rank = index + 1,
-                                    isCurrentlyPlaying = model.currentPlayingTrackId == track.id,
+                                    isCurrentlyPlaying = isPlaying,
                                     onClick = { onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) },
                                     modifier = Modifier.padding(horizontal = LibraryEditorialTokens.PagePadding),
                                 )

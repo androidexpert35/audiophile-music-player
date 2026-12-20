@@ -172,21 +172,21 @@ internal fun EditorialTrackRow(
         if (rank == null || onPlayNextClick != null || onAddToQueueClick != null ||
             onAddToPlaylistClick != null || onGoToAlbumClick != null ||
             onGoToArtistClick != null || onToggleLikeClick != null) {
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            TrackOptionsMenu(
-                onPlayNext = onPlayNextClick,
-                onAddToQueue = onAddToQueueClick,
-                onAddToPlaylist = onAddToPlaylistClick,
-                onGoToAlbum = onGoToAlbumClick,
-                onGoToArtist = onGoToArtistClick,
-                iconTint = secondary,
-                onToggleLike = onToggleLikeClick,
-                isLiked = isLiked,
-                modifier = Modifier
-                    .padding(end = 2.dp)
-                    .size(width = LibraryEditorialTokens.TrackMenuWidth, height = 44.dp),
-            )
-        }
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                TrackOptionsMenu(
+                    onPlayNext = onPlayNextClick,
+                    onAddToQueue = onAddToQueueClick,
+                    onAddToPlaylist = onAddToPlaylistClick,
+                    onGoToAlbum = onGoToAlbumClick,
+                    onGoToArtist = onGoToArtistClick,
+                    iconTint = secondary,
+                    onToggleLike = onToggleLikeClick,
+                    isLiked = isLiked,
+                    modifier = Modifier
+                        .padding(end = 2.dp)
+                        .size(width = LibraryEditorialTokens.TrackMenuWidth, height = 44.dp),
+                )
+            }
         }
     }
 }
