@@ -3,7 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,19 +187,9 @@ private fun TelemetrySheetContent(
  */
 @Composable
 private fun TelemetryViewport(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
-        val system = LocalDensity.current
-        val scale = telemetryLayoutScale(maxWidth.value)
-        val density = remember(system, scale) {
-            Density(system.density * scale, system.fontScale)
-        }
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            CompositionLocalProvider(
-                LocalDensity provides density,
-                LocalMinimumInteractiveComponentSize provides (48.dp / scale),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) { content() }
-            }
+    AppViewport(Modifier.fillMaxSize().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            content()
         }
     }
 }
