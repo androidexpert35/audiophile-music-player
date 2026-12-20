@@ -808,7 +808,10 @@ class LibraryViewModelTest {
         coEvery { addTrackToPlaylistUseCase.invoke(playlist.id, tracks.first()) } returns Resource.Success(Unit)
         viewModel.onEvent(LibraryUiEvent.ShowCreatePlaylistDialog)
         viewModel.onEvent(LibraryUiEvent.CreatePlaylist(playlist.name))
+        viewModel.onEvent(LibraryUiEvent.CreatePlaylist(playlist.name))
+        viewModel.onEvent(LibraryUiEvent.DismissPlaylistPicker)
         advanceUntilIdle()
+        coVerify(exactly = 1) { createPlaylistUseCase.invoke(playlist.name) }
         coVerify(exactly = 1) { addTrackToPlaylistUseCase.invoke(playlist.id, tracks.first()) }
         assertTrue(viewModel.uiState.value.data?.playlistPickerTrack == null)
     }

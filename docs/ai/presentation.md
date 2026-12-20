@@ -103,7 +103,7 @@ Keep system font scale by default; the shell and the fixed album/artist artboard
 out. The viewport converts shell clearance from system dp once and preserves the
 48 system dp minimum target. Insets and gesture measurements remain in pixels.
 A child window inherits the scale from its surface rather than measuring its narrower
-dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's separate window owner without introducing another layout frame. `AppAlertDialog` and `AppDropdownMenu` use it to scale their content. System-sized gesture thresholds use `currentSystemDensity()`; the viewport also preserves the physical minimum pointer hit target.
+dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's separate window owner without introducing another layout frame. The remaining `AppDropdownMenu` uses it for the generic output menu. Editorial windows apply `AppViewport` once inside their own window. System-sized gesture thresholds use `currentSystemDensity()`; the viewport also preserves the physical minimum pointer hit target.
 
 ## Shared shell & chrome (`presentation/screen/common/`)
 
@@ -127,8 +127,9 @@ dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's
 - `EditorialSliderParts` holds the slim thumb, track and layout box shared by the player `SeekBar`
   and the volume pill; each caller passes its own sizes.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
-- `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
-  add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle
+- `TrackOptionsMenu` owns the floating Editorial track/album options panel, with a source
+  header, optional in-place like, play-next, queue and playlist actions, and destination rows.
+  `TrackReorderState` owns the leading-handle
   drag gesture shared by playlist editing and the active queue editor.
 - The favorites collection uses the normal playlist row, navigation, detail, playback, and editing
   pipeline, but is excluded from the add-to-playlist picker because likes are changed through heart
@@ -151,6 +152,21 @@ produced any UI model. That observer must therefore seed an empty `LibraryUiMode
 the emission: SharedPreferences never re-emits an unchanged value, so a dropped first emission
 leaves the saved order lost until the next settings edit. It patches `UIState.data` through
 `updateUiData` so the initial catalogue load keeps owning the loading status.
+
+### Editorial menus, panels and sheets
+
+- `EditorialPanelSheet` hosts compact floating options and playlist/queue confirmations.
+- `EditorialPopover` anchors sort and player destination menus to screen-space trigger bounds.
+- `EditorialContentSheet` hosts the playlist picker, playback queue and DSP explanation sheets with
+  the shared `EditorialArtworkWash`.
+
+Measure each one on the 390 dp reference artboard with `AppViewport` once inside the modal
+window. Keep physical insets and pointer targets in system units, preserve system font scale, and
+use bundled `EditorialRoboto` / `EditorialRobotoMono` with `EditorialMenuTokens`.
+Keep the content frame independent of the window so `EditorialMenuGeometryTest` can verify
+measured dimensions at 360, 384, 390, 411 and 432 dp. Animate dismissal before dispatching
+the accepted action. The ViewModels retain pending playlist sources and serialize playlist writes.
+Generic error dialogs remain in the base screen; the out-of-scope output menu still uses `AppDropdownMenu`.
 
 ### Library "Editorial" layout
 
@@ -177,8 +193,8 @@ scaled unit. The snackbar uses the original density, while dialogs inherit the s
   `Track.dateAdded`, `LibraryRecentAlbumCard`) and "Le tue playlist" (`EditorialPlaylistRow`, track
   count + `PlaylistUiModel.totalDurationMs`). The "see all" links hide when their tab is hidden.
 - **Brani** `LibrarySongsListContent` + `LibrarySongsToolbar`: Riproduci / Casuale
-  (`PlayAllTracks` / `ShuffleTracks`, queue = `visibleTracks`), the sort label
-  (`LibrarySortMenuLabel`; its menu also holds the list/grid switch) and the quality pills.
+  (`PlayAllTracks` / `ShuffleTracks`, queue = `visibleTracks`), the fixed Ordina (Sort) label
+  (`LibrarySortMenuLabel`; its popover holds the current sort and list/grid switch) and the quality pills.
   `LibraryQualityFilter` is UDF state (`SetQualityFilter` → `LibraryUiModel.qualityFilter`), applied
   in `visibleTracks` on top of the facet filter, so rows, letter groups and the queue agree.
   `AudioFormat.toLibraryTrackQuality()` classifies DSD, Hi-Res (lossless above 16 bit or 48 kHz),
@@ -194,7 +210,7 @@ scaled unit. The snackbar uses the original density, while dialogs inherit the s
   (static when the animator duration scale is 0). Keep the per-row `derivedStateOf` over the
   playing-id provider and keep list items free of glass/blur.
 - **Album / Artisti / Playlist / metadata** keep their content with the Editorial type scale and
-  radii: flat rows (no card or elevation), `LibrarySortToggleRow` reduced to the sort label.
+  radii: flat rows (no card or elevation), `LibrarySortToggleRow` shares the same fixed Ordina (Sort) pill and popover.
 
 `TrackArtworkCard` is the shared artwork-first track card for the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
 fallback, and uses the existing HD badge for lossless tracks; do not create a parallel grid card.

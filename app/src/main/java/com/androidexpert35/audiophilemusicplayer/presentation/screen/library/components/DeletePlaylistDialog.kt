@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.androidexpert35.audiophilemusicplayer.R
@@ -33,7 +34,7 @@ internal fun DeletePlaylistContent(name: String, artwork: List<String>, count: I
     val t = EditorialMenuTokens
     Column(Modifier.fillMaxWidth().padding(t.PlaylistInset)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderGap)) {
-            PlaylistArtwork(PlaylistKind.STANDARD, artwork, Modifier.size(t.PlaylistCover), RoundedCornerShape(t.OptionCoverRadius))
+            PlaylistArtwork(PlaylistKind.STANDARD, artwork, Modifier.size(t.PlaylistCover).testTag("editorial-playlist-artwork"), RoundedCornerShape(t.OptionCoverRadius))
             Column {
                 Text(name, style = editorialMenuTextStyle(t.ButtonText, t.ButtonLine, FontWeight.SemiBold))
                 Text(editorialPlaylistSummary(count, duration), style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine), color = AudiophileOnSurfaceVariant)

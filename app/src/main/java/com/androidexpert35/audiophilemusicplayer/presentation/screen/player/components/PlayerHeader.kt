@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -182,7 +183,7 @@ private fun DestinationRow(name: String, caption: String, album: Boolean, artwor
     val t=EditorialMenuTokens
     Row(Modifier.fillMaxWidth().heightIn(min=t.GoToRow).clip(RoundedCornerShape(t.SortRadius)).clickable(onClick=onClick)
         .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(t.GoToCover).clip(if(album) RoundedCornerShape(10.dp) else CircleShape)
+        Box(Modifier.size(t.GoToCover).then(if (album) Modifier.testTag("editorial-cover:$name") else Modifier).clip(if(album) RoundedCornerShape(10.dp) else CircleShape)
             .background(AudiophileSurfaceContainer),contentAlignment=Alignment.Center) {
             Icon(if(album) EditorialMenuIcons.Album else EditorialMenuIcons.Person,null,Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
             if(album && artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)

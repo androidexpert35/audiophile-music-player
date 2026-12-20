@@ -278,16 +278,13 @@
     <string name="settings_sue_unavailable_description">Enabled, but unavailable — this build could not initialize the native SUE pipeline.</string>
     <string name="settings_sue_status_codec">Source codec: %1$s</string>
     <string name="settings_sue_status_profile">Profile: %1$s</string>
-    <string name="dialog_lossy_restorer_title">How it works: Lossy Restorer</string>
     <string name="dialog_lossy_restorer_body">Lossy compression (MP3, AAC, Opus…) permanently deletes high-frequency detail and can narrow the stereo image to save space.\n\nThis engine does not use "AI magic" — it is purely mathematical DSP that scales its intensity to how much damage the source codec and bitrate actually did.\n\n• Synthesizes the missing high-frequency harmonics.\n• Widens the stereo field on the most heavily compressed sources, where it has collapsed the most.\n• Smooths intermodulation artifacts with a gentle low-pass, then closes with a true-peak limiter so every added stage stays clipping-free.\n\nClean, high-bitrate lossy files may need little or no processing and are automatically bypassed — as are lossless files, to preserve bit-perfect playback.</string>
 
     <!-- Hi-Res Dynamic Remaster — Lossless Engine -->
     <string name="settings_hires_remaster_title">Hi-Res Dynamic Remaster</string>
     <string name="settings_hires_remaster_enabled_description">Gently expands dynamics and oversamples lossless sources up to 96kHz; already-hi-res tracks are left untouched.</string>
     <string name="settings_hires_remaster_disabled_description">Hi-Res Dynamic Remaster is disabled.</string>
-    <string name="dialog_hires_remaster_title">How it works: Hi-Res Remaster</string>
     <string name="dialog_hires_remaster_body">Modern music is often over-compressed in the studio to sound louder (the Loudness War), sacrificing dynamic punch.\n\nThis engine works only on lossless sources (FLAC, ALAC, WAV…) that aren\'t already native hi-res — those are left completely untouched. On eligible tracks it acts as a mastering chain.\n\n• Applies a gentle upward expansion to transients — never compression — so drum hits and peaks regain up to ~2.5dB of the punch flattened by loudness-war mastering, while quiet passages stay untouched.\n• Oversamples the source (44.1→88.2kHz or 48→96kHz) so the expansion and limiting stages have clean headroom to work in.\n• Closes with a true-peak limiter so the added dynamics and the oversampling never clip, with the initial gain automatically tucked in based on the track\'s own peak level.\n\nLossy files are unaffected by this engine — they go through the Restorer instead.</string>
-    <string name="dialog_btn_understood">Got it</string>
 
     <string name="settings_usb_device_title">USB DAC</string>
     <string name="settings_usb_device_none">No compatible USB DAC connected</string>
@@ -461,7 +458,6 @@
     <string name="playlist_create_description">Give your playlist a name</string>
     <string name="playlist_name_label">Playlist name</string>
     <string name="playlist_picker_title">Add to playlist</string>
-    <string name="playlist_picker_description">Choose where to save this track</string>
     <string name="playlist_picker_empty">Create a playlist before adding tracks to it.</string>
     <string name="cd_close_playlist_picker">Close playlist selector</string>
     <string name="playlist_add_track_action">Add to playlist</string>

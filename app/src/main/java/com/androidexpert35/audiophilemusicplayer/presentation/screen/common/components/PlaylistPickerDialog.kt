@@ -5,8 +5,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,17 +40,16 @@ fun PlaylistPickerDialog(
     retry: Int = 0,
 ) {
     key(retry) {
-    var selected by remember { mutableStateOf<String?>(null) }
-    var actionClosing by remember { mutableStateOf(false) }
-    EditorialContentSheet({ if (!actionClosing) onDismiss() }, "playlist-picker", artwork = album?.artUri ?: track?.let { rememberTrackArtworkData(it) }) { close ->
-        PlaylistPickerContent(playlists, track, album, selected, { close {} }, { actionClosing = true; close(onCreate) }) { id ->
-            if (selected == null) {
-                selected = id
-                actionClosing = true
-                close { onPlaylistSelected(id) }
+        var selected by remember { mutableStateOf<String?>(null) }
+        EditorialContentSheet(
+            onDismiss, "playlist-picker",
+            artwork = album?.artUri ?: track?.let { rememberTrackArtworkData(it) },
+            dismissOnAction = false,
+        ) { close ->
+            PlaylistPickerContent(playlists, track, album, selected, { close(onDismiss) }, { close(onCreate) }) { id ->
+                if (selected == null && close { onPlaylistSelected(id) }) selected = id
             }
         }
-    }
     }
 }
 
@@ -73,7 +73,10 @@ internal fun editorialPlaylistSummary(count: Int, duration: Long): String {
 internal fun PlaylistPickerContent(playlists: List<PlaylistUiModel>, track: Track?, album: Album?,
     selected: String?, onDismiss: () -> Unit, onCreate: () -> Unit, onSelected: (String) -> Unit) {
     val t = EditorialMenuTokens
-    Column(Modifier.fillMaxWidth().heightIn(min = t.PlaylistPickerHeight).verticalScroll(rememberScrollState())) {
+    val destinations = remember(playlists) { playlists.selectablePlaylistDestinations() }
+    LazyColumn(Modifier.fillMaxWidth().heightIn(min = t.PlaylistPickerHeight)) {
+        item("header") {
+            Column {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.playlist_picker_title), Modifier.weight(1f), style = editorialMenuTextStyle(t.PlaylistTitleText, t.PlaylistTitleLine, FontWeight.ExtraBold, t.PickerTitleTracking))
         EditorialCircleButton(EditorialMenuIcons.Close, stringResource(R.string.cd_close_playlist_picker), onDismiss)
@@ -81,8 +84,8 @@ internal fun PlaylistPickerContent(playlists: List<PlaylistUiModel>, track: Trac
     Spacer(Modifier.height(t.OptionHeaderGap))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val shape = RoundedCornerShape(t.OptionHeaderPadding)
-        if (album != null) ArtistAlbumArtwork(album, Modifier.size(t.PlaylistSourceCover).clip(shape))
-        else if (track != null) TrackAlbumArtwork(track, shape, Modifier.size(t.PlaylistSourceCover))
+        if (album != null) ArtistAlbumArtwork(album, Modifier.size(t.PlaylistSourceCover).clip(shape).testTag("editorial-cover:${album.title}"))
+        else if (track != null) TrackAlbumArtwork(track, shape, Modifier.size(t.PlaylistSourceCover).testTag("editorial-cover:${track.albumTitle}"))
         Spacer(Modifier.width(t.OptionHeaderPadding))
         Text(buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(album?.title ?: track?.title.orEmpty()) }
@@ -98,11 +101,12 @@ internal fun PlaylistPickerContent(playlists: List<PlaylistUiModel>, track: Trac
             contentAlignment = Alignment.Center) { Icon(EditorialMenuIcons.Plus, null, tint = AudiophilePrimary, modifier = Modifier.size(t.OptionIcon)) }
         Text(stringResource(R.string.cd_new_playlist), style = editorialMenuTextStyle(t.PlaylistRowText, t.PlaylistRowLine, FontWeight.SemiBold), color = AudiophilePrimary)
     }
-    val destinations = playlists.selectablePlaylistDestinations()
-    for (playlist in destinations) {
-        Row(Modifier.fillMaxWidth().heightIn(min = t.PlaylistRow).clickable(enabled = selected == null, role = Role.Button) { onSelected(playlist.id) },
+            }
+        }
+        items(destinations, key = { "playlist-${it.id}" }) { playlist ->
+        Row(Modifier.fillMaxWidth().heightIn(min = t.PlaylistRow).testTag("editorial-destination:${playlist.name}").clickable(enabled = selected == null, role = Role.Button) { onSelected(playlist.id) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderGap)) {
-            PlaylistArtwork(playlist.kind, playlist.albumArtUris, Modifier.size(t.PlaylistCover), RoundedCornerShape(t.OptionCoverRadius))
+            PlaylistArtwork(playlist.kind, playlist.albumArtUris, Modifier.size(t.PlaylistCover).testTag("editorial-playlist-artwork"), RoundedCornerShape(t.OptionCoverRadius))
             Column(Modifier.weight(1f)) {
                 Text(playlist.name, style = editorialMenuTextStyle(t.PlaylistRowText, t.PlaylistRowLine, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(editorialPlaylistSummary(playlist.trackCount, playlist.totalDurationMs), style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine), color = AudiophileOnSurfaceVariant)
@@ -114,7 +118,9 @@ internal fun PlaylistPickerContent(playlists: List<PlaylistUiModel>, track: Trac
             }
         }
     }
-    if (destinations.isEmpty()) Text(stringResource(R.string.playlist_picker_empty), style = editorialMenuTextStyle(t.PlaylistMessageText, t.PlaylistMessageLine), color = AudiophileOnSurfaceVariant)
+        if (destinations.isEmpty()) item("empty") {
+            Text(stringResource(R.string.playlist_picker_empty), style = editorialMenuTextStyle(t.PlaylistMessageText, t.PlaylistMessageLine), color = AudiophileOnSurfaceVariant)
+        }
     }
 }
 

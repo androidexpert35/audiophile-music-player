@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 /** Opens a floating action panel; [content] receives a callback that hides it before running an action. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,23 +30,39 @@ import kotlinx.coroutines.launch
 internal fun EditorialPanelSheet(
     onDismiss: () -> Unit,
     tag: String,
-    content: @Composable ColumnScope.((() -> Unit) -> Unit) -> Unit,
+    dismissOnAction: Boolean = true,
+    content: @Composable ColumnScope.((() -> Unit) -> Boolean) -> Unit,
 ) {
     val state = rememberSmoothSheetState(MotionTokens.SwipeDismissShortSheetDistance)
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
-    val close: (() -> Unit) -> Unit = { action ->
-        if (!closing) {
+    val close: (() -> Unit) -> Boolean = { action ->
+        if (closing) {
+            false
+        } else {
             closing = true
             scope.launch {
-                state.hide()
-                onDismiss()
-                action()
+                try {
+                    state.hide()
+                } finally {
+                    // A Back/drag animation may interrupt hide. The accepted action still
+                    // owns dismissal, unless the whole composition has been disposed.
+                    if (scope.isActive) {
+                        if (dismissOnAction) onDismiss()
+                        action()
+                    }
+                }
             }
+            true
         }
     }
     SmoothModalBottomSheet(
-        onDismissRequest = { if (!closing) onDismiss() },
+        onDismissRequest = {
+            if (!closing) {
+                closing = true
+                onDismiss()
+            }
+        },
         sheetState = state,
         containerColor = Color.Transparent,
         scrimColor = EditorialMenuTokens.PanelScrim,

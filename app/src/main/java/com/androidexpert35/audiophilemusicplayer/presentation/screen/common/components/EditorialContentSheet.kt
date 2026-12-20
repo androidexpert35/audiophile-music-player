@@ -21,6 +21,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBl
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 /** Opens a full-width Editorial sheet with a cover wash and an animated close action. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,23 +32,39 @@ internal fun EditorialContentSheet(
     artwork: Any? = null,
     fallbackFirst: Color = EditorialMenuTokens.Navy,
     fallbackSecond: Color = EditorialMenuTokens.Warm,
-    content: @Composable ColumnScope.((() -> Unit) -> Unit) -> Unit,
+    dismissOnAction: Boolean = true,
+    content: @Composable ColumnScope.((() -> Unit) -> Boolean) -> Unit,
 ) {
     val state = rememberSmoothSheetState()
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
-    val close: (() -> Unit) -> Unit = { action ->
-        if (!closing) {
+    val close: (() -> Unit) -> Boolean = { action ->
+        if (closing) {
+            false
+        } else {
             closing = true
             scope.launch {
-                state.hide()
-                onDismiss()
-                action()
+                try {
+                    state.hide()
+                } finally {
+                    // A Back/drag animation may interrupt hide. The accepted action still
+                    // owns dismissal, unless the whole composition has been disposed.
+                    if (scope.isActive) {
+                        if (dismissOnAction) onDismiss()
+                        action()
+                    }
+                }
             }
+            true
         }
     }
     SmoothModalBottomSheet(
-        onDismissRequest = { if (!closing) onDismiss() },
+        onDismissRequest = {
+            if (!closing) {
+                closing = true
+                onDismiss()
+            }
+        },
         sheetState = state,
         containerColor = Color.Transparent,
         scrimColor = EditorialMenuTokens.SheetScrim,
@@ -116,4 +133,3 @@ private fun SheetPreview() {
         EditorialSectionHeader("Coda")
     }
 }
-

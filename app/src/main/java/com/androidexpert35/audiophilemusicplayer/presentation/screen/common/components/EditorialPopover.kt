@@ -1,6 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +23,10 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.androidexpert35.audiophilemusicplayer.R
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -34,7 +37,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.paneTitle
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Anchors a menu to a screen-space trigger, redrawing its active state over the scrim. */
@@ -48,16 +52,17 @@ internal fun EditorialPopover(
     content: @Composable ColumnScope.((() -> Unit) -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var visible by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
     var closing by remember { mutableStateOf(false) }
     val close: (() -> Unit) -> Unit = { action ->
         if (!closing) {
             closing = true
-            visible = false
             scope.launch {
-                delay(MotionTokens.DurationShort.toLong())
-                onDismiss()
-                action()
+                progress.animateTo(0f, tween(MotionTokens.DurationShort))
+                if (scope.isActive) {
+                    onDismiss()
+                    action()
+                }
             }
         }
     }
@@ -66,13 +71,12 @@ internal fun EditorialPopover(
     )) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setDimAmount(0f) }
-        LaunchedEffect(Unit) { visible = true }
+        LaunchedEffect(Unit) { if (!closing) progress.animateTo(1f, tween(MotionTokens.DurationShort)) }
         AppViewport(Modifier.fillMaxSize()) {
             val t = EditorialMenuTokens
             val density = LocalDensity.current
             var root by remember { mutableStateOf(Offset.Zero) }
             var menuHeight by remember { mutableIntStateOf(0) }
-            val progress by animateFloatAsState(if (visible) 1f else 0f, tween(MotionTokens.DurationShort))
             BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { root = it.positionOnScreen() }) {
                 val windowWidth = constraints.maxWidth
                 val windowHeight = constraints.maxHeight
@@ -85,17 +89,22 @@ internal fun EditorialPopover(
                 val above = (anchor.top - root.y).roundToInt() - gap - menuHeight
                 val top = (if (below + menuHeight <= windowHeight - margin) below else above)
                     .coerceIn(margin, maxOf(margin, windowHeight - menuHeight - margin))
-                Box(Modifier.fillMaxSize().background(t.PopoverScrim.copy(alpha = t.PopoverScrim.alpha * progress))
+                Box(Modifier.fillMaxSize().background(t.PopoverScrim.copy(alpha = t.PopoverScrim.alpha * progress.value))
                     .clickable(interactionSource = null, indication = null) { close {} }
                     .clearAndSetSemantics {})
                 Box(Modifier.offset { IntOffset((anchor.left - root.x).roundToInt(), (anchor.top - root.y).roundToInt()) }
-                    .clearAndSetSemantics {}) { trigger() }
+                    .size(with(density) { anchor.width.toDp() }, with(density) { anchor.height.toDp() })
+                    .clearAndSetSemantics {}) {
+                    trigger()
+                    Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { close {} }
+                        .clearAndSetSemantics {})
+                }
                 EditorialPopoverFrame(tag, Modifier.offset { IntOffset(left, top) }.width(width)
                     .heightIn(max = with(density) { (windowHeight - 2 * margin).coerceAtLeast(1).toDp() })
                     .onGloballyPositioned { menuHeight = it.size.height }
                     .graphicsLayer {
-                        alpha = progress
-                        scaleX = .94f + .06f * progress
+                        alpha = progress.value
+                        scaleX = .94f + .06f * progress.value
                         scaleY = scaleX
                         transformOrigin = TransformOrigin(1f, 0f)
                     }) { content(close) }
@@ -113,8 +122,9 @@ internal fun EditorialPopoverFrame(
 ) {
     val t = EditorialMenuTokens
     val shape = RoundedCornerShape(t.PopoverCorner)
+    val title = stringResource(if (tag == "sort-open") R.string.editorial_sort_by else R.string.cd_player_more_actions)
     ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
-        Column(modifier.testTag(tag).shadow(ShellEditorialTokens.ShadowBlur / 2, shape)
+        Column(modifier.testTag(tag).semantics { paneTitle = title }.shadow(ShellEditorialTokens.ShadowBlur / 2, shape)
             .clip(shape).background(t.Surface).border(t.Stroke, t.Outline, shape)
             .verticalScroll(rememberScrollState()).padding(t.PopoverPadding + t.Stroke),
             content = content)

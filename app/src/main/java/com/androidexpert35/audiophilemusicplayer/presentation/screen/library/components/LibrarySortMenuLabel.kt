@@ -1,12 +1,15 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.*
@@ -63,7 +66,7 @@ internal fun SortPill(open: Boolean, compact: Boolean, description: String, onCl
     val t = EditorialMenuTokens
     val shape = RoundedCornerShape(t.SortHeight / 2)
     val color = if (open) AudiophilePrimary else AudiophileOnSurface
-    Row(modifier.height(t.SortHeight).then(if (compact) Modifier.width(t.SortHeight) else Modifier.widthIn(min=t.SortMinWidth))
+    Row(modifier.testTag("editorial-sort").height(t.SortHeight).then(if (compact) Modifier.width(t.SortHeight) else Modifier.widthIn(min=t.SortMinWidth))
         .clip(shape).background(if (open) t.SortOpenFill else androidx.compose.ui.graphics.Color.Transparent)
         .border(t.Stroke, if (open) AudiophilePrimary.copy(alpha = .55f) else t.PillOutline,shape)
         .clickable(role = Role.DropdownList,onClick=onClick).semantics { contentDescription = description }
@@ -84,7 +87,7 @@ internal fun SortMenuContent(sortOrder: LibrarySortOrder,isGridView: Boolean,onS
         val selected=order==sortOrder
         Row(Modifier.fillMaxWidth().heightIn(min=t.ButtonHeight).clip(RoundedCornerShape(t.SortRadius))
             .background(if(selected) AudiophilePrimary.copy(alpha=.08f) else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable(role=Role.Button){onSort(order)}.padding(horizontal=t.SortInset),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSort(order) }).padding(horizontal=t.SortInset),
             verticalAlignment=Alignment.CenterVertically) {
             Text(order.toShortLabel(),Modifier.weight(1f),style=editorialMenuTextStyle(15.sp,18.sp,if(selected) FontWeight.Bold else FontWeight.Medium),color=if(selected) AudiophilePrimary else AudiophileOnSurface)
             if(selected) Icon(EditorialMenuIcons.Check,null,Modifier.size(18.dp),tint=AudiophilePrimary)
@@ -92,13 +95,13 @@ internal fun SortMenuContent(sortOrder: LibrarySortOrder,isGridView: Boolean,onS
     }
     HorizontalDivider(Modifier.padding(vertical=8.dp,horizontal=8.dp),color=t.Hairline)
     Text(stringResource(R.string.editorial_view),Modifier.padding(start=t.SortInset,bottom=10.dp),style=editorialMenuTextStyle(12.sp,14.sp,FontWeight.Medium),color=AudiophileOnSurfaceVariant)
-    Row(Modifier.padding(horizontal=4.dp).padding(bottom=2.dp).clip(RoundedCornerShape(24.dp)).background(AudiophileBlack.copy(alpha=.45f)).padding(4.dp), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.selectableGroup().padding(horizontal=4.dp).padding(bottom=2.dp).clip(RoundedCornerShape(24.dp)).background(AudiophileBlack.copy(alpha=.45f)).padding(4.dp), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
         listOf(false,true).forEach { grid ->
             val selected=grid==isGridView
             val color=if(selected) AudiophileBlack else AudiophileOnSurfaceVariant
             Row(Modifier.weight(1f).heightIn(min=40.dp).clip(RoundedCornerShape(20.dp))
                 .background(if(selected) AudiophileOnSurface else androidx.compose.ui.graphics.Color.Transparent)
-                .clickable(role=Role.Button){onView(grid)},horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
+                .selectable(selected = selected, role = Role.RadioButton, onClick = { onView(grid) }),horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
                 Icon(if(grid) EditorialMenuIcons.Grid else EditorialMenuIcons.List,null,Modifier.size(17.dp),tint=color)
                 Text(stringResource(if(grid) R.string.editorial_grid else R.string.editorial_list),style=editorialMenuTextStyle(13.sp,15.sp,FontWeight.SemiBold),color=color)
             }
@@ -126,6 +129,3 @@ private fun LibrarySortMenuLabelPreview() {
         )
     }
 }
-
-
-
