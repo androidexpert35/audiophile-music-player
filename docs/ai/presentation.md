@@ -169,8 +169,7 @@ scaled unit, and the snackbar and dialogs stay outside the scaled frame.
 - **Album / Artisti / Playlist / metadata** keep their content with the Editorial type scale and
   radii: flat rows (no card or elevation), `LibrarySortToggleRow` reduced to the sort label.
 
-`TrackArtworkCard` is the shared artwork-first track card for the artist popular-songs row and
-the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
+`TrackArtworkCard` is the shared artwork-first track card for the three-column Songs grid. It resolves local or MediaStore album artwork, retains the music-note
 fallback, and uses the existing HD badge for lossless tracks; do not create a parallel grid card.
 
 ### Album overview "Editorial" layout
@@ -193,6 +192,22 @@ converted to the scaled unit and the system status-bar inset uses the original d
   year. Other albums are matched by album artist from the existing indexed album and track
   queries and exposed in the immutable model; the selected album is excluded and the
   section is hidden if there are no other playable albums.
+
+### Artist overview "Editorial" layout
+
+Reference: `docs/design/artist-editorial/artist-mockup.html`. The artist uses the
+390 dp `LibraryViewport` (the same width scaling as the album, with fixed reference font
+scale and bundled Roboto). The hero is full bleed inside the reference frame; wide windows
+center the frame at a maximum of 448.5 system dp. Status-bar pixels are converted using the
+scaled density and the snackbar remains in the original density, outside the viewport.
+
+- `ArtistDescriptionHeroSection` shows the 440 dp portrait with scrim and local album mosaic
+  while the portrait is absent, unavailable or loading. Coil resolves covers at tile size.
+- `ArtistEditorialActions` emits existing play, shuffle and follow events.
+  Most-played songs reuse the ranked `EditorialTrackRow` and preserve personal listening history.
+- `ArtistEditorialAlbumCarousel` reuses `EditorialAlbumCoverCard`: 150 dp releases with year
+  and a consistent whole-album quality badge when available, 120 dp appearances with album artist.
+  Both hide when empty and navigate to the corresponding album overview.
 
 ---
 

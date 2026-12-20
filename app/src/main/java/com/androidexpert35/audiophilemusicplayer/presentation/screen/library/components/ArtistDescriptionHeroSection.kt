@@ -110,13 +110,7 @@ private fun ArtistAlbumMosaic(albums: List<Album>, modifier: Modifier) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 row.forEach { album ->
-                    AsyncImage(
-                        model = album.artUri ?: album.remoteArtUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.surfaceContainer),
-                    )
+                    ArtistAlbumArtwork(album, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
