@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +37,10 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param tint Tile tint.
  * @param title Row title.
  * @param subtitle Live one-line status.
- * @param onClick Invoked when the row is tapped.
+ * @param onClick Invoked when the row is tapped, or null for a read-only row.
+ * @param showChevron Whether to draw the navigation glyph.
+ * @param titleColor Ink used for the title, including accent actions.
+ * @param hideEmptySubtitle Whether to center a single title when the subtitle is empty.
  * @param modifier Optional [Modifier] for the row.
  * @param showDivider Draws the 6 % hairline on top; pass `true` for every row but the first.
  */
@@ -46,9 +50,12 @@ internal fun SettingsRow(
     tint: SettingsTileTint,
     title: String,
     subtitle: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     showDivider: Boolean = false,
+    showChevron: Boolean = onClick != null,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    hideEmptySubtitle: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -68,7 +75,7 @@ internal fun SettingsRow(
                     Modifier
                 }
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = SettingsEditorialTokens.RowHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SettingsEditorialTokens.RowGap),
@@ -95,11 +102,11 @@ internal fun SettingsRow(
                 fontSize = SettingsEditorialTokens.RowTitleSize,
                 lineHeight = SettingsEditorialTokens.RowTitleLineHeight,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            if (!hideEmptySubtitle || subtitle.isNotBlank()) Text(
                 text = subtitle,
                 fontSize = SettingsEditorialTokens.RowSubtitleSize,
                 lineHeight = SettingsEditorialTokens.RowSubtitleLineHeight,
@@ -108,7 +115,7 @@ internal fun SettingsRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(
+        if (showChevron) Icon(
             imageVector = SettingsLineIcons.Chevron,
             contentDescription = null,
             tint = SettingsEditorialTokens.CaptionColor,
