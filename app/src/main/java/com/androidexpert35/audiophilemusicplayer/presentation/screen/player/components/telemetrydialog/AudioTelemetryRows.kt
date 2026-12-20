@@ -1,158 +1,222 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.telemetrydialog
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
+
+/** How a [TelemetryValueRow] draws its value. */
+internal enum class TelemetryValueStyle {
+    /** 14 sp SemiBold, used by the technical details. */
+    TEXT,
+
+    /** Plain mono 12 sp, used by the DSD rows. */
+    MONO,
+
+    /** Mono 11 sp Medium inside an outline, used by the DSD rate and mode. */
+    BADGE,
+}
 
 /**
- * Key-value telemetry row with optional pill styling for the value.
- *
- * Labels use a 60 % white tint for secondary hierarchy on the glass background;
- * plain values use 92 % white. Badge values receive a tinted glass-fill behind
- * the accent border to reinforce the liquid-glass aesthetic.
+ * Label/value row of the technical details and DSD sections: 44 dp minimum height and
+ * a 6 % white divider along the bottom.
  *
  * @param label Left-aligned parameter name.
- * @param value Right-aligned parameter value.
- * @param badge When `true`, the value is rendered as a tinted glass pill.
- * @param badgeColor Fill, border, and text tint applied when [badge] is enabled.
+ * @param value Right-aligned value.
+ * @param style How the value is drawn.
+ * @param badgeColor Outline and text colour of a [TelemetryValueStyle.BADGE] value.
  */
 @Composable
 internal fun TelemetryValueRow(
     label: String,
     value: String,
-    badge: Boolean = false,
-    badgeColor: Color = AudiophilePrimary,
+    style: TelemetryValueStyle = TelemetryValueStyle.TEXT,
+    badgeColor: Color = AudiophileTertiary,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Secondary label — 60 % white matches the glass text hierarchy used
-        // across the sheet (drag handle, supporting text, etc.).
-        Text(
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.60f),
-        )
-        if (badge) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.weight(1.2f, fill = false)
-                    .glassCapsule(badgeColor)
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = badgeColor,
-                )
-            }
-        } else {
-            Text(
+    TelemetryRow(label) {
+        when (style) {
+            TelemetryValueStyle.TEXT -> Text(
                 text = value,
-                modifier = Modifier.weight(1.2f, fill = false),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                // Primary value text at 92 % white — crisp but softer than pure white.
-                color = Color.White.copy(alpha = 0.92f),
+                style = telemetryTextStyle(
+                    TelemetryEditorialTokens.DetailValueSize,
+                    TelemetryEditorialTokens.DetailValueLineHeight,
+                    FontWeight.SemiBold,
+                ),
+                color = AudiophileOnSurface,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            TelemetryValueStyle.MONO -> Text(
+                text = value,
+                style = telemetryTextStyle(
+                    TelemetryEditorialTokens.DsdValueSize,
+                    TelemetryEditorialTokens.DsdValueLineHeight,
+                    mono = true,
+                ),
+                color = AudiophileOnSurface,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            TelemetryValueStyle.BADGE -> Text(
+                text = value,
+                style = telemetryTextStyle(
+                    TelemetryEditorialTokens.DsdBadgeTextSize,
+                    TelemetryEditorialTokens.DsdBadgeLineHeight,
+                    FontWeight.Medium,
+                    mono = true,
+                ),
+                color = badgeColor,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .border(
+                        TelemetryEditorialTokens.StrokeWidth,
+                        badgeColor.copy(alpha = TelemetryEditorialTokens.OutlinedBadgeBorderAlpha),
+                        RoundedCornerShape(TelemetryEditorialTokens.BadgeCorner),
+                    )
+                    .padding(
+                        horizontal = TelemetryEditorialTokens.DsdBadgeHorizontalPadding,
+                        vertical = TelemetryEditorialTokens.DsdBadgeVerticalPadding,
+                    ),
             )
         }
     }
 }
 
+/** Which flag a [TelemetryStatusRow] reports; it decides the active colour. */
+internal enum class TelemetryStatusKind {
+    /** Direct playback: part of the signal path, teal when active. */
+    DIRECT_PLAYBACK,
+
+    /** Bit-perfect: gold when confirmed active. */
+    BIT_PERFECT,
+}
+
 /**
- * Boolean telemetry status row with a glass-compatible status indicator.
+ * Colour of a status value: teal for an active direct path, gold for an active bit-perfect
+ * flag on a confirmed bit-perfect route, plain text for any other active state and the
+ * secondary text colour when inactive.
  *
- * Active states render a glow-halo ring behind the core dot to create a
- * liquid-glass "lit from within" effect. Inactive and unavailable states
- * show a dim dot without the halo.
+ * @param kind Which flag is reported.
+ * @param status Current status.
+ * @param isBitPerfectRoute Whether the route verdict is the confirmed bit-perfect one; gold
+ *   never appears without it.
+ * @return The colour, and whether the status dot is drawn.
+ */
+internal fun statusAppearance(
+    kind: TelemetryStatusKind,
+    status: TelemetryStatus,
+    isBitPerfectRoute: Boolean,
+): Pair<Color, Boolean> =
+    when (status) {
+        TelemetryStatus.ACTIVE -> when (kind) {
+            TelemetryStatusKind.DIRECT_PLAYBACK -> AudiophilePrimary
+            TelemetryStatusKind.BIT_PERFECT -> if (isBitPerfectRoute) HiResGold else AudiophileOnSurface
+        } to true
+        TelemetryStatus.ACTIVE_UNCONFIRMED -> AudiophileOnSurface to true
+        TelemetryStatus.INACTIVE, TelemetryStatus.UNAVAILABLE -> AudiophileOnSurfaceVariant to false
+    }
+
+/**
+ * Status row: a 6 dp dot and the state in the status colour; no dot when inactive.
  *
  * @param label Left-aligned parameter name.
- * @param activeStatus Current activity level of the hardware feature.
+ * @param kind Which flag is reported.
+ * @param activeStatus Current status of the flag.
+ * @param isBitPerfectRoute Whether the route verdict is the confirmed bit-perfect one.
  */
 @Composable
 internal fun TelemetryStatusRow(
     label: String,
+    kind: TelemetryStatusKind,
     activeStatus: TelemetryStatus,
+    isBitPerfectRoute: Boolean,
 ) {
-    val isActive = activeStatus == TelemetryStatus.ACTIVE ||
-        activeStatus == TelemetryStatus.ACTIVE_UNCONFIRMED
-
-    // Active: teal primary. Inactive / unavailable: dim white dot.
-    val statusColor = if (isActive) AudiophilePrimary else Color.White.copy(alpha = 0.30f)
-
+    val (color, dot) = statusAppearance(kind, activeStatus, isBitPerfectRoute)
     val statusText = when (activeStatus) {
         TelemetryStatus.ACTIVE -> stringResource(R.string.telemetry_active)
         TelemetryStatus.ACTIVE_UNCONFIRMED -> stringResource(R.string.telemetry_active_unconfirmed)
         TelemetryStatus.INACTIVE -> stringResource(R.string.telemetry_inactive)
         TelemetryStatus.UNAVAILABLE -> stringResource(R.string.telemetry_diagnostic_unavailable)
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.60f),
-        )
+    TelemetryRow(label) {
         Row(
-            modifier = Modifier.weight(1.2f, fill = false),
+            modifier = Modifier.weight(1f, fill = false),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(TelemetryEditorialTokens.StatusDotGap),
         ) {
-            // 14 dp container anchors both glow ring and core dot at the same centre
-            // so the layout is stable regardless of whether the halo is visible.
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(14.dp),
-            ) {
-                if (isActive) {
-                    // Outer glow ring — semi-transparent halo mimics the backlit
-                    // glow seen on active indicators in liquid-glass UI systems.
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(statusColor.copy(alpha = 0.22f))
-                    )
-                }
-                // Core dot — solid fill on top of the optional glow ring.
+            if (dot) {
                 Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
+                    Modifier
+                        .size(TelemetryEditorialTokens.StatusDotSize)
+                        .background(color, CircleShape),
                 )
             }
             Text(
                 text = statusText,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isActive) AudiophilePrimary else Color.White.copy(alpha = 0.40f),
+                style = telemetryTextStyle(
+                    TelemetryEditorialTokens.DetailValueSize,
+                    TelemetryEditorialTokens.DetailValueLineHeight,
+                    FontWeight.SemiBold,
+                ),
+                color = color,
             )
         }
+    }
+}
+
+/** Shared row frame: label on the start, [value] on the end, divider along the bottom. */
+@Composable
+private fun TelemetryRow(label: String, value: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = TelemetryEditorialTokens.DetailRowMinHeight)
+            .semantics(mergeDescendants = true) {}
+            .drawBehind {
+                val stroke = TelemetryEditorialTokens.StrokeWidth.toPx()
+                val y = size.height - stroke / 2
+                drawLine(TelemetryEditorialTokens.RowDivider, Offset(0f, y), Offset(size.width, y), stroke)
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // Label and value share the width evenly at most, so neither can push the other
+        // out; SpaceBetween keeps the value on the end edge when both are short.
+        Text(
+            text = label,
+            style = telemetryTextStyle(
+                TelemetryEditorialTokens.DetailLabelSize,
+                TelemetryEditorialTokens.DetailLabelLineHeight,
+            ),
+            color = AudiophileOnSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false).padding(end = TelemetryEditorialTokens.DetailRowGap),
+        )
+        value()
     }
 }

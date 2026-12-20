@@ -136,7 +136,6 @@
     <string name="telemetry_pipeline_sent_to_dac">Sent directly to the DAC</string>
     <string name="telemetry_bluetooth_audio">Bluetooth audio</string>
     <string name="telemetry_system_managed">System managed</string>
-    <string name="telemetry_bluetooth_summary">Audiophile sends %1$s to Android. The system may adapt the signal for the active Bluetooth connection.</string>
     <string name="telemetry_output_device_fallback">Audio output</string>
     <string name="telemetry_current_output">Current output</string>
     <string name="telemetry_output_bit_perfect_confirmed">Bit-perfect confirmed</string>
@@ -153,6 +152,8 @@
     <string name="telemetry_hero_native_dsd">The DSD stream reaches the DAC as it is in the file, without going through PCM.</string>
     <string name="telemetry_hero_bluetooth">This is the format the engine hands to Android. The Bluetooth codec and resolution are chosen by the system and the headphones: the app does not guess them.</string>
     <string name="telemetry_bluetooth_note">For a bit-perfect path connect a USB DAC: Bluetooth always re-encodes the signal before the headphones.</string>
+    <string name="telemetry_details_expanded">Expanded</string>
+    <string name="telemetry_details_collapsed">Collapsed</string>
     <string name="telemetry_pipeline_passthrough">Passthrough</string>
     <string name="telemetry_pipeline_native_decode">Native decode</string>
     <string name="telemetry_pipeline_dsd_transport">DSD transport</string>

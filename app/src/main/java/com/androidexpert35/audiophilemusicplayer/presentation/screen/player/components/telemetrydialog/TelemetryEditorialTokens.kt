@@ -47,6 +47,17 @@ internal object TelemetryEditorialTokens {
     /** Warm circle of the no-cover fallback. */
     val FallbackWarm = Color(0xFF8A6A2A)
 
+    /** Fallback geometry in sheet coordinates (the mockup's wash box sits at -80, -120). */
+    val FallbackNavyLeft = (-50).dp
+    val FallbackNavyTop = (-60).dp
+    val FallbackNavyWidth = 340.dp
+    val FallbackNavyHeight = 300.dp
+    val FallbackWarmCenterX = 340.dp
+    val FallbackWarmCenterY = 80.dp
+    val FallbackWarmRadius = 100.dp
+
+    /** Line heights follow CSS `normal` for Roboto (about 1.17 × the font size) where the mockup sets none. */
+
     // --- Content column ---
     /** Horizontal inset of the content. */
     val ContentPadding = 20.dp
@@ -86,7 +97,7 @@ internal object TelemetryEditorialTokens {
     val BadgeRowGap = 8.dp
     val BadgeCorner = 4.dp
     val BadgeTextSize = 10.sp
-    val BadgeLineHeight = 14.sp
+    val BadgeLineHeight = 12.sp
 
     /** Gold bit-perfect badge: padding, tracking and the 135° gradient stops. */
     val GoldBadgeHorizontalPadding = 8.dp
@@ -107,7 +118,7 @@ internal object TelemetryEditorialTokens {
     const val OutlinedBadgeBorderAlpha = 0.6f
 
     val VerdictSize = 13.sp
-    val VerdictLineHeight = 18.sp
+    val VerdictLineHeight = 16.sp
 
     val FormatTopGap = 12.dp
     val FormatNumberSize = 36.sp
@@ -120,7 +131,7 @@ internal object TelemetryEditorialTokens {
 
     val SpecLineTopGap = 6.dp
     val SpecLineSize = 12.sp
-    val SpecLineLineHeight = 16.sp
+    val SpecLineLineHeight = 14.sp
     val SpecLineLetterSpacing = 0.4.sp
 
     val SentenceTopGap = 12.dp
@@ -131,7 +142,7 @@ internal object TelemetryEditorialTokens {
     val SectionTopGap = 26.dp
     val SectionHeaderHeight = 30.dp
     val SectionTitleSize = 22.sp
-    val SectionTitleLineHeight = 28.sp
+    val SectionTitleLineHeight = 26.sp
     val SectionTitleLetterSpacing = (-0.4).sp
     val SectionHairlineGap = 12.dp
 
@@ -152,12 +163,12 @@ internal object TelemetryEditorialTokens {
     val StageValueGap = 10.dp
     val StageBadgeGap = 6.dp
     val StageTitleSize = 15.sp
-    val StageTitleLineHeight = 20.sp
+    val StageTitleLineHeight = 18.sp
     val StageSubtitleTopGap = 2.dp
     val StageSubtitleSize = 12.sp
-    val StageSubtitleLineHeight = 16.sp
+    val StageSubtitleLineHeight = 14.sp
     val StageValueSize = 12.sp
-    val StageValueLineHeight = 16.sp
+    val StageValueLineHeight = 14.sp
 
     /** Text column width under which the value moves below the title (scaled by font scale). */
     val StageStackThreshold = 232.dp
@@ -176,17 +187,17 @@ internal object TelemetryEditorialTokens {
     val DetailRowMinHeight = 44.dp
     val DetailRowGap = 12.dp
     val DetailLabelSize = 14.sp
-    val DetailLabelLineHeight = 20.sp
+    val DetailLabelLineHeight = 17.sp
     val DetailValueSize = 14.sp
-    val DetailValueLineHeight = 20.sp
+    val DetailValueLineHeight = 17.sp
     val StatusDotSize = 6.dp
     val StatusDotGap = 6.dp
 
     /** DSD row values: mono 12 sp plain, mono 11 sp Medium inside the violet outline. */
     val DsdValueSize = 12.sp
-    val DsdValueLineHeight = 16.sp
+    val DsdValueLineHeight = 14.sp
     val DsdBadgeTextSize = 11.sp
-    val DsdBadgeLineHeight = 15.sp
+    val DsdBadgeLineHeight = 13.sp
     val DsdBadgeHorizontalPadding = 7.dp
     val DsdBadgeVerticalPadding = 2.dp
     val DsdNoteSize = 12.sp
