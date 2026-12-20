@@ -311,7 +311,8 @@ private fun QueueTrackRow(
                         Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
                 }
             }
-            Box(Modifier.size(EditorialMenuTokens.QueueCover).testTag("editorial-cover:${track.albumTitle}")) {
+            // Clips the playing overlay too, whose square scrim would show past the rounded cover.
+            Box(Modifier.size(EditorialMenuTokens.QueueCover).clip(RoundedCornerShape(10.dp)).testTag("editorial-cover:${track.albumTitle}")) {
                 TrackAlbumArtwork(track,RoundedCornerShape(10.dp),Modifier.fillMaxSize(),fallbackIconSize=24.dp)
                 if (isCurrent) EqualizerBars(Modifier.align(Alignment.Center))
             }
