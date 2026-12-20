@@ -24,6 +24,16 @@ class LibraryLayoutScaleTest {
     }
 
     @Test
+    fun `artist mockup keeps the same proportions across supported phone widths`() {
+        listOf(312f, 320f, 360f, 375f, 384f, 390f, 393f, 411f, 430f, 448.5f).forEach { width ->
+            val scale = libraryLayoutScale(width)
+            assertEquals(390f, width / scale, 0.001f)
+            assertEquals(440f / 390f, 440f * scale / width, 0.0001f)
+            assertEquals(150f / 390f, 150f * scale / width, 0.0001f)
+        }
+    }
+
+    @Test
     fun `extreme widths are clamped`() {
         assertEquals(0.8f, libraryLayoutScale(200f), 0.0001f)
         assertEquals(1.15f, libraryLayoutScale(800f), 0.0001f)

@@ -520,7 +520,7 @@
     <string name="artist_overview_fact_lossless">Lossless</string>
     <string name="artist_description_popular_tracks_title">Più ascoltati</string>
     <string name="artist_description_albums_title">Album</string>
-    <string name="artist_description_appears_on_title">Compare in</string>
+    <string name="artist_description_appears_on_title">Appare in</string>
     <string name="artist_description_play_label">Riproduci</string>
     <string name="artist_description_shuffle_label">Casuale</string>
     <string name="artist_description_follow_label">Preferiti</string>

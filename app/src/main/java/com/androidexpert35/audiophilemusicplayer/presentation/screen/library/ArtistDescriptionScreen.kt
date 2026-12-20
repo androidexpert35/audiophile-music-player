@@ -3,39 +3,35 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.ui.platform.LocalDensity
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialActions
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SectionHeader
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTrackRow
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
-import androidx.compose.foundation.lazy.itemsIndexed
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -46,13 +42,17 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionHeroSection
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialActions
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialAlbumCarousel
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialBackButton
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.widthIn
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTrackRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SectionHeader
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionHeroSection
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiModel
@@ -250,6 +250,7 @@ private fun ArtistDescriptionScreenPlayingPreview() {
     }
 }
 
+@Preview(name = "ArtistDescriptionScreen — 384 dp", widthDp = 384, heightDp = 844, showBackground = true)
 @Preview(
     name = "ArtistDescriptionScreen — Samsung/Oppo",
     widthDp = 360, heightDp = 800,

@@ -1,10 +1,22 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -124,6 +136,18 @@ private fun ArtistAlbumMosaic(albums: List<Album>, modifier: Modifier) {
 @Composable
 private fun ArtistDescriptionHeroPreview() {
     AudiophileMusicPlayerTheme {
-        ArtistDescriptionHeroSection(ArtistDescriptionUiModel(artistName = "Aria Lenz", albumCount = 4))
+        ArtistDescriptionHeroSection(
+            ArtistDescriptionUiModel(
+                artistName = "Aria Lenz",
+                albums = listOf(
+                    Album(1, "Night Sessions", "Aria Lenz", null, trackCount = 10, year = 2024),
+                    Album(2, "Live at Halle 9", "Aria Lenz", null, trackCount = 12, year = 2023),
+                    Album(3, "Blue Hour EP", "Aria Lenz", null, trackCount = 5, year = 2022),
+                    Album(4, "Paper Lanterns", "Aria Lenz", null, trackCount = 11, year = 2019),
+                ),
+                albumCount = 4,
+                totalDurationMs = 15_120_000L,
+            )
+        )
     }
 }
