@@ -42,6 +42,16 @@ class LibraryTrackSpecFormatterTest {
     }
 
     @Test
+    fun `shell uses compact PCM shape and keeps DSD and lossy specs`() {
+        val flac = track(AudioFormat(96_000, 24, 2, AudioCodec.FLAC, true))
+        val dsd = track(AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true))
+        val mp3 = track(AudioFormat(44_100, 0, 2, AudioCodec.MP3, false)).copy(bitrateKbps = 320)
+        assertEquals("24/96", LibraryTrackSpecFormatter.build(flac, includePcmCodec = false).specText)
+        assertEquals("2,8 MHz", LibraryTrackSpecFormatter.build(dsd, includePcmCodec = false).specText)
+        assertEquals("MP3 320k", LibraryTrackSpecFormatter.build(mp3, includePcmCodec = false).specText)
+    }
+
+    @Test
     fun `cd quality flac is lossless with no tag and a comma decimal`() {
         val format = AudioFormat(44_100, 16, 2, AudioCodec.FLAC, isLossless = true)
         val spec = LibraryTrackSpecFormatter.build(track(format))

@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -24,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppTopBar
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryGridContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
@@ -106,10 +108,12 @@ private fun LibraryFacetTracksContent(
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = model.facetTrackFilter?.name.orEmpty(),
-                onNavigateBack = { onEvent(LibraryUiEvent.NavigateBack) },
-            )
+            AppViewport(Modifier.fillMaxWidth()) {
+                AppTopBar(
+                    title = model.facetTrackFilter?.name.orEmpty(),
+                    onNavigateBack = { onEvent(LibraryUiEvent.NavigateBack) },
+                )
+            }
         },
         snackbarHost = {
             SnackbarHost(

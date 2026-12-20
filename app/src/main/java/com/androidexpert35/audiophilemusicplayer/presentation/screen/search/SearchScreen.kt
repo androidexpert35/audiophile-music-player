@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchUiEvent
@@ -81,15 +81,15 @@ internal fun SearchContent(
             )
         }
     ) { innerPadding ->
-        LibraryViewport(
-            shellBottomPadding = shellBottomPadding,
-            modifier = Modifier
+        AppViewport(
+            Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
-        ) { scaledShellBottomPadding ->
+        ) {
             SearchPage(
                 model = model,
-                shellBottomPadding = scaledShellBottomPadding,
+                // The viewport has already converted the shell padding to the scaled unit.
+                shellBottomPadding = LocalShellBottomPadding.current,
                 onEvent = onEvent
             )
         }

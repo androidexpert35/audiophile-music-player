@@ -41,16 +41,4 @@ class TelemetryDialogMappersTest {
         }
     }
 
-    @Test
-    fun `display zoom keeps the same relative content width on phones`() {
-        for (width in listOf(336f, 360f, 384f, 411.43f)) {
-            assertEquals(411.43f, width / telemetryLayoutScale(width), 0.01f)
-        }
-    }
-
-    @Test
-    fun `narrow windows stop shrinking and wide screens keep the original scale`() {
-        assertEquals(0.8f, telemetryLayoutScale(280f), 0.001f)
-        assertEquals(1f, telemetryLayoutScale(600f), 0.001f)
-    }
 }

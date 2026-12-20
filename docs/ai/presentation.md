@@ -95,6 +95,16 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
 
 ---
 
+## Layout scale
+
+Every screen, sheet and custom dialog uses the shared `AppViewport` with the single
+390 dp reference width. `appLayoutScale` applies width / 390, clamped to 0.8–1.15.
+Keep system font scale by default; the shell and the fixed album/artist artboards opt
+out. The viewport converts shell clearance from system dp once and preserves the
+48 system dp minimum target. Insets and gesture measurements remain in pixels.
+A child window inherits the scale from its surface rather than measuring its narrower
+dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's separate window owner without introducing another layout frame. `AppAlertDialog` and `AppDropdownMenu` use it to scale their content. System-sized gesture thresholds use `currentSystemDensity()`; the viewport also preserves the physical minimum pointer hit target.
+
 ## Shared shell & chrome (`presentation/screen/common/`)
 
 - `AppShell` is the global floating container hosting the **mini-player** + **bottom
@@ -102,6 +112,14 @@ private fun PlayerContent(model: PlayerUiModel, onEvent: (PlayerUiEvent) -> Unit
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
+- The Editorial panel uses a translucent 30 dp frosted surface, a 60 dp mini-player row
+  and a 56 dp icon-only tab row, all measured by `ShellEditorialTokens`. The mini-player
+  shows indexed quality text and compact format details. The teal play/pause button and
+  next button preserve the throttled transport actions. The selected tab has an animated
+  94 × 50 dp droplet.
+- `AppShell` captures content and the bottom gradient together. The panel samples that
+  backdrop as a sibling, avoiding recursive sampling. The fade is full-width and omitted
+  on album/artist overview; the panel itself is centered and capped at 448.5 system dp.
 - `ThrottledClick` guards rapid transport taps; use it instead of ad-hoc debouncing.
 - `TrackOptionsMenu` owns the shared play-next, add-to-queue, and optional
   add-to-playlist menu used by track rows. `TrackReorderState` owns the leading-handle
@@ -135,11 +153,11 @@ Reference: Claude Design artboards `project/Editorial.dc.html` (Panoramica) and
 `docs/design/library-editorial/IMPLEMENTATION_PROMPT.md`. Every measurement lives in
 `LibraryEditorialTokens` (`screen/library/components/`), 1 CSS px = 1 dp / 1 sp.
 `LibraryViewport` (used by `LibraryScreen` and `LibraryFacetTracksScreen`) scales the density by
-`width / 390` (`libraryLayoutScale`, clamped to 0.8–1.15) so the Library fills the screen exactly as
+`width / 390` (`appLayoutScale`, clamped to 0.8–1.15) so the Library fills the screen exactly as
 on the artboard whatever the display size: Samsung/Oppo phones with a zoomed display (~360–384 dp)
 look identical to the mockup, and a Pixel (~411 dp) gets the same proportions, slightly larger.
 Font scale is kept, touch targets keep 48 system dp, the shell bottom padding is converted to the
-scaled unit, and the snackbar and dialogs stay outside the scaled frame.
+scaled unit. The snackbar uses the original density, while dialogs inherit the shared viewport.
 
 - **Masthead** `LibraryMasthead`: "Libreria" 40 sp ExtraBold with outlined 44 dp circle buttons
   Refresh (spins and disables while `isRefreshing`) and + (new playlist). No stats line.
@@ -316,7 +334,7 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
   No audio-path summary card: the engine toggle lives only in "Motore audio e DSP", and
   `SettingsViewModel` only observes state for the row subtitles.
 - **Viewport**: the root and every `SettingsSubPage` sit in `SettingsViewport`, which scales the
-  density by `libraryLayoutScale` (width / 390 dp, clamped to 0.8–1.15), the same scale used by
+  density by `appLayoutScale` (width / 390 dp, clamped to 0.8–1.15), the same scale used by
   the album and artist overview. Samsung / Oppo default display sizes therefore get the same proportions as the
   Editorial mockups; the user's font scale and pixel insets are kept and
   `LocalShellBottomPadding` is converted to the scaled dp.
@@ -440,15 +458,12 @@ Reference: `docs/design/audio-details-glass/`. `PlayerTelemetrySheetHost` shows
   [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
   (`io.github.kyant0:backdrop` + `shapes`). Only two helpers were ported into
   `screen/common/components/liquidglass/`: `LiquidGlassTokens` (panel blur/lens) and
-  `glassCapsule` (a cheap rim for the DSD badges, no backdrop capture). The player screen,
-  bottom bar and mini-player stay on their own non-glass styling.
+  `glassCapsule` (a cheap rim for the DSD badges, no backdrop capture). The bottom bar shares the backdrop library for its plain frosted panel; the full player keeps its own styling.
 - The sheet captures only the artwork and fallback gradient in one dedicated backdrop;
   the output summary and the DSD playback panel share the refracting `TelemetrySection`.
   Keep glass surfaces few: each one re-samples and refracts every frame.
-- `TelemetryViewport` sizes the content against a 411.43 dp reference width and
-  compensates display zoom down to 80 % scale, preserving the system font scale, insets
-  and 48 dp minimum touch targets. The Library has its own `LibraryViewport` (390 dp artboard); check 360 and
-  384 dp as well as the reference width.
+- `TelemetryViewport` uses the shared 390 dp `AppViewport`, preserving the system font scale,
+  pixel insets and system-sized minimum touch targets. Check 360 and 384 dp as well as the reference width.
 - The connected stages use local `ic_signal_*` vector drawables (also used by
   `PlayerOutputPill`). The summary's cached ribbon is decorative and never samples playback.
 - The gold seal and teal connector need both `DIRECT_BIT_PERFECT` and an `ACTIVE`

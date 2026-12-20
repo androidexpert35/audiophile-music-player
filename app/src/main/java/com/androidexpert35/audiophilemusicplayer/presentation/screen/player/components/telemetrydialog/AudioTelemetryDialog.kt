@@ -3,7 +3,6 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +22,9 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,11 +32,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
@@ -51,6 +45,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.BitPerfectDi
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
@@ -187,19 +182,9 @@ private fun TelemetrySheetContent(
  */
 @Composable
 private fun TelemetryViewport(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().navigationBarsPadding()) {
-        val system = LocalDensity.current
-        val scale = telemetryLayoutScale(maxWidth.value)
-        val density = remember(system, scale) {
-            Density(system.density * scale, system.fontScale)
-        }
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            CompositionLocalProvider(
-                LocalDensity provides density,
-                LocalMinimumInteractiveComponentSize provides (48.dp / scale),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) { content() }
-            }
+    AppViewport(Modifier.fillMaxSize().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            content()
         }
     }
 }

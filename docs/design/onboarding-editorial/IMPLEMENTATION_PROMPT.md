@@ -47,7 +47,7 @@ Where this prompt and a mockup disagree about the look, **the mockup wins**. Sam
   - otherwise use `SettingsViewport`, which already sets `EditorialRoboto`, zero letter spacing
     and centred line heights.
 
-  Do not write a new frame, do not use `referenceLayoutScale` (411.43), and never nest two
+  Do not write a new frame, use the shared `AppViewport`, and never nest two
   frames: the scale would apply twice.
 - Keep the user's font scale. Touch targets stay at least 48 system dp without changing the
   visual size. Insets are in pixels: convert them with the density of the place where you use

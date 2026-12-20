@@ -2,7 +2,6 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.com
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +29,7 @@ fun CreatePlaylistDialog(
     var name by rememberSaveable { mutableStateOf("") }
     val isNameValid by remember(name) { mutableStateOf(name.trim().isNotEmpty()) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.playlist_create_title)) },
         text = {

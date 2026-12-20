@@ -50,41 +50,45 @@ fun PlaylistPickerDialog(
     onPlaylistSelected: (String) -> Unit
 ) {
     val destinations = playlists.selectablePlaylistDestinations()
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 520.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 8.dp,
-            shadowElevation = 24.dp
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                PlaylistPickerHeader(onDismiss = onDismiss)
-                if (destinations.isEmpty()) {
-                    PlaylistPickerEmptyState()
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 400.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(destinations, key = PlaylistUiModel::id) { playlist ->
-                            PlaylistPickerItem(
-                                playlist = playlist,
-                                onClick = { onPlaylistSelected(playlist.id) }
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.End
+    AppViewport() {
+        Dialog(onDismissRequest = onDismiss) {
+            RestoreViewportDensity {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 8.dp,
+                    shadowElevation = 24.dp
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_cancel))
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        PlaylistPickerHeader(onDismiss = onDismiss)
+                        if (destinations.isEmpty()) {
+                            PlaylistPickerEmptyState()
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 400.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(destinations, key = PlaylistUiModel::id) { playlist ->
+                                    PlaylistPickerItem(
+                                        playlist = playlist,
+                                        onClick = { onPlaylistSelected(playlist.id) }
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = onDismiss) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        }
                     }
                 }
             }
