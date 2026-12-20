@@ -8,7 +8,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PausePlaybackUse
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentlyPlayedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ResumePlaybackUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SkipNextUseCase
-import com.androidexpert35.audiophilemusicplayer.domain.usecase.SkipPreviousUseCase
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.common.PlaybackStrings
 import com.tony.coreui.data.strings.StringResolver
 import com.tony.coreui.domain.resource.Resource
@@ -49,7 +48,6 @@ import javax.inject.Inject
  * @property pausePlaybackUseCase Pauses the current track.
  * @property resumePlaybackUseCase Resumes from the paused position.
  * @property skipNextUseCase Advances to the next track in the queue.
- * @property skipPreviousUseCase Returns to the previous track in the queue.
  * @property observePlaybackStateUseCase Observes playback state changes.
  * @property recordRecentlyPlayedUseCase Persists a play event when a new track starts.
  * @property navigationManager Provides the current route and dispatches navigation commands.
@@ -59,7 +57,6 @@ class AppShellViewModel @Inject constructor(
     private val pausePlaybackUseCase: PausePlaybackUseCase,
     private val resumePlaybackUseCase: ResumePlaybackUseCase,
     private val skipNextUseCase: SkipNextUseCase,
-    private val skipPreviousUseCase: SkipPreviousUseCase,
     private val observePlaybackStateUseCase: ObservePlaybackStateUseCase,
     private val recordRecentlyPlayedUseCase: RecordRecentlyPlayedUseCase,
     private val navigationManager: NavigationManager,
@@ -124,7 +121,6 @@ class AppShellViewModel @Inject constructor(
         when (event) {
             is AppShellUiEvent.TogglePlayPause -> togglePlayPause()
             is AppShellUiEvent.SkipNext -> executePlaybackCommand { skipNextUseCase() }
-            is AppShellUiEvent.SkipPrevious -> executePlaybackCommand { skipPreviousUseCase() }
             // Open the full-screen overlay; no navigation — the player is an overlay
             // above the NavHost so the library stays in composition behind it.
             is AppShellUiEvent.MiniPlayerClicked -> _isPlayerOpen.value = true

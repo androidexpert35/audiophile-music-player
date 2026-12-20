@@ -114,7 +114,6 @@ private fun AppShellContent(
     // Stable lambda references — same instances across recompositions so child
     // composables can skip recomposition when unrelated shell state changes.
     val onPlayPauseClick    = remember(onEvent) { { onEvent(AppShellUiEvent.TogglePlayPause) } }
-    val onSkipPreviousClick = remember(onEvent) { { onEvent(AppShellUiEvent.SkipPrevious) } }
     val onSkipNextClick     = remember(onEvent) { { onEvent(AppShellUiEvent.SkipNext) } }
     val onMiniPlayerClick   = remember(onEvent) { { onEvent(AppShellUiEvent.MiniPlayerClicked) } }
     val onDestinationSelected = remember(onEvent) {
@@ -155,7 +154,6 @@ private fun AppShellContent(
                 model = model,
                 visible = showShellChrome,
                 onPlayPauseClick = onPlayPauseClick,
-                onSkipPreviousClick = onSkipPreviousClick,
                 onSkipNextClick = onSkipNextClick,
                 onMiniPlayerClick = onMiniPlayerClick,
                 onDestinationSelected = onDestinationSelected,

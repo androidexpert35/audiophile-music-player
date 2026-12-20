@@ -53,7 +53,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
  * @param model Current immutable shell UI state supplying track, route, and playback status.
  * @param visible Whether the panel is shown; drives the outer [AnimatedVisibility].
  * @param onPlayPauseClick Callback for the mini-player play/pause action.
- * @param onSkipPreviousClick Callback for the mini-player skip-previous action.
  * @param onSkipNextClick Callback for the mini-player skip-next action.
  * @param onMiniPlayerClick Callback that opens the full player overlay.
  * @param onDestinationSelected Callback emitted when a bottom-nav item is tapped.
@@ -68,7 +67,6 @@ internal fun ShellBottomPanel(
     model: AppShellUiModel,
     visible: Boolean,
     onPlayPauseClick: () -> Unit,
-    onSkipPreviousClick: () -> Unit,
     onSkipNextClick: () -> Unit,
     onMiniPlayerClick: () -> Unit,
     onDestinationSelected: (BottomNavDestination) -> Unit,
@@ -134,7 +132,6 @@ internal fun ShellBottomPanel(
                                 track = track,
                                 playbackStatus = model.playbackState.status,
                                 onPlayPauseClick = onPlayPauseClick,
-                                onSkipPreviousClick = onSkipPreviousClick,
                                 onSkipNextClick = onSkipNextClick,
                                 onMiniPlayerClick = onMiniPlayerClick
                             )

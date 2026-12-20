@@ -25,9 +25,10 @@ internal object LibraryTrackSpecFormatter {
      *
      * @param track Indexed local track.
      * @param codecFirst Whether to put the codec first in a PCM signal line.
+     * @param includePcmCodec Whether to show the codec in a lossless PCM spec.
      * @return The tag (Hi-Res and DSD only) and the monospace spec text.
      */
-    fun build(track: Track, codecFirst: Boolean = false): LibraryTrackSpec {
+    fun build(track: Track, codecFirst: Boolean = false, includePcmCodec: Boolean = true): LibraryTrackSpec {
         val format = track.audioFormat
         return when (format.toLibraryTrackQuality()) {
             LibraryTrackQuality.DSD -> {
@@ -39,11 +40,11 @@ internal object LibraryTrackSpecFormatter {
             }
             LibraryTrackQuality.HI_RES -> LibraryTrackSpec(
                 tag = PlayerQualityTag.HiRes,
-                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst),
+                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst, includePcmCodec),
             )
             LibraryTrackQuality.LOSSLESS -> LibraryTrackSpec(
                 tag = null,
-                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst),
+                specText = formatPcm(format.bitDepth, format.sampleRateHz, format.codec, codecFirst, includePcmCodec),
             )
             LibraryTrackQuality.LOSSY -> LibraryTrackSpec(
                 tag = null,
@@ -68,7 +69,7 @@ internal object LibraryTrackSpecFormatter {
     }
 
     /** Formats `"24/96 FLAC"`, `"16/44,1 FLAC"`, or whichever parts are known. */
-    private fun formatPcm(bitDepth: Int, sampleRateHz: Int, codec: AudioCodec, codecFirst: Boolean): String {
+    private fun formatPcm(bitDepth: Int, sampleRateHz: Int, codec: AudioCodec, codecFirst: Boolean, includeCodec: Boolean): String {
         val depth = bitDepth.takeIf { it > 0 }?.toString()
         val rate = sampleRateHz.takeIf { it > 0 }?.let(::formatKilohertz)
         val shape = when {
@@ -77,6 +78,7 @@ internal object LibraryTrackSpecFormatter {
             depth != null -> "$depth bit"
             else -> null
         }
+        if (!includeCodec) return shape.orEmpty()
         return if (codecFirst) {
             listOfNotNull(codecLabel(codec), shape).joinToString(" ")
         } else {
