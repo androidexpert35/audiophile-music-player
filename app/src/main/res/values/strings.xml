@@ -78,12 +78,18 @@
     <!-- Search -->
     <string name="search_placeholder">Artists, albums, songs…</string>
     <string name="search_clear_content_description">Clear search</string>
-    <string name="search_idle_title">Find your music</string>
-    <string name="search_idle_message">Search across every artist, album, and song in your local library.</string>
+    <string name="search_recent_title">Recent searches</string>
+    <string name="search_recent_clear">Clear</string>
+    <string name="search_recent_artist">Artist</string>
+    <string name="search_recent_album">Album · %1$s</string>
+    <string name="search_recent_track">Song · %1$s</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
     <string name="search_no_results_title">No results</string>
     <string name="search_no_results_message">Try a different title, artist name, or album.</string>
     <string name="search_songs_section_label">Songs</string>
-    <string name="search_section_count_badge">(%1$d)</string>
     <string name="search_playback_empty_queue">No playable tracks match your search.</string>
 
     <!-- Player Screen — Content Descriptions -->

@@ -78,12 +78,18 @@
     <!-- Search -->
     <string name="search_placeholder">Artisti, album, brani…</string>
     <string name="search_clear_content_description">Cancella ricerca</string>
-    <string name="search_idle_title">Trova la tua musica</string>
-    <string name="search_idle_message">Cerca in tutti gli artisti, gli album e i brani della tua libreria locale.</string>
+    <string name="search_recent_title">Ricerche recenti</string>
+    <string name="search_recent_clear">Cancella</string>
+    <string name="search_recent_artist">Artista</string>
+    <string name="search_recent_album">Album · %1$s</string>
+    <string name="search_recent_track">Brano · %1$s</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d risultato</item>
+        <item quantity="other">%1$d risultati</item>
+    </plurals>
     <string name="search_no_results_title">Nessun risultato</string>
     <string name="search_no_results_message">Prova con un titolo, un artista o un album diverso.</string>
     <string name="search_songs_section_label">Brani</string>
-    <string name="search_section_count_badge">(%1$d)</string>
     <string name="search_playback_empty_queue">Nessun brano riproducibile corrisponde alla tua ricerca.</string>
 
     <!-- Player Screen — Content Descriptions -->
