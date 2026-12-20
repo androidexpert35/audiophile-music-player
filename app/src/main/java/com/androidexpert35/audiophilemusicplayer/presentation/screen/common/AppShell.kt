@@ -1,6 +1,15 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.ShellEditorialTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -99,6 +108,7 @@ private fun AppShellContent(
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
+    val backdrop = rememberLayerBackdrop()
     var panelHeightPx by remember { mutableIntStateOf(0) }
 
     // Stable lambda references — same instances across recompositions so child
@@ -117,9 +127,31 @@ private fun AppShellContent(
         LocalShellBottomPadding provides with(density) { panelHeightPx.toDp() + 8.dp }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            content()
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                content()
+                val isOverview = model.currentRoute?.let { route ->
+                    route.startsWith(AppRoutes.AlbumOverview.routeDefinition.baseRoute) ||
+                        route.startsWith(AppRoutes.ArtistDescription.routeDefinition.baseRoute)
+                } == true
+                if (showShellChrome && !isOverview) {
+                    AppViewport(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
+                        val height = if (model.currentRoute in AppRoutes.settingsRoutes)
+                            ShellEditorialTokens.SettingsFadeHeight else ShellEditorialTokens.FadeHeight
+                        Box(
+                            Modifier.fillMaxWidth().height(height).background(
+                                Brush.verticalGradient(
+                                    0f to AudiophileBlack.copy(alpha = 0f),
+                                    0.55f to AudiophileBlack.copy(alpha = 0.85f),
+                                    1f to AudiophileBlack,
+                                )
+                            )
+                        )
+                    }
+                }
+            }
 
             ShellBottomPanel(
+                backdrop = backdrop,
                 model = model,
                 visible = showShellChrome,
                 onPlayPauseClick = onPlayPauseClick,
@@ -129,7 +161,6 @@ private fun AppShellContent(
                 onDestinationSelected = onDestinationSelected,
                 onHeightChanged = { if (panelHeightPx != it) panelHeightPx = it },
                 modifier = Modifier
-                    .fillMaxWidth()
                     .align(Alignment.BottomCenter)
             )
 

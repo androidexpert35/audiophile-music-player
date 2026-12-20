@@ -7,6 +7,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpOffset
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.shadow.Shadow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,6 +64,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
  */
 @Composable
 internal fun ShellBottomPanel(
+    backdrop: Backdrop,
     model: AppShellUiModel,
     visible: Boolean,
     onPlayPauseClick: () -> Unit,
@@ -60,28 +76,47 @@ internal fun ShellBottomPanel(
     modifier: Modifier = Modifier
 ) {
     val currentTrack = model.playbackState.currentTrack
-    val panelShape = RoundedCornerShape(32.dp)
+
 
     // Measuring Box sits outside AnimatedVisibility so panelHeightPx stays stable
     // while the panel fades out, preventing a layout jump during the exit animation.
-    Box(modifier = modifier.onSizeChanged { onHeightChanged(it.height) }) {
+    Box(modifier = modifier.widthIn(max = ShellEditorialTokens.MaxWidth).fillMaxWidth().onSizeChanged { onHeightChanged(it.height) }) {
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn(tween(MotionTokens.DurationShort)),
             exit = fadeOut(tween(MotionTokens.DurationShort))
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .border(width = 1.dp, color = AudiophileGlassHighlight, shape = panelShape),
-                shape = panelShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp,
-                shadowElevation = 12.dp
-            ) {
-                Column {
+            AppViewport(useSystemFontScale = false) {
+                val tokens = ShellEditorialTokens
+                val panelShape = RoundedCornerShape(tokens.Corner)
+                val density = LocalDensity.current
+                val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = tokens.SideMargin)
+                            .padding(bottom = maxOf(tokens.BottomMargin, bottomInset + tokens.InsetGap))
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { panelShape },
+                                effects = { blur((tokens.BlurSigma.toPx() - 0.5f).coerceAtLeast(0f) / 0.57735f) },
+                                highlight = null,
+                                shadow = {
+                                    Shadow(
+                                        radius = ((tokens.ShadowBlur / 2f).value / 0.57735f).dp,
+                                        offset = DpOffset(0.dp, tokens.ShadowOffset),
+                                        color = Color.Black.copy(alpha = tokens.ShadowAlpha),
+                                    )
+                                },
+                                onDrawSurface = { drawRect(AudiophileSurfaceContainer.copy(alpha = tokens.FillAlpha)) },
+                            )
+                            .border(tokens.BorderWidth, Color.White.copy(alpha = tokens.BorderAlpha), panelShape)
+                            .pointerInput(Unit) {
+                                // Empty panel pixels are part of the chrome, not the underlying list.
+                                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+                            }
+                            .padding(tokens.ContentInset)
+                    ) {
                     AnimatedVisibility(
                         visible = currentTrack != null,
                         enter = expandVertically(
@@ -94,6 +129,7 @@ internal fun ShellBottomPanel(
                         ) + fadeOut(tween(MotionTokens.DurationShort))
                     ) {
                         currentTrack?.let { track ->
+                            Column {
                             MiniPlayerBar(
                                 track = track,
                                 playbackStatus = model.playbackState.status,
@@ -102,6 +138,8 @@ internal fun ShellBottomPanel(
                                 onSkipNextClick = onSkipNextClick,
                                 onMiniPlayerClick = onMiniPlayerClick
                             )
+                            Box(Modifier.height(tokens.RowGap))
+                            }
                         }
                     }
 
@@ -109,8 +147,9 @@ internal fun ShellBottomPanel(
                         currentRoute = model.currentRoute,
                         isPlayerOpen = model.isPlayerOpen,
                         onDestinationSelected = onDestinationSelected,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier
                     )
+                    }
                 }
             }
         }
