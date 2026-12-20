@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -75,7 +74,8 @@ private fun GenreTile(tile: SearchGenreTile, onClick: () -> Unit, modifier: Modi
     var artwork by remember(tile.covers) { mutableStateOf<Image?>(null) }
     var tileSize by remember { mutableStateOf(Size.Zero) }
     var nameBounds by remember { mutableStateOf(Rect.Zero) }
-    // Inspected once per cover and layout, never while scrolling.
+    // Inspected once per cover and layout, never while scrolling. Read it in composition only: a
+    // first calculation during drawing stops the cover's crossfade at its transparent first frame.
     val scrim by remember(tile.covers) {
         derivedStateOf {
             val image = artwork
@@ -109,7 +109,7 @@ private fun GenreTile(tile: SearchGenreTile, onClick: () -> Unit, modifier: Modi
                 onUnavailable = { coverIndex++ },
             )
             if (artwork != null) {
-                Box(Modifier.fillMaxSize().drawBehind { drawRect(scrim) })
+                Box(Modifier.fillMaxSize().background(scrim))
             }
         }
         Text(
