@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Stores the items opened from Search, each at most once.
  *
- * Ties on the timestamp are resolved by `rowid`: a replaced row gets a new one, so the last
- * write always wins even within the same millisecond.
+ * [record] keeps the timestamps strictly increasing, so the last opening is always first, even
+ * within the same millisecond or after the device clock moved back.
  */
 @Dao
 interface RecentSearchDao {
 
     /** @return Live stream of the stored items, latest first. */
-    @Query("SELECT * FROM recent_searches ORDER BY openedAt DESC, rowid DESC")
+    @Query("SELECT * FROM recent_searches ORDER BY openedAt DESC")
     fun observeRecentSearches(): Flow<List<RecentSearchEntity>>
 
     /** Inserts [entity], replacing the previous opening of the same item. */
@@ -28,17 +28,22 @@ interface RecentSearchDao {
     /** Deletes everything except the latest [keep] items. */
     @Query(
         """
-        DELETE FROM recent_searches WHERE rowid NOT IN (
-            SELECT rowid FROM recent_searches ORDER BY openedAt DESC, rowid DESC LIMIT :keep
+        DELETE FROM recent_searches WHERE openedAt NOT IN (
+            SELECT openedAt FROM recent_searches ORDER BY openedAt DESC LIMIT :keep
         )
         """
     )
     suspend fun trim(keep: Int)
 
-    /** Atomically stores [entity] and trims the history to the latest [keep] items. */
+    /** @return Timestamp of the latest opening, or `null` when nothing is stored. */
+    @Query("SELECT MAX(openedAt) FROM recent_searches")
+    suspend fun latestOpenedAt(): Long?
+
+    /** Atomically stores [entity] as the latest item and trims the history to [keep] items. */
     @Transaction
     suspend fun record(entity: RecentSearchEntity, keep: Int) {
-        upsert(entity)
+        val next = (latestOpenedAt() ?: 0L) + 1
+        upsert(entity.copy(openedAt = maxOf(entity.openedAt, next)))
         trim(keep)
     }
 

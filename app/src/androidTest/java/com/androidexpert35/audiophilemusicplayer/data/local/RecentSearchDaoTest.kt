@@ -58,6 +58,14 @@ class RecentSearchDaoTest {
     }
 
     @Test
+    fun newestItemStaysFirstWhenTheClockMovedBack() {
+        (1..10).forEach { record(it.toString(), at = 100L + it) }
+        record("late", at = 50)
+        assertEquals("late", keys().first())
+        assertEquals(10, keys().size)
+    }
+
+    @Test
     fun clearEmptiesTheHistory() {
         record("a", 1)
         runBlocking { dao.clear() }

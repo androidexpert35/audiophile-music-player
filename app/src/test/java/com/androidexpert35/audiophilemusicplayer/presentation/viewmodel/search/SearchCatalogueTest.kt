@@ -7,7 +7,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,10 +31,11 @@ class SearchCatalogueTest {
             albums = listOf(album(1), album(2)),
             artists = emptyList(),
         )
+        assertEquals(listOf(2L, 1L), catalogue.genreTiles[1].covers.map { it.id })
         // Folk also prefers album 1, but Jazz already shows it; Ambient has no alternative.
         assertEquals(
             listOf("Jazz" to 1L, "Folk" to 2L, "Ambient" to 1L),
-            catalogue.genreTiles.map { it.name to it.cover?.id }
+            catalogue.genreTiles.map { it.name to it.covers.first().id }
         )
     }
 
@@ -46,8 +46,8 @@ class SearchCatalogueTest {
             albums = listOf(album(1, art = null), album(2)),
             artists = listOf(Artist(1, "Aria Lenz", 2, 4)),
         )
-        assertEquals(2L, catalogue.genreTiles.first { it.name == "Jazz" }.cover?.id)
-        assertNull(catalogue.genreTiles.first { it.name == "Folk" }.cover)
+        assertEquals(listOf(2L), catalogue.genreTiles.first { it.name == "Jazz" }.covers.map { it.id })
+        assertTrue(catalogue.genreTiles.first { it.name == "Folk" }.covers.isEmpty())
         assertEquals(listOf(2L), catalogue.artistCovers[1L]?.map { it.id })
     }
 
@@ -57,10 +57,19 @@ class SearchCatalogueTest {
     }
 
     @Test
-    fun `artist covers are the four newest albums credited to the artist`() {
-        val albums = (1L..5L).map { album(it, year = 2000 + it.toInt()) } + album(9, artist = "Other")
+    fun `artist covers are the newest albums credited to the artist`() {
+        val albums = (1L..9L).map { album(it, year = 2000 + it.toInt()) } + album(99, artist = "Other")
         val catalogue = SearchCatalogue.from(emptyList(), albums, listOf(Artist(1, "aria lenz", 5, 5)))
-        assertEquals(listOf(5L, 4L, 3L, 2L), catalogue.artistCovers[1L]?.map { it.id })
+        assertEquals((9L downTo 2L).toList(), catalogue.artistCovers[1L]?.map { it.id })
+    }
+
+    @Test
+    fun `an artist stored under two spellings is shown once`() {
+        val catalogue = SearchCatalogue.from(emptyList(), emptyList(), listOf(Artist(7, "Aria Lenz", 1, 1)))
+            .withArtistImage(7, "https://photo")
+        val history = listOf("ARIA LENZ", "Aria Lenz").map { RecentSearch(RecentSearchKind.ARTIST, it) }
+        val item = catalogue.resolveRecents(history, limit = 3).single() as SearchRecentItem.ArtistItem
+        assertEquals("https://photo", item.artist.imageUrl)
     }
 
     @Test

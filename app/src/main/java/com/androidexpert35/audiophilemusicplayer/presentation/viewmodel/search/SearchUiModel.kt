@@ -21,7 +21,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  * @property recentItems Latest items opened from Search that are still in the library.
  * @property genreTiles Genres to browse while no query is active, most tracks first.
  * @property currentPlayingTrackId ID of the track loaded in playback, or `null`.
- * @property artistCovers Album covers by artist ID, drawn for artists without a photo.
+ * @property artistCovers Cover candidates by artist ID, drawn for artists without a photo.
  */
 @Immutable
 data class SearchUiModel(
