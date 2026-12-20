@@ -112,11 +112,11 @@ dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
-- The Editorial panel uses a translucent 30 dp frosted surface, a 56 dp mini-player row
-  and a 52 dp icon-only tab row, all measured by `ShellEditorialTokens`. The mini-player
+- The Editorial panel uses a translucent 30 dp frosted surface, a 60 dp mini-player row
+  and a 56 dp icon-only tab row, all measured by `ShellEditorialTokens`. The mini-player
   shows indexed quality text and compact format details. The teal play/pause button and
   next button preserve the throttled transport actions. The selected tab has an animated
-  88 × 46 dp droplet.
+  94 × 50 dp droplet.
 - `AppShell` captures content and the bottom gradient together. The panel samples that
   backdrop as a sibling, avoiding recursive sampling. The fade is full-width and omitted
   on album/artist overview; the panel itself is centered and capped at 448.5 system dp.
