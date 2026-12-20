@@ -518,9 +518,9 @@
     <string name="artist_overview_fact_formats">Formati</string>
     <string name="artist_overview_fact_quality">Qualità migliore</string>
     <string name="artist_overview_fact_lossless">Lossless</string>
-    <string name="artist_description_popular_tracks_title">Brani popolari</string>
+    <string name="artist_description_popular_tracks_title">Più ascoltati</string>
     <string name="artist_description_albums_title">Album</string>
-    <string name="artist_description_appears_on_title">Compare in</string>
+    <string name="artist_description_appears_on_title">Appare in</string>
     <string name="artist_description_play_label">Riproduci</string>
     <string name="artist_description_shuffle_label">Casuale</string>
     <string name="artist_description_follow_label">Preferiti</string>
@@ -609,4 +609,8 @@
     <string name="album_editorial_unlike">Rimuovi album dai preferiti</string>
     <string name="album_editorial_more_by">Altro di %1$s</string>
     <string name="album_editorial_artist">Artista</string>
+    <string name="artist_editorial_overline">ARTISTA</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
+    <string name="artist_editorial_follow">Aggiungi artista ai preferiti</string>
+    <string name="artist_editorial_unfollow">Rimuovi artista dai preferiti</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
@@ -34,6 +36,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.TrackOptionsMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRobotoMono
 
 /**
  * Editorial Songs row: 46 dp cover, title and "artista · album", and on the right the
@@ -54,6 +57,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param modifier Optional [Modifier] for the row.
  * @param isLiked Whether the track is in the liked songs.
  * @param onToggleLikeClick Adds or removes the track from the liked songs (⋮ menu).
+ * @param rank Optional personal listening rank for the artist overview.
  */
 @Composable
 internal fun EditorialTrackRow(
@@ -68,6 +72,7 @@ internal fun EditorialTrackRow(
     onGoToArtistClick: (() -> Unit)? = null,
     isLiked: Boolean = false,
     onToggleLikeClick: (() -> Unit)? = null,
+    rank: Int? = null,
 ) {
     val spec = remember(track.id, track.audioFormat, track.fileSizeBytes, track.durationMs) {
         LibraryTrackSpecFormatter.build(track)
@@ -93,10 +98,19 @@ internal fun EditorialTrackRow(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(start = LibraryEditorialTokens.TrackRowInset),
+            .padding(start = if (rank == null) LibraryEditorialTokens.TrackRowInset else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.TrackRowGap),
     ) {
+        rank?.let {
+            Text(
+                text = it.toString(),
+                fontFamily = EditorialRobotoMono,
+                fontSize = 13.sp,
+                color = secondary,
+                modifier = Modifier.width(16.dp),
+            )
+        }
         Box(
             modifier = Modifier
                 .size(LibraryEditorialTokens.TrackCoverSize)
@@ -127,7 +141,7 @@ internal fun EditorialTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = subtitle,
+                text = if (rank == null) subtitle else track.albumTitle,
                 fontSize = LibraryEditorialTokens.TrackSubtitleSize,
                 color = secondary,
                 maxLines = 1,
@@ -144,7 +158,7 @@ internal fun EditorialTrackRow(
                 if (spec.specText.isNotEmpty()) {
                     Text(
                         text = spec.specText,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = if (rank == null) FontFamily.Monospace else EditorialRobotoMono,
                         fontSize = LibraryEditorialTokens.TrackSpecSize,
                         color = secondary,
                         maxLines = 1,
@@ -155,20 +169,24 @@ internal fun EditorialTrackRow(
 
         // The design's 32 × 44 dp ⋮ target; the Material 48 dp minimum is released so the
         // narrow trigger does not steal width from the title.
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            TrackOptionsMenu(
-                onPlayNext = onPlayNextClick,
-                onAddToQueue = onAddToQueueClick,
-                onAddToPlaylist = onAddToPlaylistClick,
-                onGoToAlbum = onGoToAlbumClick,
-                onGoToArtist = onGoToArtistClick,
-                iconTint = secondary,
-                onToggleLike = onToggleLikeClick,
-                isLiked = isLiked,
-                modifier = Modifier
-                    .padding(end = 2.dp)
-                    .size(width = LibraryEditorialTokens.TrackMenuWidth, height = 44.dp),
-            )
+        if (rank == null || onPlayNextClick != null || onAddToQueueClick != null ||
+            onAddToPlaylistClick != null || onGoToAlbumClick != null ||
+            onGoToArtistClick != null || onToggleLikeClick != null) {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                TrackOptionsMenu(
+                    onPlayNext = onPlayNextClick,
+                    onAddToQueue = onAddToQueueClick,
+                    onAddToPlaylist = onAddToPlaylistClick,
+                    onGoToAlbum = onGoToAlbumClick,
+                    onGoToArtist = onGoToArtistClick,
+                    iconTint = secondary,
+                    onToggleLike = onToggleLikeClick,
+                    isLiked = isLiked,
+                    modifier = Modifier
+                        .padding(end = 2.dp)
+                        .size(width = LibraryEditorialTokens.TrackMenuWidth, height = 44.dp),
+                )
+            }
         }
     }
 }

@@ -545,7 +545,7 @@
     <string name="artist_overview_fact_formats">Formats</string>
     <string name="artist_overview_fact_quality">Best quality</string>
     <string name="artist_overview_fact_lossless">Lossless</string>
-    <string name="artist_description_popular_tracks_title">Popular Songs</string>
+    <string name="artist_description_popular_tracks_title">Most played</string>
     <string name="artist_description_albums_title">Albums</string>
     <string name="artist_description_appears_on_title">Appears On</string>
     <string name="artist_description_play_label">Play</string>
@@ -637,4 +637,8 @@
     <string name="album_editorial_unlike">Unlike album</string>
     <string name="album_editorial_more_by">More by %1$s</string>
     <string name="album_editorial_artist">Artist</string>
+    <string name="artist_editorial_overline">ARTIST</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
+    <string name="artist_editorial_follow">Add artist to favorites</string>
+    <string name="artist_editorial_unfollow">Remove artist from favorites</string>
 </resources>
