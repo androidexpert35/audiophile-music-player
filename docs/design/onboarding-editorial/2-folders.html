@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Cartelle selezionate — Editorial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+  <div style="position: relative; box-sizing: border-box; padding: 52px 16px 0; display: flex; flex-direction: column">
+    <h1 style="margin: 0; font-size: 40px; line-height: 46px; font-weight: 800; letter-spacing: -1.2px">Le tue cartelle</h1>
+    <p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: #BCC6D8">Nella libreria entra solo la musica che si trova qui.</p>
+
+    <!-- Granted folders -->
+    <div style="margin-top: 24px; border-radius: 20px; overflow: hidden; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.08)">
+      <div style="height: 64px; padding: 0 14px; display: flex; align-items: center; gap: 14px">
+        <span aria-hidden="true" style="width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(240,201,108,0.14); color: #F0C96C"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Music</span>
+          <span style="font-size: 12px; color: #BCC6D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Memoria interna</span>
+        </span>
+      </div>
+      <div style="height: 64px; padding: 0 14px; display: flex; align-items: center; gap: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06)">
+        <span aria-hidden="true" style="width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(240,201,108,0.14); color: #F0C96C"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">FLAC/Hi-Res</span>
+          <span style="font-size: 12px; color: #BCC6D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Scheda SD</span>
+        </span>
+      </div>
+      <button style="width: 100%; height: 64px; padding: 0 14px; display: flex; align-items: center; gap: 14px; text-align: left; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06)">
+        <span aria-hidden="true" style="width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(106,231,212,0.14); color: #6AE7D4"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 600; color: #6AE7D4">Aggiungi un’altra cartella</span>
+      </button>
+    </div>
+    <div style="margin-top: 12px; padding: 0 14px"><p style="margin: 0; font-size: 12px; line-height: 17px; color: #BCC6D8; text-wrap: pretty">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music.</p>
+</div>
+
+    <!-- Optional permission -->
+    <h2 style="margin: 28px 0 0; font-size: 21px; line-height: 26px; font-weight: 800; letter-spacing: -0.4px">Scansione più veloce</h2>
+    <div style="margin-top: 12px; padding: 14px; border-radius: 20px; overflow: hidden; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; gap: 14px">
+        <span aria-hidden="true" style="width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(181,196,255,0.14); color: #B5C4FF"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></svg></span>
+        <p style="margin: 0; flex: 1; min-width: 0; font-size: 13px; line-height: 19px; color: #BCC6D8; text-wrap: pretty"><span style="color: #F4F7FF; font-weight: 600">Facoltativa.</span> Se consenti l’accesso a musica e audio, la scansione riutilizza i tag già letti da Android. Libreria e riproduzione funzionano anche senza.</p>
+      </div>
+      <button style="height: 44px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.14); font-size: 14px; font-weight: 600">Consenti accesso</button>
+    </div>
+  </div>
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 28px; display: flex; flex-direction: column; gap: 10px">
+    <button style="height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 9px; background: #6AE7D4; color: #06231F; font-size: 15px; font-weight: 700">Continua</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
