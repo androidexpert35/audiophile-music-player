@@ -40,6 +40,9 @@ sealed interface OnboardingUiEvent {
     /** Starts indexing the folders selected so far. */
     data object ContinueWithSelectedFolders : OnboardingUiEvent
 
+    /** Retries granting the same folder after a recoverable failure. */
+    data object RetryFolder : OnboardingUiEvent
+
     /** Retries the scan-and-index flow after an indexing failure. */
     data object RetryIndexing : OnboardingUiEvent
 

@@ -5,7 +5,7 @@
     <string name="bug_report_no_email">No compatible email app was found. Install or enable an email app, then tap Report bug again. You can also email the error code to developer@antoniocirielli.it.</string>
     <string name="bug_report_failed">The report could not be prepared or the email app could not be opened. Tap Report bug to try again, or email the error code to developer@antoniocirielli.it.</string>
     <string name="bug_report_email_body">Hello, I encountered error %1$d while setting up my music library.\n\nWhat I was doing:\n\n\nThe attachment includes the error code, app and device versions, and recent library diagnostics from this app. Please review this email and press Send to submit the report.</string>
-    <string name="library_error_title">Error: %1$d</string>
+    <string name="library_error_title">Error %1$d</string>
     <string name="library_error_unsupported_folder">This location cannot be scanned. Choose a music folder on internal storage or an SD card from the system folder picker.</string>
     <string name="library_error_folder_permission">Access to this folder was not granted. Choose the folder again and allow access when asked.</string>
     <string name="library_error_folder_save">Your folder selection could not be saved. Check that your phone has free space, then try again.</string>
@@ -52,28 +52,23 @@
     <string name="action_close">Close</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_optional_message">Optional: allowing access to music and audio lets scans of internal storage and SD cards reuse Android’s tags, which is faster. Your library and playback work without it.</string>
-    <string name="onboarding_permission_optional_action">Allow faster scanning</string>
-    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music. You can add more folders.</string>
-    <plurals name="onboarding_selected_folders_count">
-        <item quantity="one">%1$d folder selected</item>
-        <item quantity="other">%1$d folders selected</item>
-    </plurals>
-    <string name="onboarding_continue_action">Continue with selected folders</string>
+    <string name="onboarding_permission_optional_message">If you allow access to music and audio, scans reuse the tags Android has already read. Library and playback work without it too.</string>
+    <string name="onboarding_permission_optional_action">Allow access</string>
+    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music.</string>
+    <string name="onboarding_continue_action">Continue</string>
     <string name="onboarding_add_another_folder_action">Add another folder</string>
-    <string name="onboarding_folder_title">Show Audiophile where your music lives</string>
-    <string name="onboarding_folder_message">Pick the folder that holds your albums. Audiophile indexes only what you choose, so voice notes and app sounds stay out of your library — and DSD files (.dsf / .dff) become readable, which Android does not allow any other way.</string>
+    <string name="onboarding_folder_title">Your music\nstarts here</string>
+    <string name="onboarding_folder_message">Choose the folder with your albums. Audiophile indexes only what you select: voice notes and app sounds stay out, and DSD files become readable.</string>
     <string name="onboarding_folder_action">Choose music folder</string>
     <string name="onboarding_folder_required">Audiophile needs at least one folder before it can build your library. You can add more later in Settings.</string>
-    <string name="onboarding_scanning_title">Indexing your high-res library…</string>
-    <string name="onboarding_scanning_message">We’re scanning local audio and caching albums, artists, and tracks for a faster browsing experience.</string>
+    <string name="onboarding_scanning_title">Indexing\nyour music</string>
+    <string name="onboarding_scanning_message">We’re reading albums, artists and songs from the folders you chose.</string>
     <string name="onboarding_scanning_progress">%1$d%% complete</string>
     <string name="onboarding_scanning_preparing">Preparing your local catalogue…</string>
-    <string name="onboarding_completed_title">Library ready</string>
-    <string name="onboarding_completed_message">Your collection is indexed and ready for the main listening experience.</string>
-    <string name="onboarding_retry_action">Retry indexing</string>
-    <string name="onboarding_scan_failed_title">Library scan interrupted</string>
-    <string name="onboarding_scan_failed_message">Try scanning the saved folders again. If your music is on an SD card or USB drive, check that it is connected and accessible. You can also choose another music folder.</string>
+    <string name="onboarding_completed_title">Library\nready</string>
+    <string name="onboarding_completed_message">Your collection is indexed. It opens in a moment.</string>
+    <string name="onboarding_retry_action">Retry</string>
+    <string name="onboarding_scan_failed_title">Scan\ninterrupted</string>
 
     <!-- Search -->
     <string name="search_placeholder">Artists, albums, songs…</string>
@@ -641,4 +636,10 @@
     <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
     <string name="artist_editorial_follow">Add artist to favorites</string>
     <string name="artist_editorial_unfollow">Remove artist from favorites</string>
+    <string name="onboarding_selected_folders_title">Your folders</string>
+    <string name="onboarding_selected_folders_message">Only the music in here goes into your library.</string>
+    <string name="onboarding_permission_section">Faster scanning</string>
+    <string name="onboarding_permission_optional_prefix">Optional.</string>
+    <string name="onboarding_folder_failed_title">Folder\nnot added</string>
+    <string name="onboarding_choose_another_folder">Choose another folder</string>
 </resources>
