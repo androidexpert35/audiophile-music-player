@@ -51,6 +51,8 @@ internal object LibraryEditorialTokens {
     val SectionTitleLineHeight = 26.sp
     val SectionTitleLetterSpacing = (-0.4).sp
     val SectionActionSize = 13.sp
+    val SectionCountSize = 15.sp
+    val SectionCountGap = 8.dp
     val SectionTopGap = 28.dp
 
     // --- Letter headers ---

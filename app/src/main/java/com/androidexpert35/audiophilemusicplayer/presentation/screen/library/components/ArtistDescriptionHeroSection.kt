@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -111,26 +108,6 @@ internal fun ArtistDescriptionHeroSection(model: ArtistDescriptionUiModel) {
                 },
                 color = secondary, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
             )
-        }
-    }
-}
-
-/** Uses bounded image constraints so Coil decodes each cover at its displayed tile size. */
-@Composable
-private fun ArtistAlbumMosaic(albums: List<Album>, modifier: Modifier) {
-    val covers = albums.take(4)
-    if (covers.isEmpty()) return
-    val rows = if (covers.size <= 2) listOf(covers) else covers.chunked(2)
-    Column(modifier) {
-        rows.forEach { row ->
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                row.forEach { album ->
-                    ArtistAlbumArtwork(album, Modifier.weight(1f).fillMaxHeight())
-                }
-                if (covers.size == 3 && row.size == 1) {
-                    Spacer(Modifier.weight(1f).fillMaxHeight())
-                }
-            }
         }
     }
 }

@@ -11,6 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,6 +29,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param modifier Optional [Modifier] for the row.
  * @param actionLabel Text of the trailing action, or `null` for none.
  * @param onAction Invoked when the trailing action is tapped.
+ * @param count Number of items drawn 8 dp after the title on its baseline, or `null` for none.
+ * @param countDescription What screen readers say for [count], e.g. "10 results".
+ * @param isActionOnBaseline Whether the action shares the title baseline instead of being centred.
  */
 @Composable
 internal fun SectionHeader(
@@ -33,6 +39,9 @@ internal fun SectionHeader(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
+    count: Int? = null,
+    countDescription: String? = null,
+    isActionOnBaseline: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -47,8 +56,25 @@ internal fun SectionHeader(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                // A count follows the title, so the title only takes the width it needs.
+                .weight(1f, fill = count == null)
+                .then(if (count != null || isActionOnBaseline) Modifier.alignByBaseline() else Modifier)
+                .semantics { heading() },
         )
+        count?.let { value ->
+            Text(
+                text = value.toString(),
+                fontSize = LibraryEditorialTokens.SectionCountSize,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = LibraryEditorialTokens.SectionCountGap)
+                    .alignByBaseline()
+                    .semantics { countDescription?.let { contentDescription = it } },
+            )
+        }
         actionLabel?.let { label ->
             Text(
                 text = label,
@@ -57,6 +83,7 @@ internal fun SectionHeader(
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
+                    .then(if (isActionOnBaseline) Modifier.alignByBaseline() else Modifier)
                     // The click target expands independently of the 26 dp title row.
                     .clip(MaterialTheme.shapes.small)
                     .clickable(role = Role.Button, onClick = onAction),

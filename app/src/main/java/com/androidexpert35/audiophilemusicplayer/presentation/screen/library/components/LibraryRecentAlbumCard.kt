@@ -64,6 +64,7 @@ internal fun LibraryRecentAlbumCard(
  * @param modifier Modifier for the card.
  * @param coverSize Reference cover width and height.
  * @param quality Optional quality badge alongside the subtitle.
+ * @param subtitleGap Space between the title and the subtitle.
  * @param artwork Cover renderer supplied with its exact size and shape.
  */
 @Composable
@@ -74,6 +75,7 @@ internal fun EditorialAlbumCoverCard(
     modifier: Modifier = Modifier,
     coverSize: Dp = LibraryEditorialTokens.CarouselCoverSize,
     quality: PlayerQualityTag? = null,
+    subtitleGap: Dp = if (coverSize < LibraryEditorialTokens.CarouselCoverSize) 0.dp else 4.dp,
     artwork: @Composable (Modifier, Shape) -> Unit,
 ) {
     val compact = coverSize < LibraryEditorialTokens.CarouselCoverSize
@@ -101,7 +103,7 @@ internal fun EditorialAlbumCoverCard(
             modifier = Modifier.padding(top = 9.dp),
         )
         Row(
-            modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp),
+            modifier = Modifier.padding(top = subtitleGap),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
