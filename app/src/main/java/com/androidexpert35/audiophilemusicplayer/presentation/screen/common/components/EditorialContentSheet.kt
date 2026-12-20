@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +75,8 @@ internal fun EditorialContentSheet(
     ) {
         AppViewport(Modifier.fillMaxWidth()) {
             EditorialContentFrame(tag, artwork, fallbackFirst, fallbackSecond,
-                Modifier.fillMaxWidth().padding(top = EditorialMenuTokens.SheetTop), padNavigation = true) {
+                Modifier.fillMaxWidth().padding(top = EditorialMenuTokens.SheetTop)
+                    .editorialBackdropSource(LocalEditorialBackdrop.current), padNavigation = true) {
                 content(close)
             }
         }
@@ -94,7 +96,10 @@ internal fun EditorialContentFrame(
 ) {
     val t = EditorialMenuTokens
     val shape = RoundedCornerShape(topStart = t.SheetCorner, topEnd = t.SheetCorner)
-    ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+    CompositionLocalProvider(
+        LocalTextStyle provides TextStyle(fontFamily = EditorialRoboto),
+        LocalContentColor provides AudiophileOnSurface,
+    ) {
         Box(modifier.testTag(tag).clip(shape).background(AudiophileBlack)
             .border(t.Stroke, Color.White.copy(alpha = .06f), shape)) {
             EditorialArtworkWash(

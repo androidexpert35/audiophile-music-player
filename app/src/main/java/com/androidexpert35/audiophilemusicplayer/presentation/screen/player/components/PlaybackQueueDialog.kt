@@ -61,7 +61,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.zIndex
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
@@ -173,7 +176,7 @@ internal fun QueueContent(tracks: List<Track>, currentIndex: Int, isEditing: Boo
             val bottomPadding = if (isEditing) 24.dp else maxOf(24.dp, maxHeight - remainingHeight)
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.bleedHorizontally(t.QueueRowInset).fillMaxWidth(),
                 contentPadding = PaddingValues(bottom = bottomPadding),
             ) {
                 itemsIndexed(
@@ -187,11 +190,11 @@ internal fun QueueContent(tracks: List<Track>, currentIndex: Int, isEditing: Boo
 
                     // Section labels appear directly above key positions.
                     if (!isEditing && isCurrent) {
-                        EditorialSectionHeader(stringResource(R.string.player_queue_section_now_playing))
+                        EditorialSectionHeader(stringResource(R.string.player_queue_section_now_playing), Modifier.padding(horizontal = t.QueueRowInset))
                         Spacer(Modifier.height(8.dp))
                     } else if (!isEditing && index == currentIndex + 1) {
                         Spacer(Modifier.height(16.dp))
-                        EditorialSectionHeader(stringResource(R.string.player_queue_section_coming_up))
+                        EditorialSectionHeader(stringResource(R.string.player_queue_section_coming_up), Modifier.padding(horizontal = t.QueueRowInset))
                         Spacer(Modifier.height(8.dp))
                     }
 
@@ -297,7 +300,8 @@ private fun QueueTrackRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = EditorialMenuTokens.QueueRow),
+                .heightIn(min = EditorialMenuTokens.QueueRow)
+                .padding(horizontal = EditorialMenuTokens.QueueRowInset),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -349,6 +353,13 @@ private fun QueueTrackRow(
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Widens the list by [inset] on both sides, so row highlights extend past the aligned content. */
+private fun Modifier.bleedHorizontally(inset: Dp): Modifier = layout { measurable, constraints ->
+    val bleed = inset.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = bleed * 2))
+    layout((placeable.width - bleed * 2).coerceAtLeast(0), placeable.height) { placeable.place(-bleed, 0) }
+}
 
 @Composable
 private fun queueCountLabel(count: Int): String = if (count == 0) {

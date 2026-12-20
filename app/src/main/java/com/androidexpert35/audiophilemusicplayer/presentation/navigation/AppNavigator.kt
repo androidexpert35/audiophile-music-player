@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +23,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.overlay.PlayerOverlayManager
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.AppShell
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialBackdrop
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.LocalEditorialBackdrop
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.editorialBackdropSource
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.PlayerScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEvent
@@ -126,30 +130,34 @@ fun AppNavigator(
     }
     val composePlayer = playerWarmedUp || isPlayerOpen
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Menus open in their own window and frost whatever the app shows behind them.
+    val menuBackdrop = remember { EditorialBackdrop() }
+    CompositionLocalProvider(LocalEditorialBackdrop provides menuBackdrop) {
+        Box(modifier = Modifier.fillMaxSize().editorialBackdropSource(menuBackdrop)) {
 
-        // ── Layer 1: Shell + NavHost ─────────────────────────────────────────
-        AppShell(showShellChrome) {
-            CoreUiNavigator(
-                navigationManager = navigationManager,
-                root = if (startsOnMain) AppRoutes.MainRoot else AppRoutes.Root,
-                navController = navController,
-            ) {
-                appNavigationGraph(navigationManager)
+            // ── Layer 1: Shell + NavHost ─────────────────────────────────────────
+            AppShell(showShellChrome) {
+                CoreUiNavigator(
+                    navigationManager = navigationManager,
+                    root = if (startsOnMain) AppRoutes.MainRoot else AppRoutes.Root,
+                    navController = navController,
+                ) {
+                    appNavigationGraph(navigationManager)
+                }
             }
-        }
 
-        // ── Layer 2: Full-screen player overlay ──────────────────────────────
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { translationY = playerTranslationY }
-        ) {
-            if (composePlayer) {
-                PlayerScreen(
-                    isOpen = isPlayerOpen,
-                    onDismissRequest = { shellViewModel.onEvent(AppShellUiEvent.ClosePlayer) }
-                )
+            // ── Layer 2: Full-screen player overlay ──────────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationY = playerTranslationY }
+            ) {
+                if (composePlayer) {
+                    PlayerScreen(
+                        isOpen = isPlayerOpen,
+                        onDismissRequest = { shellViewModel.onEvent(AppShellUiEvent.ClosePlayer) }
+                    )
+                }
             }
         }
     }

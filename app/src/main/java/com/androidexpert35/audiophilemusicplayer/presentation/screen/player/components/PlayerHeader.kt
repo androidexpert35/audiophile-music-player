@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.unit.dp
@@ -83,6 +85,7 @@ internal fun PlayerHeader(
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
     val canOpenAlbum = albumId != 0L
     var menuExpanded by remember { mutableStateOf(false) }
+    val menuProgress = remember { Animatable(0f) }
     var anchor by remember { mutableStateOf(Rect.Zero) }
 
     Row(
@@ -151,10 +154,10 @@ internal fun PlayerHeader(
             }
         }
         if (menuExpanded) {
-            EditorialPopover(anchor, EditorialMenuTokens.GoToWidth, { menuExpanded = false }, "player-go-to",
+            EditorialPopover(anchor, menuProgress, EditorialMenuTokens.GoToWidth, { menuExpanded = false }, "player-go-to",
                 trigger = {
-                    Box(Modifier.fillMaxSize().clip(CircleShape).background(AudiophileOnSurface.copy(alpha = .12f)),contentAlignment=Alignment.Center) {
-                        Icon(Icons.Rounded.MoreHoriz,null,Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),tint=AudiophilePrimary)
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(AudiophileOnSurface.copy(alpha = .12f * menuProgress.value)),contentAlignment=Alignment.Center) {
+                        Icon(Icons.Rounded.MoreHoriz,null,Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),tint=lerp(AudiophileOnSurface, AudiophilePrimary, menuProgress.value))
                     }
                 }) { close ->
                 PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork,

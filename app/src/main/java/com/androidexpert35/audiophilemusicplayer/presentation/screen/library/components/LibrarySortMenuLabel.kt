@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -12,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -36,6 +39,7 @@ internal fun LibrarySortMenuLabel(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
     var anchor by remember { mutableStateOf(Rect.Zero) }
     val description = stringResource(R.string.cd_library_sort, sortOrder.toShortLabel())
     BoxWithConstraints(modifier,contentAlignment=Alignment.CenterEnd) {
@@ -45,14 +49,14 @@ internal fun LibrarySortMenuLabel(
         val measured = rememberTextMeasurer().measure(label,style=labelStyle,maxLines=1)
         val required = with(LocalDensity.current) { measured.size.width.toDp() } + t.SortPadding + t.SortLeadingPadding + t.SortGap + t.SortIcon
         val compact = maxWidth < maxOf(required,t.SortMinWidth)
-        SortPill(expanded, compact, description, { expanded = true },
+        SortPill(progress.value, compact, description, { expanded = true },
             Modifier.onGloballyPositioned { coordinates ->
                 val origin = coordinates.localToScreen(androidx.compose.ui.geometry.Offset.Zero)
                 anchor = Rect(origin.x, origin.y, origin.x + coordinates.size.width, origin.y + coordinates.size.height)
             })
         if (expanded) {
-            EditorialPopover(anchor, EditorialMenuTokens.SortWidth, { expanded = false }, "sort-open",
-                trigger = { SortPill(true, compact, description, {}) }) { close ->
+            EditorialPopover(anchor, progress, EditorialMenuTokens.SortWidth, { expanded = false }, "sort-open",
+                trigger = { SortPill(progress.value, compact, description, {}) }) { close ->
                 SortMenuContent(sortOrder,isGridView,{ close { onSetSortOrder(it) } },
                     { grid -> close { if (grid != isGridView) onToggleViewMode() } })
             }
@@ -60,21 +64,21 @@ internal fun LibrarySortMenuLabel(
     }
 }
 
-/** Draws the toolbar's closed or opened sort trigger. */
+/** Draws the toolbar's sort trigger; [open] runs from 0 (closed) to 1 (opened, arrow up). */
 @Composable
-internal fun SortPill(open: Boolean, compact: Boolean, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SortPill(open: Float, compact: Boolean, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = EditorialMenuTokens
     val shape = RoundedCornerShape(t.SortHeight / 2)
-    val color = if (open) AudiophilePrimary else AudiophileOnSurface
+    val color = lerp(AudiophileOnSurface, AudiophilePrimary, open)
     Row(modifier.testTag("editorial-sort").height(t.SortHeight).then(if (compact) Modifier.width(t.SortHeight) else Modifier.widthIn(min=t.SortMinWidth))
-        .clip(shape).background(if (open) t.SortOpenFill else androidx.compose.ui.graphics.Color.Transparent)
-        .border(t.Stroke, if (open) AudiophilePrimary.copy(alpha = .55f) else t.PillOutline,shape)
+        .clip(shape).background(t.SortOpenFill.copy(alpha = open))
+        .border(t.Stroke, lerp(t.PillOutline, AudiophilePrimary.copy(alpha = .55f), open),shape)
         .clickable(role = Role.DropdownList,onClick=onClick).semantics { contentDescription = description }
         .padding(start=if(compact) 0.dp else t.SortLeadingPadding,end=if(compact) 0.dp else t.SortPadding),
         horizontalArrangement=Arrangement.spacedBy(t.SortGap, Alignment.CenterHorizontally),
         verticalAlignment=Alignment.CenterVertically) {
         if (!compact) Text(stringResource(R.string.editorial_sort),style=editorialMenuTextStyle(14.sp,20.sp,FontWeight.SemiBold),color=color,maxLines=1)
-        Icon(if(open) EditorialMenuIcons.Up else EditorialMenuIcons.Down,null,Modifier.size(t.SortIcon),tint=color)
+        Icon(EditorialMenuIcons.Down,null,Modifier.size(t.SortIcon).graphicsLayer { rotationZ = 180f * open },tint=color)
     }
 }
 

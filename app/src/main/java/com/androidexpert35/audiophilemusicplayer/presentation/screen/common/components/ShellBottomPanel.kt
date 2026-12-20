@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -28,19 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.shadow.Shadow
 
 /**
  * Floating glassmorphism panel that composes the mini-player bar and bottom
@@ -97,31 +90,12 @@ internal fun ShellBottomPanel(
                 val panelShape = RoundedCornerShape(tokens.Corner)
                 val density = LocalDensity.current
                 val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-                // CSS shadow blur is twice its Gaussian sigma. Android's mask filter
-                // accepts a radius, using the same radius-to-sigma conversion as blur().
-                val shadowRadius = with(density) {
-                    ((tokens.ShadowBlur.toPx() / 2f - 0.5f) / 0.57735f).coerceAtLeast(0f).toDp()
-                }
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
                     Column(
                         Modifier.fillMaxWidth()
                             .padding(horizontal = tokens.SideMargin)
                             .padding(bottom = maxOf(tokens.BottomMargin, bottomInset + tokens.InsetGap))
-                            .drawBackdrop(
-                                backdrop = backdrop,
-                                shape = { panelShape },
-                                effects = { blur((tokens.BlurSigma.toPx() - 0.5f).coerceAtLeast(0f) / 0.57735f) },
-                                highlight = null,
-                                shadow = {
-                                    Shadow(
-                                        radius = shadowRadius,
-                                        offset = DpOffset(0.dp, tokens.ShadowOffset),
-                                        color = Color.Black.copy(alpha = tokens.ShadowAlpha),
-                                    )
-                                },
-                                onDrawSurface = { drawRect(AudiophileSurfaceContainer.copy(alpha = tokens.FillAlpha)) },
-                            )
-                            .border(tokens.BorderWidth, Color.White.copy(alpha = tokens.BorderAlpha), panelShape)
+                            .frostedSurface(backdrop, panelShape)
                             .pointerInput(Unit) {
                                 // Empty panel pixels are part of the chrome, not the underlying list.
                                 awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }

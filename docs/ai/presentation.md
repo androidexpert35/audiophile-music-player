@@ -159,6 +159,14 @@ leaves the saved order lost until the next settings edit. It patches `UIState.da
 - `EditorialPopover` anchors sort and player destination menus to screen-space trigger bounds.
 - `EditorialContentSheet` hosts the playlist picker, playback queue and DSP explanation sheets with
   the shared `EditorialArtworkWash`.
+- Panels and popovers share the bottom panel's glass through `frostedSurface`. Because each menu is
+  its own window, `AppNavigator` provides `LocalEditorialBackdrop`: `editorialBackdropSource` captures
+  the app (and any open `EditorialContentSheet`) only while a menu is sampling it, in screen space.
+  Without that local (previews, isolated frames) the surface is opaque.
+- Menu frames set `LocalContentColor`; never rely on the content colour of the page underneath.
+- `EditorialPopover` disables the platform dialog animation. The caller owns its `progress`; the
+  trigger copy in the popover window renders from it and equals the page's trigger at 0, so it
+  never jumps.
 
 Measure each one on the 390 dp reference artboard with `AppViewport` once inside the modal
 window. Keep physical insets and pointer targets in system units, preserve system font scale, and

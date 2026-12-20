@@ -6,12 +6,10 @@ import androidx.compose.ui.unit.sp
 
 /** Measurements and colours of the shared 390 dp Editorial menu artboard. */
 internal object EditorialMenuTokens {
-    val Surface = Color(0xFF1B202B).copy(alpha = .94f)
     val MutedIcon = Color(0xFF9EA7B8)
     val DangerFill = Color(0xFFFFB4AB)
     val DangerInk = Color(0xFF3A1E28)
     val Hairline = Color.White.copy(alpha = .08f)
-    val Outline = Color.White.copy(alpha = .10f)
     val PillOutline = Color.White.copy(alpha = .14f)
     val CircleOutline = Color.White.copy(alpha = .12f)
     val PanelScrim = Color(0xFF05070A).copy(alpha = .62f)
@@ -125,6 +123,7 @@ internal object EditorialMenuTokens {
     val QueueRow = 62.dp
     val QueueCover = 46.dp
     val QueueCorner = 14.dp
+    val QueueRowInset = 10.dp
     val DspStep = 28.dp
     val DspTeal = Color(0xFF173F3A)
     val SheetTitleSize = 32.sp

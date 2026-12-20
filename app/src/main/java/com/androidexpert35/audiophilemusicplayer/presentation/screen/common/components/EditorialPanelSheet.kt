@@ -1,24 +1,22 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlinx.coroutines.launch
@@ -100,10 +98,13 @@ internal fun EditorialPanelFrame(
 ) {
     val t = EditorialMenuTokens
     val shape = RoundedCornerShape(t.PanelCorner)
-    ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+    CompositionLocalProvider(
+        LocalTextStyle provides TextStyle(fontFamily = EditorialRoboto),
+        // Menus are always dark: never inherit the content color of the page that opened them.
+        LocalContentColor provides AudiophileOnSurface,
+    ) {
         Column(
-            modifier.testTag(tag).shadow(ShellEditorialTokens.ShadowBlur / 2, shape)
-                .clip(shape).background(t.Surface).border(t.Stroke, t.Outline, shape)
+            modifier.testTag(tag).frostedMenuSurface(shape, t.PanelScrim)
                 .verticalScroll(rememberScrollState()).padding(t.PanelPadding + t.Stroke),
             content = content,
         )
