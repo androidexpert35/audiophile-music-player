@@ -1,12 +1,15 @@
-# Implementation prompt — Bottom bar "Editorial" (audiophile-music-player)
+# Implementation prompt — Bottom bar "Editorial" + one 390 dp scale (audiophile-music-player)
 
-Reply to the user in **Italian**. Work through every step without stopping to ask, and commit
-after each one. Push only at the end.
+Reply to the user in **Italian**. Work through every step without stopping to ask (one
+exception, under "Steps"), and commit after each one. Push only at the end.
 
 ## Goal
 Rebuild the floating bottom bar (mini-player + tab bar) so that it is **identical to the
 mockup**, not merely inspired by it, and so that it keeps the **same proportions on every
 phone**: Pixel, Samsung, Oppo and any other device, whatever its display size setting.
+
+Also make **390 dp the single reference width of the whole app**, so every screen follows the
+same rule as the bar.
 
 Presentation layer only. No change to the data layer, to playback behaviour or to the
 bit-perfect / USB / DSD audio path.
@@ -19,69 +22,87 @@ no droplet. This prompt replaces those statements.
 `docs/design/bottom-bar-editorial/bottom-bar-mockup.html`. It is a design spec, not code to
 run in the app. It shows the bar on Library, on Settings, and with no track loaded.
 
-### Reference width: 411.43 dp, not 390
-- The mockup frame is **411.43 px** wide. That is `ReferenceLayoutWidthDp`, the reference
-  phone `TelemetryViewport` already uses.
-- The original canvas was drawn at 390 px. Every number in this file and in the mockup has
-  **already been converted** (× 411.43 / 390 = 1.055). Use them as written: 1 px = 1 dp, and a
-  1 px font size = 1 sp. Do not convert them again, do not round them to whole dp, and do not
-  take numbers from the 390 px mockups in the sibling folders.
-- Library, Album, Artist and Settings may still scale with `libraryLayoutScale` (width / 390).
-  Leave them alone. Their unconverted 390 values and the converted values here give the same
-  physical size, so the bar lines up with those screens.
+### Reference width: 390 dp, everywhere in the app
+- The mockup frame is **390 px** wide, like every Editorial mockup in `docs/design/`. Read
+  1 px as 1 dp, and a 1 px font size as 1 sp. Use the values as written.
+- **390 dp is the only reference width allowed in this app.** Today the code has two:
+  `libraryLayoutScale` uses 390, while `referenceLayoutScale` uses 411.43. Several screens do
+  not scale at all. This prompt fixes that too (see "One scale for the whole app").
+- Never convert the values to 411 dp, and never use a plain dp value outside a scaled frame.
 
-### Scaling on every phone
+### Why it has to scale
 Samsung, Oppo and other skins default to a larger display size, so they have fewer dp across
-the screen (about 360–384 instead of 411) and plain dp values look too big.
+the screen (about 360–384, against 411 on a Pixel) and unscaled controls look too big. Scaling
+the density by `width / 390` makes every element cover the same share of the screen as in the
+mockup. At window widths of 360, 384, 390, 411 and 448 dp, the panel margin is always 2.56 % of
+the width and the play button always 11.28 %.
 
-1. In `ReferenceLayoutScale.kt` add `shellLayoutScale(widthDp)`, which returns
-   `widthDp / ReferenceLayoutWidthDp` clamped to **0.758–1.09**. Those limits match the
-   window widths at which the screens stop scaling (312 and 448.5 dp). Do **not** use
-   `referenceLayoutScale` for the bar: it stops at 1, so the bar would be too small on phones
-   wider than 411 dp. Leave that function unchanged, because the telemetry sheet uses it.
-2. Add a `ShellViewport` in `common/components/`. It measures the full window width and
-   provides:
-   - `LocalDensity` = `Density(system.density * scale, fontScale = 1f)`. The font scale is
-     fixed on purpose, as on the Album screen: the rows have fixed heights, and manufacturer
-     text magnification must not change the layout.
-   - `LocalMinimumInteractiveComponentSize` = `0.dp`, so Material does not inflate the
-     46.42 dp controls.
-3. Draw everything that belongs to the bar inside it: panel, mini-player, tabs, droplet,
-   shadow, blur radius and bottom fade. One unscaled value is enough to break the match.
-4. Windows wider than 448.5 system dp (tablets, landscape): centre the bar at a maximum
-   width of 448.5 system dp. The fade still spans the full width.
-5. Insets and `onHeightChanged` are in **pixels**. Convert insets with the density of the
-   place where you use them, and keep `LocalShellBottomPadding` in system dp as it is now,
-   because the screens already convert it themselves.
+## One scale for the whole app
+1. In `common/components/`, replace the content of `ReferenceLayoutScale.kt` with a single
+   `appLayoutScale(widthDp) = (widthDp / 390f).coerceIn(0.8f, 1.15f)` and one
+   `ReferenceLayoutWidthDp = 390f`. Delete `libraryLayoutScale`, `referenceLayoutScale` and
+   `telemetryLayoutScale`, and move their callers and tests to the new function. The number
+   411.43 must no longer appear as a reference width in the code, the tests or the docs.
+2. Add one shared `AppViewport` next to it, and make `LibraryViewport`, `SettingsViewport` and
+   `TelemetryViewport` use it instead of repeating the density code. It provides:
+   - `LocalDensity` = `Density(system.density * scale, fontScale)`. The user's font scale is
+     kept by default. A parameter fixes it at 1, as Album already does.
+   - `LocalMinimumInteractiveComponentSize` = `48.dp / scale`.
+   - `LocalShellBottomPadding` converted to the scaled dp, **once only**: check that no screen
+     converts it a second time.
+3. Put every surface that has no scaled frame yet inside `AppViewport`:
+   - full screens: `PlayerScreen`, `SearchScreen`, `PlaylistOverviewScreen`,
+     `OnboardingScreen`;
+   - overlays: the volume overlay, the lyrics and queue sheets, and the custom dialogs;
+   - the bottom bar, as described below.
+   Dialogs, sheets and menus open in their own window, which may reset `LocalDensity`. Check
+   each one, and apply the scale inside its content if it does.
+4. Never nest two scaled frames: the scale would be applied twice. Each surface is scaled once,
+   at its root. Gesture distances and insets stay in pixels.
+5. Apart from scaling, do not restyle those screens and do not change their dp values. Two
+   effects are expected: the telemetry sheet, until now on 411.43, becomes about 5 % larger,
+   and unscaled screens change size slightly. Check that nothing clips at 360 dp with font
+   scale 1.3.
+6. Protect the rule: a unit test for `appLayoutScale` at 300, 360, 384, 390, 411, 448.5 and
+   600 dp, and a short "Layout scale" section in `docs/ai/presentation.md` that says every new
+   screen, sheet or dialog must use `AppViewport`, with 390 dp as the only reference.
 
-The check that matters: at window widths of 360, 384, 411.43 and 448 dp, every element covers
-the same share of the width. For example, the panel margin is always 2.56 % of the width and
-the play button always 11.28 %.
+### The bar inside that frame
+- Wrap the bar in `AppViewport` with the font scale **fixed at 1**: its rows have fixed heights
+  and manufacturer text magnification must not change the layout. Inside the bar, set
+  `LocalMinimumInteractiveComponentSize` to `0.dp`, so Material does not inflate the 44 dp
+  controls.
+- Everything that belongs to the bar is drawn inside it: panel, mini-player, tabs, droplet,
+  shadow, blur radius and bottom fade.
+- Windows wider than 448.5 system dp (tablets, landscape): centre the bar at a maximum width of
+  448.5 system dp. The fade still spans the full width.
+- Insets and `onHeightChanged` are in **pixels**. Convert insets with the density of the place
+  where you use them. `AppShell` keeps publishing `LocalShellBottomPadding` in system dp.
 
-## Specification (dp / sp at 411.43 dp)
+## Specification (dp / sp at 390 dp)
 
 ### Panel
 | Element | Value |
 |---|---|
-| Side margins | 10.55 left and right |
-| Corner radius | 31.65 |
-| Content inset | 7.38 on all sides (border 1.05 + padding 6.33) |
-| Gap between the two rows | 4.22 |
-| Total height | 132.92 with a track, 69.63 without |
+| Side margins | 10 left and right |
+| Corner radius | 30 |
+| Content inset | 7 on all sides (border 1 + padding 6) |
+| Gap between the two rows | 4 |
+| Total height | 126 with a track, 66 without |
 | Fill | `#1E2430` at 62 % alpha (`AudiophileSurfaceContainer`) |
-| Border | 1.05 wide, white at 10 % alpha, inside the bounds |
-| Backdrop blur | CSS sigma 25.32 |
-| Shadow | black at 50 % alpha, y offset 16.88, CSS blur 42.2 |
+| Border | 1 wide, white at 10 % alpha, inside the bounds |
+| Backdrop blur | CSS sigma 24 |
+| Shadow | black at 50 % alpha, y offset 16, CSS blur 40 |
 
-- **Bottom position**: the panel's bottom edge is at the larger of 14.77 from the screen edge
-  and the navigation bar inset plus 4.22. This is the only value the mockup cannot show,
+- **Bottom position**: the panel's bottom edge is at the larger of 14 from the screen edge
+  and the navigation bar inset plus 4. This is the only value the mockup cannot show,
   because it has no system navigation bar.
 - The material is a plain frosted panel: tint over blur. The mockup has **no lens, no edge
   refraction, no vibrancy and no specular highlight**, so do not add any. Turn off the
   default highlight and shadow of `drawBackdrop`.
 - **Blur**: CSS `blur(24px)` is a Gaussian *sigma*. Android's blur effect takes a *radius* and
   uses `sigma = 0.57735 × radius + 0.5` (in px). If the library passes its value straight to
-  Android, the radius is `(sigmaPx - 0.5) / 0.57735`, with `sigmaPx = 25.32.dp.toPx()`.
+  Android, the radius is `(sigmaPx - 0.5) / 0.57735`, with `sigmaPx = 24.dp.toPx()`.
   Confirm how `blur()` in the backdrop library forwards the value before applying this.
 - **Shadow**: CSS does not paint a shadow under the box itself. Clip it to the outside of the
   panel, otherwise it darkens the translucent surface.
@@ -89,19 +110,19 @@ the play button always 11.28 %.
 ### Mini-player row
 | Element | Value |
 |---|---|
-| Row | height 59.08, horizontal padding 6.33, gap 12.66 between children, centred vertically |
-| Cover | 46.42 × 46.42, radius 10.55 |
-| Title | 14.77 sp, SemiBold 600, `#F4F7FF`, line height 17.3 sp, one line, ellipsis |
-| Title–subtitle gap | 2.11 |
-| Subtitle | 11.6 sp, Regular, `#BCC6D8`, line height 13.61 sp, gap 6.33 after the tag |
-| Tag | 9.49 sp, Bold 700, letter spacing 0.63 sp, gold `#F0C96C` |
-| Play / pause | circle 46.42, fill `#6AE7D4`, icon 21.1 in `#06231F` |
-| Next | 46.42 × 46.42, no background, icon 23.21 in `#F4F7FF` |
+| Row | height 56, horizontal padding 6, gap 12 between children, centred vertically |
+| Cover | 44 × 44, radius 10 |
+| Title | 14 sp, SemiBold 600, `#F4F7FF`, line height 16.4 sp, one line, ellipsis |
+| Title–subtitle gap | 2 |
+| Subtitle | 11 sp, Regular, `#BCC6D8`, line height 12.9 sp, gap 6 after the tag |
+| Tag | 9 sp, Bold 700, letter spacing 0.6 sp, gold `#F0C96C` |
+| Play / pause | circle 44, fill `#6AE7D4`, icon 20 in `#06231F` |
+| Next | 44 × 44, no background, icon 22 in `#F4F7FF` |
 
 - Order: cover, text, play/pause, next. The mockup has **no previous button**, so remove it
   from the mini-player, together with `onSkipPreviousClick`, `AppShellUiEvent.SkipPrevious` and
   whatever only that path used. The previous control on the full player stays.
-- The buttons use the same 12.66 gap as every other child. Do not add extra spacing.
+- The buttons use the same 12 gap as every other child. Do not add extra spacing.
 - Play, pause and next shapes come from the SVG paths in the mockup. Convert them to vector
   drawables; the Material icons have a different shape.
   The mockup shows the playing state. The play shape, also filled on a 24-unit viewport, is
@@ -119,10 +140,10 @@ the play button always 11.28 %.
 ### Tab row
 | Element | Value |
 |---|---|
-| Row | height 54.86, three equal columns, content centred |
-| Icon | 25.32, stroke 1.9 in its 24-unit viewport |
-| Droplet (active tab) | 92.84 × 48.53, radius 24.26, `#F4F7FF` at 12 % alpha |
-| Droplet top highlight | 1.05, white at 18 % alpha |
+| Row | height 52, three equal columns, content centred |
+| Icon | 24, stroke 1.9 in its 24-unit viewport |
+| Droplet (active tab) | 88 × 46, radius 23, `#F4F7FF` at 12 % alpha |
+| Droplet top highlight | 1, white at 18 % alpha |
 | Icon colour | active `#6AE7D4`, inactive `#BCC6D8` |
 
 - Icons only, no visible labels. Keep the labels as content descriptions. The existing
@@ -140,7 +161,7 @@ the play button always 11.28 %.
 ### Bottom fade
 A vertical gradient under the panel, full width, anchored to the bottom of the screen:
 `#090B10` at 0 % alpha → 85 % alpha at 55 % of the height → opaque at the bottom.
-- Height 210.99 by default, 189.89 on the Settings routes.
+- Height 200 by default, 180 on the Settings routes.
 - Not drawn on Album and Artist overview, nor when the shell chrome is hidden.
 - It does not intercept touches.
 
@@ -173,25 +194,30 @@ A vertical gradient under the panel, full width, anchored to the bottom of the s
 - Read `AGENTS.md`, `docs/ai/presentation.md` and `docs/ai/conventions.md` first.
 - UDF; no `!!`, no `GlobalScope`, no hardcoded `Dispatchers.IO`; Compose only. New strings go
   in both `values/` and `values-it/`.
-- Previews for the whole bar at `widthDp` 360, 384, 411 and 448, plus one with no track.
+- Previews for the whole bar at `widthDp` 360, 390, 411 and 448, plus one with no track.
 - Update `docs/ai/presentation.md`, including the sentence that says the bottom bar and
   mini-player stay on "non-glass styling", and the stale KDoc in the files you change.
 
 ## Steps (one commit each; compile after each)
-Branch: `feature/bottom-bar-editorial`, cut from the latest `feature/new-ui-v2`. The user's main
-checkout may contain uncommitted work from someone else: use a separate worktree, and never
-stash, commit or revert those changes.
-1. `shellLayoutScale`, `ShellViewport`, `ShellEditorialTokens`, and unit tests that check the
-   scale at 300, 360, 384, 411.43, 448 and 600 dp.
+Branch: `feature/bottom-bar-editorial`, cut from the latest `feature/new-ui-v2`, in a separate
+worktree.
+
+**Check first:** the user's main checkout may hold uncommitted work from another agent in files
+this prompt also changes (`SettingsViewport.kt`, `PlayerScreen.kt`, Library components,
+`presentation.md`). If it is still there, this is the one case where you stop: ask the user to
+have it committed, then start. Never stash, commit or revert it yourself.
+1. `appLayoutScale` and `AppViewport` with their tests; move Library, Album, Artist, Settings
+   and the telemetry sheet to them. Remove the old functions.
 2. Backdrop capture and bottom fade in `AppShell`; frosted panel in `ShellBottomPanel`.
 3. Mini-player row, its vector icons, the subtitle, and removal of the previous button.
 4. Tab row with the sliding droplet.
-5. Previews, cleanup and docs.
+5. `AppViewport` on the screens, sheets, dialogs and overlays that do not scale yet.
+6. Previews, cleanup and docs.
 
 After each step run `.\gradlew.bat :app:compileDebugKotlin` (macOS/Linux:
-`./gradlew :app:compileDebugKotlin`). After steps 1, 3 and 5 also run
-`.\gradlew.bat :app:testDebugUnitTest` with `--tests` filters for the scale, shell and
-`LibraryTrackSpecFormatter` tests. Do not run `assembleDebug`: the user checks on the phone.
+`./gradlew :app:compileDebugKotlin`). After steps 1, 3, 5 and 6 also run
+`.\gradlew.bat :app:testDebugUnitTest` with `--tests` filters for the scale, shell, telemetry,
+player and `LibraryTrackSpecFormatter` tests. Do not run `assembleDebug`: the user checks on the phone.
 
 ## Execution architecture (keep token use low)
 The tiers are model classes, not specific products. Use what your platform offers.
@@ -202,22 +228,23 @@ The tiers are model classes, not specific products. Use what your platform offer
 | Reviewer | **Top tier** | Same class as the orchestrator | High |
 | Mid / small tier | Not needed | Claude Sonnet- or Haiku-class models | — |
 
-- **One implementer does all the steps, in order.** They share the same four files, so
-  parallel writers would collide, and no part is big enough to delegate.
+- **One implementer does all the steps, in order.** Every step builds on the
+  shared frame from step 1, so parallel writers would collide.
 - **No exploration agents.** This prompt names the files. Read only what you change.
-- **One reviewer pass, after step 5.** Give it the diff range, this prompt, the mockup and the
+- **One reviewer pass, after step 6.** Give it the diff range, this prompt, the mockup and the
   path of `AGENTS.md`. It compares every value in the specification with the code, then checks
-  the scaling, the "must not change" list and the recursive-backdrop rule. It reports and
+  that every surface is scaled exactly once on 390 dp, the "must not change" list and the recursive-backdrop rule. It reports and
   **does not edit files**. Fix its confirmed findings in a
   `fix(ui): address review findings …` commit.
 
 ## Done means
 - Every value in the specification matches the code, with no extra effects and nothing missing.
-- The proportions are the same at 360, 384, 411.43 and 448 dp.
+- The proportions are the same at 360, 384, 390, 411 and 448 dp, on every screen of the app.
+- 390 is the only reference width left in the code, and no surface is scaled twice or not at all.
 - The compile and focused tests pass, the docs are updated and the review findings are fixed.
 - `feature/bottom-bar-editorial` is merged into `feature/new-ui-v2` with `--no-ff` after pulling
   its latest tip, the merged result compiles, and both branches are pushed. No pull request. If
   the main checkout's uncommitted work blocks the merge, do the merge in your own worktree.
 - The final report, in Italian, lists the commits, the review findings and fixes, and what to
   check on the phone: the bar next to the mockup on a Pixel and on a Samsung or Oppo, gesture
-  and three-button navigation, and scrolling smoothness under the blur.
+  and three-button navigation, the player, search, playlist and audio details at the new scale, and scrolling smoothness under the blur.
