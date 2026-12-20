@@ -164,7 +164,10 @@ scaled unit. The snackbar uses the original density, while dialogs inherit the s
 - **Panoramica** `LibraryOverviewContent`, local data only (no recommendations, nothing online):
   `LibraryResumeHero` from `LibraryUiModel.resumeTrack` (first `recentlyPlayedTrackIds` entry still
   indexed; hidden with an empty history; play = `ResumeListening` inside `resumeQueue`, the album in
-  disc/track order), "Nuovi nella cartella" (`recentlyAddedAlbums`: albums by newest
+  disc/track order; legibility on any cover: a progressively masked, blurred copy of the artwork
+  turns the lower half into frosted glass, an eased `AudiophileSurface` scrim and a text shadow sit
+  over it, and a lit glass rim keeps the card's outline on the page — all values in
+  `LibraryEditorialTokens.Hero*`), "Nuovi nella cartella" (`recentlyAddedAlbums`: albums by newest
   `Track.dateAdded`, `LibraryRecentAlbumCard`) and "Le tue playlist" (`EditorialPlaylistRow`, track
   count + `PlaylistUiModel.totalDurationMs`). The "see all" links hide when their tab is hidden.
 - **Brani** `LibrarySongsListContent` + `LibrarySongsToolbar`: Riproduci / Casuale

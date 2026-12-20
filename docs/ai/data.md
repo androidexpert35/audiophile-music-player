@@ -259,7 +259,10 @@ resolution → guarded transactional commit.
 - **Scan speed.** Each document is opened **once**: the album cover is extracted in the same
   `MediaMetadataRetriever` session as the tags (`readDocumentTags(…, artworkAlbumId)`,
   `readTextMetadata(file, extractArtwork)`), only by the first track that claims its album, and
-  written to `album_art/` via a temp file + rename. Document reads and the MediaStore repair
+  written to `album_art/` via a temp file + rename. `HybridAudioScanner` then copies that
+  `artUri` to the album's other tracks (`withAlbumCoverOnEveryTrack`, `data/scanner/AlbumCoverSharing.kt`;
+  album ids may be negative, `0` and "Unknown Album" never share), so single-track surfaces
+  (resume hero, mini-player, notification) and the album row show the cover too. Document reads and the MediaStore repair
   pass (`applyMetadataFallback`, now `suspend`) run `DOCUMENT_READ_PARALLELISM` (4) at a time
   through `mapBounded` (`data/scanner/BoundedParallelMap.kt`): a fixed pool of workers on the
   injected dispatcher, results in **walk order**, counters tallied afterwards, progress callbacks

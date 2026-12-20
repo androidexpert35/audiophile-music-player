@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,39 +18,70 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.QualityBadge
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurface
 
 /** Fraction of the hero height where the bottom scrim starts (the artboard's 30 %). */
 private const val SCRIM_START = 0.3f
 
-/** Scrim opacity at the bottom edge (the artboard's 0.82). */
-private const val SCRIM_END_ALPHA = 0.82f
+/** Scrim stop just above the kicker: the scrim eases in instead of ramping linearly. */
+private const val SCRIM_MID = 0.55f
+
+/** Scrim stop at the title baseline, where the text needs most of the contrast. */
+private const val SCRIM_TEXT = 0.8f
+
+/** Where the frosted (blurred) artwork starts to fade in, as a fraction of the height. */
+private const val FROST_START = 0.32f
+
+/** Where the frosted artwork is fully opaque: from here down the text sits on glass. */
+private const val FROST_FULL = 0.6f
 
 /**
  * Panoramica hero "Riprendi l'ascolto": the last played track's album artwork under a
  * bottom scrim, the album title, the quality tag, the artist (and "brano N di M" when the
  * album is indexed), and a 52 dp teal play button.
+ *
+ * The card must stay readable whatever the cover, including bright, detailed artwork:
+ * - the lower half turns into frosted glass — a blurred copy of the artwork that fades in
+ *   progressively, so the text never sits on sharp detail (the app's glass language);
+ * - an eased scrim over it fades into the lifted [AudiophileSurface] tone instead of the
+ *   page black, and the text carries a soft shadow for extreme covers;
+ * - a glass rim lit from above keeps the card's outline on the dark page.
  *
  * Tapping the card opens the album; the play button resumes the track inside its album.
  *
@@ -73,8 +105,26 @@ internal fun LibraryResumeHero(
     val spec = remember(track.id, track.audioFormat) { LibraryTrackSpecFormatter.build(track) }
     val scrim = remember {
         Brush.verticalGradient(
-            SCRIM_START to AudiophileBlack.copy(alpha = 0f),
-            1f to AudiophileBlack.copy(alpha = SCRIM_END_ALPHA),
+            SCRIM_START to AudiophileSurface.copy(alpha = 0f),
+            SCRIM_MID to AudiophileSurface.copy(alpha = LibraryEditorialTokens.HeroScrimMidAlpha),
+            SCRIM_TEXT to AudiophileSurface.copy(alpha = LibraryEditorialTokens.HeroScrimTextAlpha),
+            1f to AudiophileSurface.copy(alpha = LibraryEditorialTokens.HeroScrimEndAlpha),
+        )
+    }
+    val frostMask = remember {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            FROST_START to Color.Transparent,
+            FROST_FULL to Color.Black,
+            1f to Color.Black,
+        )
+    }
+    val textShadow = remember {
+        Shadow(color = Color.Black.copy(alpha = LibraryEditorialTokens.HeroTextShadowAlpha), blurRadius = 12f)
+    }
+    val rim = remember {
+        Brush.verticalGradient(
+            listOf(LibraryEditorialTokens.HeroRimTop, LibraryEditorialTokens.HeroRimBottom),
         )
     }
     val title = track.albumTitle.ifBlank { track.title }
@@ -85,7 +135,8 @@ internal fun LibraryResumeHero(
         modifier = modifier
             .fillMaxWidth()
             .height(LibraryEditorialTokens.HeroHeight)
-            .border(LibraryEditorialTokens.StrokeWidth, AudiophileArtworkHairline, shape)
+            .background(AudiophileSurface, shape)
+            .border(LibraryEditorialTokens.StrokeWidth, rim, shape)
             .clip(shape)
             .clickable(onClickLabel = stringResource(R.string.cd_open_album), onClick = onOpen),
     ) {
@@ -95,6 +146,35 @@ internal fun LibraryResumeHero(
             modifier = Modifier.fillMaxSize(),
             fallbackIconSize = 64.dp,
         )
+        // Frosted glass: a downsized copy of the artwork, blurred and masked in from
+        // FROST_START. Drawn only once the cover has loaded, so the placeholder note is
+        // never half-blurred and nothing opaque can cover the sharp layer mid-crossfade.
+        val frostData = rememberTrackArtworkData(track)
+        val context = LocalContext.current
+        val frostPainter = rememberAsyncImagePainter(
+            model = remember(frostData) {
+                ImageRequest.Builder(context)
+                    .data(frostData)
+                    .size(LibraryEditorialTokens.HeroFrostSourcePx)
+                    .build()
+            },
+        )
+        val frostState by frostPainter.state.collectAsState()
+        if (frostData != null && frostState is AsyncImagePainter.State.Success) {
+            Image(
+                painter = frostPainter,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(brush = frostMask, blendMode = BlendMode.DstIn)
+                    }
+                    .blur(LibraryEditorialTokens.HeroFrostBlur, BlurredEdgeTreatment.Rectangle),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -122,6 +202,7 @@ internal fun LibraryResumeHero(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = LibraryEditorialTokens.HeroKickerLetterSpacing,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = LocalTextStyle.current.copy(shadow = textShadow),
                 )
                 Text(
                     text = title,
@@ -130,6 +211,7 @@ internal fun LibraryResumeHero(
                     letterSpacing = LibraryEditorialTokens.HeroTitleLetterSpacing,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    style = LocalTextStyle.current.copy(shadow = textShadow),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -143,6 +225,7 @@ internal fun LibraryResumeHero(
                             text = subtitle,
                             fontSize = LibraryEditorialTokens.TrackSubtitleSize,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LocalTextStyle.current.copy(shadow = textShadow),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

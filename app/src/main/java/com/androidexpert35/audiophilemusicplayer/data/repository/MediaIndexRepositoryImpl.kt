@@ -17,6 +17,7 @@ import com.androidexpert35.audiophilemusicplayer.data.mapper.toTrackEntity
 import com.androidexpert35.audiophilemusicplayer.data.repository.MediaIndexRepositoryImpl.Companion.SCAN_PHASE_WEIGHT
 import com.androidexpert35.audiophilemusicplayer.data.scanner.DocumentProviderCategory
 import com.androidexpert35.audiophilemusicplayer.data.scanner.DsdFileScanner
+import com.androidexpert35.audiophilemusicplayer.data.scanner.withAlbumCoverOnEveryTrack
 import com.androidexpert35.audiophilemusicplayer.data.scanner.HybridAudioScanResult
 import com.androidexpert35.audiophilemusicplayer.data.scanner.HybridAudioScanner
 import com.androidexpert35.audiophilemusicplayer.data.scanner.LibraryStorageEnvironment
@@ -263,7 +264,9 @@ class MediaIndexRepositoryImpl @Inject constructor(
 
         tracker.phase = LibraryScanPhase.MERGE
         val reconciled = TrackIdentityReconciler.reconcile(
-            files = audio.files + dsdFiles,
+            // DSD files join the album cover sharing too (a DFF without a picture can
+            // take its DSF sibling's cover); idempotent for the already-shared audio files.
+            files = (audio.files + dsdFiles).withAlbumCoverOnEveryTrack(),
             previous = previousTracks,
             nowEpochSeconds = System.currentTimeMillis() / 1_000L,
         )

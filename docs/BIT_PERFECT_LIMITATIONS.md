@@ -32,11 +32,12 @@ is `true` only when **either** the Android 14+ mixer preference was confirmed
 by the router callback, **or** the custom USB host `UsbAudioSink` is active
 (raw UAC2 isochronous path, bypasses AudioFlinger entirely).
 
-Direct USB transport does not by itself make processed audio bit-perfect. When SUE,
-Hi-Res Dynamic Remaster, or explicit SoXR resampling changes the decoded samples,
-the stream still bypasses AudioFlinger through libusb,
-but telemetry must report direct processed output rather than bit-perfect source
-identity. For processed libusb PCM, the displayed output depth comes from the selected
+**Product definition:** the bit-perfect verdict means Android is bypassed and the
+app drives the USB DAC itself. Whenever the custom libusb path is active, telemetry
+reports bit-perfect — even if SUE, Hi-Res Dynamic Remaster, explicit SoXR resampling
+or software volume is engaged. Those app-owned stages are user choices and are shown
+by their own telemetry rows (processing cards, volume), so source-bit identity is
+still visible; they no longer downgrade the route verdict. For processed libusb PCM, the displayed output depth comes from the selected
 UAC2 alternate setting's valid resolution (for example 24 valid bits in a 32-bit
 subslot), not from the pre-DSP decoder depth. With no USB DAC connected, the same
 enhancement pipeline remains available and terminates at the platform `AudioTrack`
@@ -97,8 +98,9 @@ directly:
 - a DoP-only DAC starts directly in DoP at the correct carrier rate.
 
 This capability is device- and descriptor-dependent. If neither endpoint is
-available, FFmpeg decimates DSD to PCM for audibility; that fallback is correctly
-reported as processed, not bit-perfect DSD.
+available, FFmpeg decimates DSD to PCM for audibility. On direct USB the route verdict still
+reads bit-perfect (product definition); the decimation shows in the stream info as
+DSD source → PCM output, never as native DSD.
 
 ### Direct USB clock support
 

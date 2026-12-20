@@ -304,9 +304,11 @@ because `DecoderToRingBridge` deliberately never applies the volume multiply to 
   classes when you change an `extern "C"` entry point.
 - ✅ Add host-side tests under `cpp/tests/` for pure wire-format/state logic. Run
   them with ASan+UBSan as well as the Android CMake build.
-- ✅ Treat direct transport and bit-perfect content as separate facts: SUE, Hi-Res
-  Dynamic Remaster, and explicit resampling modify samples even though libusb still
-  bypasses AudioFlinger.
+- ✅ **Product definition:** the bit-perfect verdict means the custom libusb route
+  drives the DAC directly, bypassing AudioFlinger. SUE, Hi-Res Dynamic Remaster,
+  explicit resampling and software volume modify samples but do not downgrade that
+  verdict; they must stay visible through their own telemetry rows. Never insert
+  *implicit* processing into this path.
 - ✅ Log through the Android `log` lib with the established path tags; keep diagnostics
   rich (this layer is hard to debug on-device) but don't log full file paths/URIs.
 - ❌ Don't add new third-party native deps without updating CMake's SSoT layout and the

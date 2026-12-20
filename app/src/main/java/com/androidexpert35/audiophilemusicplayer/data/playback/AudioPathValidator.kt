@@ -348,9 +348,11 @@ class AudioPathValidator @Inject constructor(
      * Decision tree (highest-priority first):
      *
      * 1. Custom USB host path ([android.hardware.usb.UsbConstants.USB_CLASS_AUDIO]
-     *    sentinel + `audioSessionId == 0` + `encoding == 0` in the report) →
+     *    sentinel + `audioSessionId == 0` + FLAG_DIRECT in the report) →
      *    [AudioPathStatus.DIRECT_BIT_PERFECT]. This path bypasses AudioFlinger
-     *    entirely; no software processing can interfere.
+     *    entirely. By product definition the verdict holds whenever the app drives
+     *    the DAC directly, even with app-owned DSP or software volume engaged
+     *    (those are reported by their own telemetry rows).
      *
      * 2. API 34+ `MIXER_BEHAVIOR_BIT_PERFECT` confirmed by the router →
      *    [AudioPathStatus.DIRECT_BIT_PERFECT].
@@ -402,15 +404,11 @@ class AudioPathValidator @Inject constructor(
         //   • routedDeviceType == UsbConstants.USB_CLASS_AUDIO (= 1)
         //   • audioSessionId == 0  (no AudioTrack session — raw USB I/O)
         if (isCustomUsbSinkPath(report)) {
-            // The transport still bypasses AudioFlinger when SUE, Hi-Res Remaster,
-            // or the standalone SoXR stage is active, but the samples are no longer
-            // identical to the source. Report the direct tier without claiming
-            // bit-perfect signal integrity.
-            return if (report.isAppOwnedProcessingActive()) {
-                AudioPathStatus.DIRECT_SUPPORTED
-            } else {
-                AudioPathStatus.DIRECT_BIT_PERFECT
-            }
+            // Product definition: bit-perfect means Android is bypassed and the app
+            // drives the USB DAC itself. App-owned stages (SUE, Hi-Res Remaster,
+            // explicit SoXR) and the software volume are user choices reported by
+            // their own telemetry rows; they do not downgrade the route verdict.
+            return AudioPathStatus.DIRECT_BIT_PERFECT
         }
 
         // ── Tier 1b: API 34+ confirmed bit-perfect ───────────────────────────
@@ -733,17 +731,7 @@ class AudioPathValidator @Inject constructor(
      * @return `true` when the report was produced by the custom libusb USB sink.
      */
     private fun isCustomUsbSinkPath(report: PipelinePathReport): Boolean =
-        report.usedDirectFlag &&
-            report.audioSessionId == 0 &&
-            report.routedDeviceType == USB_CLASS_AUDIO_SENTINEL
-
-    /** Returns `true` when app-owned DSP or resampling modifies decoded PCM. */
-    private fun PipelinePathReport.isAppOwnedProcessingActive(): Boolean =
-        sueInfo?.let { info ->
-            info.isActive ||
-                info.isHiResRemasterActive ||
-                info.isForce48kResampleActive
-        } == true
+        report.isCustomUsbSinkReport()
 
     // ── Format conversion utilities ───────────────────────────────────────────
 

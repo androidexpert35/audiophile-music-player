@@ -203,7 +203,9 @@ class HybridAudioScannerTest {
             )
 
             assertEquals(3, result.documentReads)
-            assertEquals(1, result.files.count { it.artUri != null })
+            // Extracted once (a single cache file), then shared by every track of the album.
+            assertEquals(1, result.files.mapNotNull { it.artUri }.distinct().size)
+            assertTrue(result.files.all { it.artUri != null })
             // Walk order is kept even though reads may finish out of order.
             assertEquals(listOf("doc:1.flac", "doc:2.flac", "doc:3.flac"), result.files.map { it.contentUri })
         }

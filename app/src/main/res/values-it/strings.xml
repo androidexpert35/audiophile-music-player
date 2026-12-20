@@ -144,7 +144,7 @@
     <string name="telemetry_output_direct_review">Diretta, non garantita</string>
     <string name="telemetry_output_android_managed">Gestita da Android</string>
     <string name="telemetry_output_checking">Verifica in corso</string>
-    <string name="telemetry_output_bit_perfect_explanation">Il segnale raggiunge l’uscita senza conversioni da parte dell’app o del mixer Android.</string>
+    <string name="telemetry_output_bit_perfect_explanation">Il segnale arriva direttamente al DAC, scavalcando il mixer Android. Le elaborazioni che hai attivato sono indicate nelle rispettive righe.</string>
     <string name="telemetry_output_direct_explanation">Il dispositivo ha accettato direttamente il formato nativo, ma la riproduzione bit-perfect non è confermata.</string>
     <string name="telemetry_output_direct_review_explanation">L’uscita diretta è attiva, ma l’elaborazione del dispositivo potrebbe comunque modificare il segnale.</string>
     <string name="telemetry_output_android_managed_explanation">Il segnale passa attraverso il mixer Android e può essere adattato all’uscita attiva.</string>

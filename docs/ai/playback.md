@@ -172,10 +172,13 @@ consumed by `ObserveAudioTelemetryUseCase` and the player telemetry UI.
   (`Bluetooth`, `USB`, `wired`, `built-in`, …). Bluetooth telemetry labels the
   engine PCM shape separately from the final wireless format, which Android does
   not expose reliably to ordinary applications.
-- ✅ The `isBitPerfect` flag is `true` only when the Android 14+ mixer preference was
-  confirmed or an unprocessed custom libusb UAC2 path is active. A libusb transport
-  carrying SUE, Hi-Res Dynamic Remaster, or explicit SoXR output remains direct but
-  is reported as processed, never bit-perfect. Don't loosen this — read
+- ✅ The `isBitPerfect` flag is `true` when the Android 14+ mixer preference was
+  confirmed or the custom libusb UAC2 path is active. **Product definition:** direct
+  USB bypass *is* bit-perfect, regardless of app-owned DSP (SUE, Hi-Res Dynamic
+  Remaster, explicit SoXR) or software volume — those stay visible through their own
+  telemetry rows. Both `AudioPathValidator` and `AudioTelemetryCollector` detect the
+  route with the shared `PipelinePathReport.isCustomUsbSinkReport()`. On non-USB
+  routes app-owned processing still makes the verdict inactive. Read
   [`/docs/BIT_PERFECT_LIMITATIONS.md`](../BIT_PERFECT_LIMITATIONS.md) before touching it.
 - ✅ `AudioPathValidator` / `PipelinePathReport` classify the actual negotiated path
   (`DIRECT_SUPPORTED`, `OEM_WARNING`, …). Keep that classification honest. This is a
@@ -238,7 +241,8 @@ Rules:
   honour its advertised valid-bit resolution (including 24-in-32) and fail the USB
   route rather than sending incompatible bytes to a differently packed endpoint.
 - ❌ Don't add implicit resampling or mixing in the USB/DSD path. Explicit user-enabled
-  enhancement stages are allowed only when telemetry clearly reports processed output.
+  enhancement stages are allowed only when telemetry shows them in their own SUE /
+  Hi-Res Remaster / SoXR rows (the route verdict itself stays bit-perfect on direct USB).
 
 ### USB ownership controls
 

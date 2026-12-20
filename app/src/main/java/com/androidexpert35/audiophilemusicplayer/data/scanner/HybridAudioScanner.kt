@@ -191,7 +191,8 @@ class HybridAudioScanner @Inject constructor(
         }
 
         HybridAudioScanResult(
-            files = repaired + documentFiles.withSharedAlbums(repaired),
+            // The cover is extracted once per album; spread it to the album's other tracks.
+            files = (repaired + documentFiles.withSharedAlbums(repaired)).withAlbumCoverOnEveryTrack(),
             mediaStoreMode = mode,
             mediaStoreFailureClass = failureClass,
             mediaStoreMatched = paired.size,

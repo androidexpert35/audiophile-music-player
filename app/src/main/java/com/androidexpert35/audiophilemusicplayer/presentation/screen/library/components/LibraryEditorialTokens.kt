@@ -125,6 +125,31 @@ internal object LibraryEditorialTokens {
     val HeroTitleLetterSpacing = (-0.6).sp
     val HeroPlayButtonSize = 52.dp
     val HeroPlayIconSize = 24.dp
+
+    /**
+     * Glass rim of the hero, lit from above (white 18 % → 10 %). The old 6 % artwork
+     * hairline vanished against the page, so dark covers lost the card's outline.
+     */
+    val HeroRimTop = Color.White.copy(alpha = 0.18f)
+    val HeroRimBottom = Color.White.copy(alpha = 0.10f)
+
+    /** Lifted-surface scrim opacity just above the kicker (eased, not linear). */
+    const val HeroScrimMidAlpha = 0.45f
+
+    /** Lifted-surface scrim opacity at the title, where the text needs most contrast. */
+    const val HeroScrimTextAlpha = 0.78f
+
+    /** Opacity of the lifted-surface scrim at the hero's bottom edge. */
+    const val HeroScrimEndAlpha = 0.94f
+
+    /** Blur radius of the frosted-glass copy of the artwork behind the hero text. */
+    val HeroFrostBlur = 28.dp
+
+    /** Decode size (px) of the frosted copy: it is blurred anyway, so keep it cheap. */
+    const val HeroFrostSourcePx = 256
+
+    /** Opacity of the soft shadow under the hero text, for very bright covers. */
+    const val HeroTextShadowAlpha = 0.45f
     val CarouselCoverSize = 150.dp
     val CarouselCoverCorner = 14.dp
     val CarouselGap = 14.dp

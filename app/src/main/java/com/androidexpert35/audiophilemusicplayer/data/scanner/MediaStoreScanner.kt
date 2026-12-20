@@ -216,7 +216,7 @@ class MediaStoreScanner @Inject constructor(
             if (needsSentinelClean) {
                 f.copy(
                     artistName = f.artistName.takeUnless { it == "<unknown>" || it.isBlank() } ?: "Unknown Artist",
-                    albumTitle = f.albumTitle.takeUnless { it == "<unknown>" || it.isBlank() } ?: "Unknown Album",
+                    albumTitle = f.albumTitle.takeUnless { it == "<unknown>" || it.isBlank() } ?: DocumentAudioFileFactory.UNKNOWN_ALBUM,
                 )
             } else {
                 f
