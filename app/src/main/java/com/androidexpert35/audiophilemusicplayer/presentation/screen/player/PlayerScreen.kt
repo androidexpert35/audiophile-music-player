@@ -88,8 +88,8 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
  *
  * `telemetryFlow`, `positionFlow`, and `lyricsFlow` are collected without `by` (as
  * [State] references) so that [PlayerScreen] does **not** subscribe to their individual
- * ticks. Only the leaf composables (`PlayerSignalLine`, `PlayerOutputPill`, `SeekBar`,
- * `LyricsSheet`) read the [State.value] inside their own composition bodies, scoping
+ * ticks. Only the leaf composables (`PlayerOutputPill`, `PlayerTelemetrySheetHost`,
+ * `SeekBar`, `LyricsSheet`) read the [State.value] inside their own composition bodies, scoping
  * recompositions to those narrow leaves.
  *
  * @param isOpen Whether the player overlay is logically visible. Used by
@@ -166,9 +166,9 @@ fun PlayerScreen(
  * bottom row.
  *
  * Recomposition scoping:
- * 1. The pre-telemetry bitrate is read directly from the indexed track metadata.
+ * 1. The source format and bitrate come directly from the indexed track metadata.
  * 2. [telemetryState] is passed down without reading `.value` here; only
- *    `PlayerSignalLine`, `PlayerOutputPill` and the open telemetry sheet read it.
+ *    `PlayerOutputPill` and the open telemetry sheet read it.
  * 3. [positionState] reaches `SeekBar` and `LyricsSheet` as lambdas; only they read it.
  * 4. [lyricsState] is forwarded to `PlayerUtilityRow` without reading `.value` here;
  *    only `LyricsSheet` (and the lyrics click handler) read it.
@@ -222,9 +222,6 @@ private fun PlayerContent(
                 )
         ) {
             currentTrack?.let { track ->
-                // Allocation memoization: runs once per track, not on every recomposition
-                // triggered by playback state changes.
-                val fallbackBitrateKbps = indexedBitrateKbps(track)
                 // Shared by the signal line and the output pill. Passed down as a State
                 // object and read only by PlayerTelemetrySheetHost.
                 val telemetrySheetVisible: MutableState<Boolean> = remember { mutableStateOf(false) }
@@ -312,11 +309,9 @@ private fun PlayerContent(
 
                             Spacer(modifier = Modifier.height(PlayerLayoutTokens.SignalTop))
 
-                            // telemetryState is passed without reading .value here.
                             PlayerSignalLine(
                                 audioFormat = track.audioFormat,
-                                telemetryState = telemetryState,
-                                fallbackBitrateKbps = fallbackBitrateKbps,
+                                bitrateKbps = track.bitrateKbps,
                                 onClick = { telemetrySheetVisible.value = true },
                                 modifier = Modifier
                                     .align(Alignment.Start)
@@ -362,7 +357,6 @@ private fun PlayerContent(
                     visible = telemetrySheetVisible,
                     audioFormat = track.audioFormat,
                     telemetryState = telemetryState,
-                    fallbackBitrateKbps = fallbackBitrateKbps,
                     albumId = track.albumId,
                     onDismiss = { telemetrySheetVisible.value = false }
                 )

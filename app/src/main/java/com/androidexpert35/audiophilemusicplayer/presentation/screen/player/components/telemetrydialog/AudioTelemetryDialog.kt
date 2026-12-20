@@ -74,8 +74,6 @@ import kotlinx.coroutines.launch
  *
  * @param audioFormat File-level format metadata extracted from the current track.
  * @param telemetry Current real-time [AudioTelemetry] snapshot.
- * @param fallbackBitrateKbps Encoded bitrate estimate retained for API compatibility
- *   with the player telemetry entry point.
  * @param albumId MediaStore album identifier used to resolve the blurred art background.
  *   Pass `0L` to show the dark gradient fallback.
  * @param onDismiss Callback invoked when the sheet is dismissed.
@@ -85,7 +83,6 @@ import kotlinx.coroutines.launch
 internal fun AudioTelemetryDialog(
     audioFormat: AudioFormat,
     telemetry: AudioTelemetry,
-    fallbackBitrateKbps: Int,
     albumId: Long = 0L,
     onDismiss: () -> Unit,
 ) {

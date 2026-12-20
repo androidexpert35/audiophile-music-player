@@ -49,9 +49,8 @@ private const val DsdBorderAlpha = 0.55f
 /**
  * Small outlined quality tag: gold "HI-RES" for Hi-Res PCM, violet "DSD64"/"DSD128" for DSD.
  *
- * Shares [PlayerQualityTag] with the now-playing signal line so a track carries the same
- * tag everywhere; only the colour differs (the Library tells DSD apart in violet). Drawn
- * with a plain border, never glass, so it stays cheap inside long lists.
+ * Uses [PlayerQualityTag] across the player, library rows and album carousels. A plain border keeps
+ * the badge cheap inside long lists.
  *
  * @param tag Quality tag to render.
  * @param modifier Optional [Modifier] for the tag.

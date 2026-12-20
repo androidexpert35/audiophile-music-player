@@ -155,7 +155,7 @@ scaled unit, and the snackbar and dialogs stay outside the scaled frame.
   `LibraryQualityFilter` is UDF state (`SetQualityFilter` → `LibraryUiModel.qualityFilter`), applied
   in `visibleTracks` on top of the facet filter, so rows, letter groups and the queue agree.
   `AudioFormat.toLibraryTrackQuality()` classifies DSD, Hi-Res (lossless above 16 bit or 48 kHz),
-  Lossless and Lossy; this Hi-Res rule is stricter than the player's signal line on purpose.
+  Lossless and Lossy.
   Letter headers (`trackLetterGroups`) show only under the alphabetical sort, which uses
   `sortedByLibraryTitle()` — the same key as the groups, so groups are contiguous and the row
   order equals the queue order.
@@ -393,7 +393,9 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
   scales shrink the artwork before any text or control. Spare height opens above the
   bottom row.
 - `TrackInfoRow` (title marquee, artist, container-less like), `PlayerSignalLine`
-  (quality tag, `PlayerSignalLineFormatter` text, verified path status; opens the
+  (shared gold Hi-Res and violet DSD badges, indexed file codec and bitrate for lossy
+  sources, or bit depth and sample rate for lossless sources; uses
+  `PlayerSignalLineFormatter` and opens the
   telemetry sheet), `SeekBar` (custom track/thumb on the M3 state-based `Slider`,
   elapsed and remaining time below), `PlaybackControls`.
 - `PlayerUtilityRow`, pinned to the bottom: Lyrics, `PlayerOutputPill` (route from
@@ -402,7 +404,7 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
 
 Small icon buttons (`PlayerIconButton`) are laid out as 48 dp touch boxes for the
 design's 44 dp circles; insets are reduced by 2 dp so the glyphs sit where the design
-puts them. Only `PlayerSignalLine`, `PlayerOutputPill` and `PlayerTelemetrySheetHost`
+puts them. Only `PlayerOutputPill` and `PlayerTelemetrySheetHost`
 read `telemetryState.value`; only `SeekBar` and `LyricsSheet` read the position.
 
 The player currently exposes no explicit release-DAC or exit-application UI effects

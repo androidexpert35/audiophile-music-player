@@ -54,7 +54,7 @@ class AudioTelemetryDialogTest {
         compose.setContent {
             AudiophileMusicPlayerTheme {
                 val format = if (telemetry.streamInfo is OutputStreamInfo.Dsd) dsdFile else flac
-                AudioTelemetryDialog(format, telemetry, 3200) {}
+                AudioTelemetryDialog(format, telemetry) {}
             }
         }
         compose.waitForIdle()
@@ -71,15 +71,13 @@ class AudioTelemetryDialogTest {
                 val sheetVisible = remember { mutableStateOf(false) }
                 PlayerSignalLine(
                     audioFormat = format,
-                    telemetryState = telemetryState,
-                    fallbackBitrateKbps = 0,
+                    bitrateKbps = null,
                     onClick = { sheetVisible.value = true },
                 )
                 PlayerTelemetrySheetHost(
                     visible = sheetVisible,
                     audioFormat = format,
                     telemetryState = telemetryState,
-                    fallbackBitrateKbps = 0,
                     albumId = 0L,
                     onDismiss = { sheetVisible.value = false },
                 )
@@ -129,18 +127,26 @@ class AudioTelemetryDialogTest {
     }
 
     @Test
-    fun signalLineFollowsEngineOutputWhenSwitchingToBluetooth() {
+    fun signalLineKeepsFileFormatWhenSwitchingToBluetooth() {
         val telemetry = mutableStateOf(usb)
         compose.setContent {
             AudiophileMusicPlayerTheme {
+                val sheetVisible = remember { mutableStateOf(false) }
                 PlayerSignalLine(
                     audioFormat = flac,
+                    bitrateKbps = null,
+                    onClick = { sheetVisible.value = true },
+                )
+                PlayerTelemetrySheetHost(
+                    visible = sheetVisible,
+                    audioFormat = flac,
                     telemetryState = telemetry,
-                    fallbackBitrateKbps = 0,
-                    onClick = {},
+                    albumId = 0L,
+                    onDismiss = { sheetVisible.value = false },
                 )
             }
         }
+        label(R.string.player_hires_tag).assertIsDisplayed()
         compose.onNodeWithText("FLAC · 24-bit / 96 kHz").assertIsDisplayed()
         compose.runOnIdle {
             telemetry.value = usb.copy(
@@ -151,8 +157,11 @@ class AudioTelemetryDialogTest {
                 ),
             )
         }
-        compose.onNodeWithText("AAC · 16-bit / 48 kHz").assertIsDisplayed()
-        compose.onNodeWithText("FLAC · 24-bit / 96 kHz").assertDoesNotExist()
+        label(R.string.player_hires_tag).assertIsDisplayed()
+        compose.onNodeWithText("FLAC · 24-bit / 96 kHz").assertIsDisplayed()
+        compose.onNodeWithText("AAC · 16-bit / 48 kHz").assertDoesNotExist()
+        openSheetFromSignalLine()
+        label(R.string.telemetry_system_managed).assertIsDisplayed()
     }
 
     @Test
@@ -161,6 +170,7 @@ class AudioTelemetryDialogTest {
             AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.NativeDsd(DsdRate.DSD64)
         )
         showPlayerSignalLine(dsdFile, usb.copy(streamInfo = native))
+        compose.onNodeWithText("DSD64").assertIsDisplayed()
         label(R.string.dialog_audio_details_title).assertDoesNotExist()
         openSheetFromSignalLine()
         label(R.string.dialog_audio_details_title).assertIsDisplayed()

@@ -16,7 +16,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.comp
  * @param visible Visibility [State], read inside this composable.
  * @param audioFormat File-level format of the current track.
  * @param telemetryState Live telemetry [State], read only while the sheet is visible.
- * @param fallbackBitrateKbps Estimated bitrate shown before runtime telemetry.
  * @param albumId MediaStore album id used for the sheet's blurred artwork backdrop.
  * @param onDismiss Callback hiding the sheet.
  */
@@ -25,7 +24,6 @@ internal fun PlayerTelemetrySheetHost(
     visible: State<Boolean>,
     audioFormat: AudioFormat,
     telemetryState: State<AudioTelemetry>,
-    fallbackBitrateKbps: Int,
     albumId: Long,
     onDismiss: () -> Unit,
 ) {
@@ -33,7 +31,6 @@ internal fun PlayerTelemetrySheetHost(
         AudioTelemetryDialog(
             audioFormat = audioFormat,
             telemetry = telemetryState.value,
-            fallbackBitrateKbps = fallbackBitrateKbps,
             albumId = albumId,
             onDismiss = onDismiss
         )

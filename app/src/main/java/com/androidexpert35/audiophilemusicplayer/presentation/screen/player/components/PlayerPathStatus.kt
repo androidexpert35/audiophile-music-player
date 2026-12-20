@@ -6,7 +6,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteK
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
 
 /**
- * Verified state of the playback path shown by the player's signal line and output pill.
+ * Verified state of the playback path shown by the player's output pill.
  *
  * Only an `ACTIVE` collector verdict may promote the path, and the player never claims
  * more than the telemetry sheet does:

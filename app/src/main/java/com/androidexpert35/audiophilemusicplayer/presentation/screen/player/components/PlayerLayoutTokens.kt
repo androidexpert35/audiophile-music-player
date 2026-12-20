@@ -100,19 +100,6 @@ internal object PlayerLayoutTokens {
     val SignalMinHeight = 28.dp
     val SignalGap = 8.dp
     val SignalTextSize = 12.sp
-    val TagTextSize = 9.sp
-
-    /** Line height of the 9 sp tag text, so the outlined tag stays about 17 dp tall. */
-    val TagLineHeight = 11.sp
-    val TagLetterSpacing = 0.8.sp
-    val TagCorner = 4.dp
-    val TagBorder = 1.dp
-    // CSS padding includes an additional 1 dp for the border drawn inside Compose bounds.
-    val TagPaddingHorizontal = 7.dp
-    val TagPaddingVertical = 3.dp
-    const val TagBorderAlpha = 0.6f
-    val StatusDot = 5.dp
-    val StatusDotGap = 5.dp
 
     val SeekBarHeight = 16.dp
     val SeekTrackHeight = 4.dp

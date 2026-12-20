@@ -46,8 +46,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * hardware card has the details.
  *
  * ## Telemetry isolation
- * [telemetryState] is read **only here** (and in [PlayerSignalLine]), so route and
- * status changes recompose just this pill.
+ * [telemetryState] is read here and in the open telemetry sheet, so route and
+ * status changes do not recompose the file summary.
  *
  * The pill is 36 dp tall; Compose extends its touch area to the 48 dp minimum.
  *

@@ -1,9 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
 /**
- * Small gold outline tag that leads the player's signal line.
- *
- * Lossy sources carry no tag, so the signal line simply omits it.
+ * Classifies the shared quality badges used in the player, library and album carousel.
  */
 internal sealed interface PlayerQualityTag {
 
