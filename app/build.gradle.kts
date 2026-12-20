@@ -42,11 +42,11 @@ android {
 
         // ── Versioning (single source of truth) ──
         // Bump these three values for each release; versionCode is derived automatically.
-        val major = 1
-        val minor = 5
-        val patch = 1
+        val major = 2
+        val minor = 0
+        val patch = 0
         versionCode = major * 10000 + minor * 100 + patch   // e.g. 1.2.3 → 10203
-        versionName = "$major.$minor.$patch"
+        versionName = "$major.$minor.$patch-RC"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
