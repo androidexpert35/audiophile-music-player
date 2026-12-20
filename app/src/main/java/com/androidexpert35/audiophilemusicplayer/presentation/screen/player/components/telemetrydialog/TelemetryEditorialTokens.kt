@@ -76,14 +76,14 @@ internal object TelemetryEditorialTokens {
     val StrokeWidth = 1.dp
 
     // --- Drag handle ---
-    val HandleAreaHeight = 28.dp
+    val HandleAreaHeight = 40.dp
     val HandleWidth = 36.dp
     val HandleHeight = 4.dp
     val HandleCorner = 2.dp
     val HandleColor = AudiophileOnSurface.copy(alpha = 0.22f)
 
     // --- Header ---
-    val HeaderTopGap = 6.dp
+    val HeaderTopGap = 2.dp
     val HeaderGap = 12.dp
     val TitleSize = 32.sp
     val TitleLineHeight = 38.sp
@@ -122,11 +122,11 @@ internal object TelemetryEditorialTokens {
     val VerdictLineHeight = 16.sp
 
     val FormatTopGap = 12.dp
-    val FormatNumberSize = 36.sp
-    val FormatNumberLineHeight = 42.sp
+    val FormatNumberSize = 42.sp
+    val FormatNumberLineHeight = 48.sp
     val FormatNumberLetterSpacing = (-0.8).sp
-    val FormatUnitSize = 16.sp
-    val FormatSeparatorHeight = 24.dp
+    val FormatUnitSize = 19.sp
+    val FormatSeparatorHeight = 28.dp
     val FormatSeparatorGap = 14.dp
     val FormatSeparatorColor = Color.White.copy(alpha = 0.16f)
 
@@ -153,8 +153,8 @@ internal object TelemetryEditorialTokens {
     // --- Signal path ---
     val StageMinHeight = 62.dp
     val StageGap = 14.dp
-    val StageCircleSize = 28.dp
-    val StageIconSize = 15.dp
+    val StageCircleSize = 32.dp
+    val StageIconSize = 18.dp
     val StageRingColor = Color.White.copy(alpha = 0.18f)
     val RailWidth = 2.dp
 

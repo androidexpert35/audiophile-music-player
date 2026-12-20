@@ -84,7 +84,7 @@ internal fun AudioTelemetryDialog(
     SmoothModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AudiophileBlack,
+        containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(
             topStart = TelemetryEditorialTokens.SheetCorner,
@@ -140,6 +140,7 @@ internal fun TelemetrySheetContent(
         Box(
             Modifier
                 .fillMaxSize()
+                .clip(sheetShape)
                 .background(AudiophileBlack)
                 .border(TelemetryEditorialTokens.StrokeWidth, TelemetryEditorialTokens.SheetOutline, sheetShape),
         ) {
@@ -233,7 +234,7 @@ private fun TelemetrySheetHeader(onDismiss: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-/** Centred 36 × 4 drag-handle pill in a 28 dp band. */
+/** Centred 36 × 4 drag-handle pill in a 40 dp band. */
 @Composable
 private fun DragHandle() {
     Box(

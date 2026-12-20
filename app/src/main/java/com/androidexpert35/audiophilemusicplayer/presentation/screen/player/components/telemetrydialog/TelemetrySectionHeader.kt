@@ -51,8 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 internal const val TelemetryDisclosureTag = "telemetry_details_disclosure"
 
 /**
- * Editorial section header of the sheet: 22 sp ExtraBold title followed by a hairline that
- * fills the 30 dp row. Local to the sheet so the Library `SectionHeader` keeps its look.
+ * Editorial section header with a full-width 22 sp ExtraBold title.
  *
  * @param title Section title.
  * @param modifier Optional [Modifier] for the row.
@@ -62,10 +61,8 @@ internal fun TelemetrySectionHeader(title: String, modifier: Modifier = Modifier
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = TelemetryEditorialTokens.SectionHeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TelemetryEditorialTokens.SectionHairlineGap),
     ) {
-        SectionTitle(title, Modifier.weight(1f, fill = false).semantics { heading() })
-        SectionHairline(Modifier.weight(1f))
+        SectionTitle(title, Modifier.fillMaxWidth().semantics { heading() })
     }
 }
 
