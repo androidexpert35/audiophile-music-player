@@ -27,6 +27,7 @@ class AboutSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: AboutSettingsUiEvent) {
         when (event) {
+            AboutSettingsUiEvent.NavigateBack -> navigateUp()
             AboutSettingsUiEvent.ReportBug -> reportBug()
         }
     }

@@ -60,10 +60,10 @@ class SettingsViewModel @Inject constructor(
                 audiophileEngineEnabled = engineEnabled,
                 isUsbDacConnected = usbStatus.isDeviceConnected,
                 musicFolderCount = musicFolders.size,
-                visibleLibrarySectionCount = LibraryContentType.entries.count { contentType ->
+                visibleLibrarySectionCount = LibraryContentType.orderableEntries.count { contentType ->
                     libraryDisplayPreferences.preferenceFor(contentType.name).isVisible
                 },
-                totalLibrarySectionCount = LibraryContentType.entries.size,
+                totalLibrarySectionCount = LibraryContentType.orderableEntries.size,
                 clearQueueOnExit = clearQueueOnExit,
             )
         }

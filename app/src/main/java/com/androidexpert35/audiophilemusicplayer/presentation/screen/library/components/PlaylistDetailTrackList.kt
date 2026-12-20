@@ -206,6 +206,7 @@ private fun PlaylistDetailTrackItem(
                 }
             } else {
                 TrackOptionsMenu(
+                    track = track,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onAddToPlaylist = null,

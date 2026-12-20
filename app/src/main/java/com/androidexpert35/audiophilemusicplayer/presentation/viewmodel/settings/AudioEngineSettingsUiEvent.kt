@@ -12,4 +12,7 @@ sealed interface AudioEngineSettingsUiEvent {
 
     /** Enable or disable the Hi-Res Dynamic Remaster for lossless tracks. */
     data class SetHiResRemasterEnabled(val enabled: Boolean) : AudioEngineSettingsUiEvent
+
+    /** Returns to the Settings root from the page's Back button. */
+    data object NavigateBack : AudioEngineSettingsUiEvent
 }

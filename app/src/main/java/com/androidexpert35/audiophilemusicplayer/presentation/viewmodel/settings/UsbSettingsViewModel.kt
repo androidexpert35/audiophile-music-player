@@ -81,6 +81,7 @@ class UsbSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: UsbSettingsUiEvent) {
         when (event) {
+            UsbSettingsUiEvent.NavigateBack -> navigateUp()
             UsbSettingsUiEvent.RefreshUsbAudioDevices -> handleRefreshUsbDevices()
             UsbSettingsUiEvent.RequestUsbAudioPermission -> handleRequestUsbPermission()
         }

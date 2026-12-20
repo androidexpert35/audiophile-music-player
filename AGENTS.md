@@ -33,8 +33,8 @@ load-bearing — see [`docs/ai/native-audio.md`](docs/ai/native-audio.md) and
 
 | Category | Choice |
 |----------|--------|
-| Language | Kotlin 2.3.x (`minSdk 33`, `target/compile 36`) |
-| UI | Jetpack Compose + Material 3 |
+| Language | Kotlin 2.3.x compiler, kotlin-stdlib 2.4.x via backdrop (`minSdk 33`, `targetSdk 36`, `compileSdk 37.2`) |
+| UI | Jetpack Compose + Material 3 (Kyant `backdrop` for the shell's frosted bottom panel) |
 | Architecture | Clean Architecture + MVVM + UDF |
 | DI | Hilt (constructor injection) + KSP |
 | Async | Coroutines + Flow (`StateFlow` / `SharedFlow` / `callbackFlow`) |

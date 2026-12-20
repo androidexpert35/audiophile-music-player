@@ -9,10 +9,13 @@ import io.mockk.verify
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
 /**
@@ -24,6 +27,17 @@ class HybridAudioScannerTest {
     private val mediaStoreScanner = mockk<MediaStoreScanner>()
     private val metadataReader = mockk<MetadataFallbackReader>()
     private val scanner = HybridAudioScanner(mediaStoreScanner, metadataReader, UnconfinedTestDispatcher())
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    /** `file://` URI of an extracted cover that exists on disk, as the reader would write it. */
+    private fun cachedCover(albumId: Long): String {
+        val file = temp.root.resolve("album_art/album_$albumId.jpg")
+        file.parentFile?.mkdirs()
+        if (!file.exists()) file.createNewFile()
+        return file.toURI().toString()
+    }
 
     @Before
     fun setUp() {
@@ -118,6 +132,30 @@ class HybridAudioScannerTest {
         }
 
     @Test
+    fun `given a legacy MP3 without bitrate then tags are refreshed even when unchanged`() = runTest {
+        val document = document("a.mp3").copy(mimeType = "audio/mpeg")
+        val previous = entity(document).copy(mimeType = "audio/mpeg", isLossless = false)
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } returns tags().copy(bitrateKbps = 192)
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(1, result.documentReads)
+        assertEquals(192, result.files.single().bitrateKbps)
+    }
+
+    @Test
+    fun `given unchanged MP3 with indexed bitrate then the rate is reused`() = runTest {
+        val document = document("a.mp3").copy(mimeType = "audio/mpeg")
+        val previous = entity(document).copy(mimeType = "audio/mpeg", isLossless = false, bitrateKbps = 192)
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(1, result.reusedFromIndex)
+        assertEquals(192, result.files.single().bitrateKbps)
+        verify(exactly = 0) { metadataReader.readDocumentTags(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `given the file changed since indexing then it is read again`() = runTest {
         val document = document("a.flac")
         val previous = entity(document).copy(sourceLastModifiedMs = document.lastModifiedMs - 1)
@@ -168,7 +206,7 @@ class HybridAudioScannerTest {
             every { metadataReader.readDocumentTags(any(), any(), any(), any()) } answers {
                 val claimAlbum = arg<(DocumentAudioTags) -> Long?>(3)
                 val read = tags()
-                read.copy(embeddedArtUri = claimAlbum(read)?.let { "file:///album_art/album_$it.jpg" })
+                read.copy(embeddedArtUri = claimAlbum(read)?.let(::cachedCover))
             }
 
             val result = scanner.scan(
@@ -179,10 +217,85 @@ class HybridAudioScannerTest {
             )
 
             assertEquals(3, result.documentReads)
-            assertEquals(1, result.files.count { it.artUri != null })
+            // Extracted once (a single cache file), then shared by every track of the album.
+            assertEquals(1, result.files.mapNotNull { it.artUri }.distinct().size)
+            assertTrue(result.files.all { it.artUri != null })
             // Walk order is kept even though reads may finish out of order.
             assertEquals(listOf("doc:1.flac", "doc:2.flac", "doc:3.flac"), result.files.map { it.contentUri })
         }
+
+    @Test
+    fun `given the first track of an album has no picture then a sibling with one is still tried`() = runTest {
+        val claims = mutableMapOf<String, Long?>()
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } answers {
+            val uri = firstArg<String>()
+            val claimAlbum = arg<(DocumentAudioTags) -> Long?>(3)
+            val read = tags()
+            val claimed = claimAlbum(read).also { claims[uri] = it }
+            // Only 2.flac embeds a picture.
+            read.copy(embeddedArtUri = claimed?.takeIf { uri == "doc:2.flac" }?.let(::cachedCover))
+        }
+
+        val result = scanner.scan(
+            listOf(document("1.flac"), document("2.flac"), document("3.flac")),
+            listOf(MAPPED),
+            false,
+            emptyList(),
+        )
+
+        assertNotNull(claims["doc:1.flac"])
+        assertNotNull(claims["doc:2.flac"])
+        // Once a cover is found, later tracks no longer try.
+        assertNull(claims["doc:3.flac"])
+        assertTrue(result.files.all { it.artUri != null })
+        assertEquals(1, result.files.mapNotNull { it.artUri }.distinct().size)
+    }
+
+    @Test
+    fun `given an unchanged file whose cached cover was evicted then it is read again`() = runTest {
+        val document = document("a.flac")
+        val evicted = temp.root.resolve("album_art/album_-3.jpg").toURI().toString()
+        val previous = entity(document).copy(artUri = evicted)
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } answers {
+            val read = tags()
+            read.copy(embeddedArtUri = arg<(DocumentAudioTags) -> Long?>(3)(read)?.let(::cachedCover))
+        }
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(0, result.reusedFromIndex)
+        assertEquals(1, result.documentReads)
+        val art = result.files.single().artUri
+        assertNotNull(art)
+        assertTrue(art != evicted && art.orEmpty().isLiveArtUri())
+    }
+
+    @Test
+    fun `given an unchanged file whose cached cover still exists then it is reused`() = runTest {
+        val document = document("a.flac")
+        val cover = cachedCover(-3L)
+        val previous = entity(document).copy(artUri = cover)
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(1, result.reusedFromIndex)
+        assertEquals(cover, result.files.single().artUri)
+        verify(exactly = 0) { metadataReader.readDocumentTags(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `given untagged files then no cover is extracted for the shared unknown album`() = runTest {
+        val claims = mutableListOf<Long?>()
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } answers {
+            val read = tags().copy(album = null)
+            claims += arg<(DocumentAudioTags) -> Long?>(3)(read)
+            read
+        }
+
+        scanner.scan(listOf(document("1.flac"), document("2.flac")), listOf(MAPPED), false, emptyList())
+
+        assertEquals(listOf<Long?>(null, null), claims)
+    }
 
     private fun tags(durationMs: Long? = 200_000L) = DocumentAudioTags(
         title = "Read title",

@@ -24,6 +24,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
  * @property year Best-effort release year, or `0` when the source is untagged.
  * @property genre Best-effort genre metadata, or `null` when unavailable.
  * @property composer Best-effort composer metadata, or `null` when unavailable.
+ * @property bitrateKbps Encoded bitrate in kilobits per second; null before probing, 0 when unknown.
  */
 data class Track(
     val id: Long,
@@ -42,5 +43,6 @@ data class Track(
     val year: Int = 0,
     val genre: String? = null,
     val composer: String? = null,
+    val bitrateKbps: Int? = null,
 )
 

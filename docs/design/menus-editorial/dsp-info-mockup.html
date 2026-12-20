@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Come funziona, Lossy Restorer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit;text-align:inherit}
+input{font-family:inherit}
+@keyframes eq{from{transform:scaleY(0.35)}to{transform:scaleY(1)}}
+@keyframes rise{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(0.94);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.eq,.in{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+<div style="position: relative; box-sizing: border-box; padding: 52px 16px 0"><button aria-label="Indietro"  style="width: 44px; height: 44px; flex: 0 0 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); "><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button></div><button aria-label="Chiudi"  style="position: absolute; inset: 0; width: 100%; height: 100%; background: rgba(5,7,10,0.6)"></button><section class="in" role="dialog" aria-label="Come funziona: Lossy Restorer" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; border-radius: 28px 28px 0 0; overflow: hidden; background: #090B10; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); animation: rise 0.3s cubic-bezier(0.2,0,0,1)">
+<div aria-hidden="true" style="position: absolute; left: -80px; right: -80px; top: -140px; height: 400px; filter: blur(80px); opacity: 0.6"><div style="position: absolute; left: 30px; top: 60px; width: 340px; height: 260px; background: #173F3A"></div><div style="position: absolute; left: 320px; top: 100px; width: 200px; height: 200px; border-radius: 50%; background: #1C2C52"></div></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 380px; background: linear-gradient(180deg, rgba(9,11,16,0.25) 0%, rgba(9,11,16,0.6) 55%, #090B10 100%)"></div>
+<div style="position: relative; box-sizing: border-box; padding: 0 20px; display: flex; flex-direction: column">
+<div aria-hidden="true" style="height: 28px; display: flex; align-items: center; justify-content: center"><span style="width: 36px; height: 4px; border-radius: 2px; background: rgba(244,247,255,0.22)"></span></div>
+<div style="margin-top: 6px; display: flex; align-items: flex-start; gap: 12px"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #6AE7D4">Come funziona</span><h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.9px">Lossy Restorer</h1></div><button aria-label="Chiudi"  style="width: 44px; height: 44px; flex: 0 0 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<p style="margin: 18px 0 0; font-size: 14px; line-height: 21px; color: #BCC6D8">La compressione lossy (MP3, AAC, Opus…) elimina in modo permanente i dettagli ad alta frequenza e può restringere l'immagine stereo per risparmiare spazio.</p><p style="margin: 10px 0 0; font-size: 14px; line-height: 21px; color: #BCC6D8">Questo motore non usa "magie IA": è DSP puramente matematico che adatta la propria intensità ai danni reali causati dal codec e dal bitrate della sorgente.</p>
+<div style="margin-top: 24px; height: 30px; display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px">Cosa fa</h2><span aria-hidden="true" style="flex: 1; height: 1px; background: rgba(255,255,255,0.08)"></span></div><ol style="margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column"><li style="display: flex; gap: 14px"><div aria-hidden="true" style="width: 28px; position: relative; display: flex; justify-content: center"><span style="position: absolute; left: 13px; top: 24px; bottom: -12px; width: 2px; background: rgba(106,231,212,0.35)"></span><span style="position: relative; margin-top: 12px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #090B10; border: 1px solid rgba(106,231,212,0.55)"><span style="font-family: 'Roboto Mono', monospace; font-size: 12px; color: #6AE7D4">1</span></span></div><span style="flex: 1; padding: 15px 0; font-size: 15px; line-height: 21px; border-bottom: 1px solid rgba(255,255,255,0.08)">Sintetizza le armoniche ad alta frequenza mancanti.</span></li><li style="display: flex; gap: 14px"><div aria-hidden="true" style="width: 28px; position: relative; display: flex; justify-content: center"><span style="position: absolute; left: 13px; top: 24px; bottom: -12px; width: 2px; background: rgba(106,231,212,0.35)"></span><span style="position: relative; margin-top: 12px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #090B10; border: 1px solid rgba(106,231,212,0.55)"><span style="font-family: 'Roboto Mono', monospace; font-size: 12px; color: #6AE7D4">2</span></span></div><span style="flex: 1; padding: 15px 0; font-size: 15px; line-height: 21px; border-bottom: 1px solid rgba(255,255,255,0.08)">Allarga il campo stereo sulle sorgenti più compresse, dove è più collassato.</span></li><li style="display: flex; gap: 14px"><div aria-hidden="true" style="width: 28px; position: relative; display: flex; justify-content: center"><span style="position: relative; margin-top: 12px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #090B10; border: 1px solid rgba(106,231,212,0.55)"><span style="font-family: 'Roboto Mono', monospace; font-size: 12px; color: #6AE7D4">3</span></span></div><span style="flex: 1; padding: 15px 0; font-size: 15px; line-height: 21px; ">Attenua gli artefatti di intermodulazione con un filtro morbido, poi chiude con un limiter true-peak che mantiene ogni fase priva di clipping.</span></li></ol>
+<div style="margin-top: 20px; height: 30px; display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px">Quando non interviene</h2><span aria-hidden="true" style="flex: 1; height: 1px; background: rgba(255,255,255,0.08)"></span></div><p style="margin: 8px 0 0; font-size: 14px; line-height: 21px; color: #BCC6D8">I file lossy puliti e ad alto bitrate richiedono poca o nessuna elaborazione e vengono esclusi automaticamente, così come i file lossless, per preservare la riproduzione bit-perfect.</p></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = {}; }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => () => this.setState(p);
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -11,6 +11,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.library.PlaylistKi
  * @property trackCount Number of entries in the playlist.
  * @property albumArtUris Artwork for at most four most recently added tracks, newest first.
  * @property kind Semantic role used to select standard mosaic or favorites artwork.
+ * @property totalDurationMs Summed duration of the entries found in the local library;
+ *   entries whose file is missing count as zero.
  */
 @Immutable
 data class PlaylistUiModel(
@@ -18,5 +20,6 @@ data class PlaylistUiModel(
     val name: String,
     val trackCount: Int,
     val albumArtUris: List<String>,
-    val kind: PlaylistKind = PlaylistKind.STANDARD
+    val kind: PlaylistKind = PlaylistKind.STANDARD,
+    val totalDurationMs: Long = 0L,
 )

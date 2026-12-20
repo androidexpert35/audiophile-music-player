@@ -10,8 +10,9 @@ package com.androidexpert35.audiophilemusicplayer.domain.model.audio
  * authoritative routing tier.
  *
  * @property pathStatus   The routing tier determined by the audio path validator
- *   for the current stream. [AudioPathStatus.DIRECT_BIT_PERFECT] means the signal
- *   reaches the DAC with no software processing.
+ *   for the current stream. [AudioPathStatus.DIRECT_BIT_PERFECT] means the app drives
+ *   the USB DAC directly (or the API 34+ bit-perfect mixer is confirmed); user-enabled
+ *   app processing is reported separately and does not change this tier.
  * @property activeDeviceName Human-readable product name of the output device
  *   active at snapshot time, or `null` when routing is unresolved.
  * @property outputRouteKind Framework-free transport family used to present the

@@ -1,117 +1,148 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.search.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
 
 /**
- * Prominent search input bar used as the primary interaction surface on the search screen.
+ * Search field of the Editorial design: a 48 dp pill with the magnifier, the text and a clear cross.
  *
- * Requests focus automatically on first composition to open the software keyboard
- * immediately when the user navigates to the search destination.
+ * The keyboard opens only when the field is tapped, so recents and genres stay visible on entry.
  *
  * @param query Current search text managed by the caller.
- * @param onQueryChanged Callback invoked on every character change.
- * @param onClearQuery Callback invoked when the user taps the clear icon.
- * @param modifier Optional [Modifier] for the root text field.
+ * @param onQueryChanged Invoked on every text change.
+ * @param onClearQuery Invoked when the clear cross is tapped; the field keeps the focus.
+ * @param onSearch Invoked by the Search key of the keyboard.
+ * @param modifier Optional [Modifier] for the field.
  */
 @Composable
 internal fun SearchInputBar(
     query: String,
     onQueryChanged: (String) -> Unit,
     onClearQuery: () -> Unit,
-    modifier: Modifier = Modifier
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val fieldName = stringResource(R.string.cd_search_library)
+    val shape = RoundedCornerShape(SearchEditorialTokens.FieldCorner)
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val textStyle = LocalTextStyle.current.copy(
+        fontSize = SearchEditorialTokens.FieldTextSize,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    // CSS padding starts inside the border.
+    val endPadding = LibraryEditorialTokens.StrokeWidth +
+        if (query.isEmpty()) SearchEditorialTokens.FieldStartPadding else SearchEditorialTokens.ClearEndPadding
 
-    // Auto-focus on first entry to immediately open the keyboard.
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    OutlinedTextField(
+    BasicTextField(
         value = query,
         onValueChange = onQueryChanged,
         modifier = modifier
             .fillMaxWidth()
-            .focusRequester(focusRequester),
+            .height(SearchEditorialTokens.FieldHeight)
+            .focusRequester(focusRequester)
+            // A description on a filled field could be read instead of the typed text.
+            .semantics { if (query.isEmpty()) contentDescription = fieldName },
+        textStyle = textStyle,
         singleLine = true,
-        shape = RoundedCornerShape(24.dp),
-        placeholder = {
-            Text(
-                text = stringResource(R.string.search_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        trailingIcon = {
-            if (query.isNotBlank()) {
-                IconButton(onClick = onClearQuery) {
-                    Icon(
-                        imageVector = Icons.Filled.Clear,
-                        contentDescription = stringResource(R.string.search_clear_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        cursorBrush = SolidColor(primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .background(AudiophileSurfaceContainer, shape)
+                    .border(LibraryEditorialTokens.StrokeWidth, SearchEditorialTokens.FieldBorder, shape)
+                    .padding(
+                        start = SearchEditorialTokens.FieldStartPadding + LibraryEditorialTokens.StrokeWidth,
+                        end = endPadding,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SearchEditorialTokens.FieldGap),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search_field),
+                    contentDescription = null,
+                    tint = if (query.isEmpty()) secondary else primary,
+                    modifier = Modifier.size(SearchEditorialTokens.FieldIconSize),
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.search_placeholder),
+                            style = textStyle,
+                            color = secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    innerTextField()
+                }
+                if (query.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(SearchEditorialTokens.ClearTargetSize)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) {
+                                onClearQuery()
+                                focusRequester.requestFocus()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search_clear),
+                            contentDescription = stringResource(R.string.search_clear_content_description),
+                            tint = secondary,
+                            modifier = Modifier.size(SearchEditorialTokens.ClearIconSize),
+                        )
+                    }
                 }
             }
         },
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        textStyle = MaterialTheme.typography.bodyLarge
     )
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF101114, name = "SearchInputBar — empty")
+@Preview(widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun SearchInputBarEmptyPreview() {
-    AudiophileMusicPlayerTheme {
-        SearchInputBar(
-            query = "",
-            onQueryChanged = {},
-            onClearQuery = {}
-        )
-    }
+private fun SearchInputBarPreview() {
+    AudiophileMusicPlayerTheme { SearchInputBar("blue", {}, {}, {}, Modifier.padding(16.dp)) }
 }
-
-@Preview(showBackground = true, backgroundColor = 0xFF101114, name = "SearchInputBar — with text")
-@Composable
-private fun SearchInputBarFilledPreview() {
-    AudiophileMusicPlayerTheme {
-        SearchInputBar(
-            query = "Miles Davis",
-            onQueryChanged = {},
-            onClearQuery = {}
-        )
-    }
-}
-

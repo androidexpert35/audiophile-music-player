@@ -25,6 +25,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  *   when the artist has not been enriched or has no matching profile image.
  * @property playlists Local playlist summaries available to the track action selector.
  * @property playlistPickerTracks Ordered tracks awaiting a target playlist selection.
+ * @property relatedAlbums Other indexed albums by the same album artist.
  */
 @Immutable
 data class AlbumOverviewUiModel(
@@ -42,5 +43,10 @@ data class AlbumOverviewUiModel(
     val codecSummary: String = "",
     val artistImageUrl: String? = null,
     val playlists: List<PlaylistUiModel> = emptyList(),
-    val playlistPickerTracks: List<Track> = emptyList()
+    val createPlaylistRetry: Int = 0,
+    val isAlbumPlaylistPicker: Boolean = false,
+    val isCreatePlaylistDialogVisible: Boolean = false,
+    val playlistPickerRetry: Int = 0,
+    val playlistPickerTracks: List<Track> = emptyList(),
+    val relatedAlbums: List<LibraryRecentAlbum> = emptyList()
 )

@@ -39,4 +39,7 @@ sealed interface LibraryFoldersSettingsUiEvent {
      * @property folderId Identifier of the folder that needs a new grant.
      */
     data class SelectMusicFolderAgain(val folderId: String) : LibraryFoldersSettingsUiEvent
+
+    /** Returns to the Settings root from the page's Back button. */
+    data object NavigateBack : LibraryFoldersSettingsUiEvent
 }

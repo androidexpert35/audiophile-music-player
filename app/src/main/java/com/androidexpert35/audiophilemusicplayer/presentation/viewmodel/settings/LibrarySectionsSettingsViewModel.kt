@@ -54,9 +54,9 @@ class LibrarySectionsSettingsViewModel @Inject constructor(
         ) { preferences, order ->
             latestPreferences = preferences
             val orderedTypes = order.mapNotNull { name ->
-                LibraryContentType.entries.firstOrNull { it.name == name }
+                LibraryContentType.orderableEntries.firstOrNull { it.name == name }
             }
-            val missingTypes = LibraryContentType.entries.filterNot { it in orderedTypes }
+            val missingTypes = LibraryContentType.orderableEntries.filterNot { it in orderedTypes }
             (orderedTypes + missingTypes).map { contentType ->
                 LibrarySectionRow(
                     section = contentType,
@@ -70,6 +70,7 @@ class LibrarySectionsSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: LibrarySectionsSettingsUiEvent) {
         when (event) {
+            LibrarySectionsSettingsUiEvent.NavigateBack -> navigateUp()
             is LibrarySectionsSettingsUiEvent.ToggleVisibility -> handleToggleVisibility(event.section)
             is LibrarySectionsSettingsUiEvent.MoveSection -> handleMoveSection(event.fromIndex, event.toIndex)
         }

@@ -1,115 +1,98 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeDown
-import androidx.compose.material.icons.automirrored.rounded.VolumeMute
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
+import androidx.compose.ui.unit.sp
+import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
-import kotlin.math.log10
+import kotlin.math.roundToInt
 
 /**
- * Converts a volume percentage to its decibel equivalent under the quartic
- * taper applied by the C++ pump layer (`decoder_to_ring_bridge.cpp`).
+ * Transient "pill" shown at the top of the screen when the user presses a physical volume key.
  *
- * Formula: `gain_dB = 20 × log10(position⁴) = 80 × log10(pct / 100)`
+ * The pill slides in from the top and shows a speaker icon that follows the level, a label,
+ * the USB gain in decibels (USB path only), a slim slider the user can drag, and the
+ * percentage. On the system output there is no dB value: Android does not guarantee a gain
+ * curve for the stream volume. In native DSD the volume is locked, so the pill shows a lock
+ * and a hint to use the DAC instead of the slider.
  *
- * This mirrors the `linear_to_gain_scalar()` function in C++ (`gain = position⁴`)
- * so the dB label is always consistent with what the native pump applies.
+ * Everything is measured on the shared 390 dp artboard through a single `AppViewport` that
+ * ignores the system font scale, with the bundled Editorial font and fixed colours, so every
+ * phone shows the same picture in light and dark theme.
  *
- * | Slider % | Quartic gain | dB         |
- * |---------|-------------|------------|
- * | 100 %   | 1.000 000   |   0.0 dB   |
- * |  75 %   | 0.316 406   | −10.0 dB   |
- * |  50 %   | 0.062 500   | −24.1 dB   |
- * |  25 %   | 0.003 906   | −48.2 dB   |
- * |   0 %   | 0.000 000   | −∞ (Mute)  |
+ * The fade runs in its own layer, which would cut the shadow at the content bounds, so the
+ * side, top and a 64 dp bottom padding live inside the animation, around the pill. That empty
+ * area lets touches through to the screen below.
  *
- * @param pct Volume percentage in `[0, 100]`.
- * @return Human-readable dB string, e.g. `"−24.1 dB"`, or `"Mute"` when `pct == 0`.
- */
-private fun volumePctToDbString(pct: Int): String {
-    if (pct <= 0) return "Mute"
-    if (pct >= 100) return "0.0 dB"
-    // Quartic dB = 20·log10(position⁴) = 80·log10(position)
-    val gainDb = 80f * log10(pct / 100f)
-    return "%.1f dB".format(gainDb).replace("-", "−")
-}
-
-/**
- * Converts a volume percentage to its linear decibel equivalent for the
- * standard AudioFlinger / AudioTrack path.
- *
- * Formula: `gain_dB = 20 × log10(pct / 100)`
- *
- * This uses a simple linear position → dB mapping, matching the logarithmic
- * perception curve of the Android AudioManager stream volume.
- *
- * @param pct Volume percentage in `[0, 100]`.
- * @return Human-readable dB string, e.g. `"−6.0 dB"`, or `"Mute"` when `pct == 0`.
- */
-private fun systemVolumePctToDbString(pct: Int): String {
-    if (pct <= 0) return "Mute"
-    if (pct >= 100) return "0.0 dB"
-    val gainDb = 20f * log10(pct / 100f)
-    return "%.1f dB".format(gainDb).replace("-", "−")
-}
-
-/**
- * Transient overlay that shows the current USB volume level when the user presses
- * a physical volume key while the libusb audio path is active.
- *
- * The overlay slides in from the top of the screen and displays:
- * - A volume icon that adapts to the current level
- * - A label showing the percentage alongside the quartic-tapered dB equivalent
- * - A [Slider] the user can drag with a finger to set the level directly
- *
- * The card surface matches the app's floating bottom panel glassmorphism style:
- * `surfaceContainer` fill, `AudiophileGlassHighlight` 1 dp border, 32 dp corner
- * radius, and a 12 dp shadow elevation.
- *
- * Dismissal timing is managed by the caller (typically `MainActivity` via a
- * coroutine job that auto-cancels after a short idle period).
- *
- * The icon adapts to the current volume level:
- * - `0 %`      → `VolumeOff`
- * - `1..33 %`  → `VolumeMute`
- * - `34..66 %` → `VolumeDown`
- * - `67..100 %`→ `VolumeUp`
+ * Dismissal timing is managed by the caller (typically `MainActivity` via a coroutine job that
+ * auto-cancels after a short idle period).
  *
  * ### Usage
  *
@@ -126,19 +109,16 @@ private fun systemVolumePctToDbString(pct: Int): String {
  *
  * @param isVisible      When `true` the overlay slides in; when `false` it slides back out.
  * @param volumePct      Current volume in `[0, 100]`.
- * @param onVolumeChange Callback emitted with the new integer percentage `[0, 100]`
- *   when the user drags the slider. The caller is responsible for forwarding this
- *   to [com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbVolumeController]
+ * @param onVolumeChange Callback emitted with the new integer percentage `[0, 100]` when the
+ *   user drags the slider, only when the rounded value changes. The caller is responsible for
+ *   forwarding this to [com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbVolumeController]
  *   (USB mode) or to [android.media.AudioManager] (system mode).
  * @param modifier       Optional [Modifier] applied to the outermost layout node.
- * @param isDsdLocked    When `true` the overlay shows the Native DSD volume-lock
- *   warning instead of the interactive slider. The slider becomes non-interactive
- *   and a localised message explains that volume must be controlled on the DAC.
- *   Defaults to `false`.
- * @param isUsbMode      When `true` the overlay labels itself "USB Volume" and uses
- *   the quartic dB formula that matches the C++ gain stage. When `false` (system
- *   AudioFlinger path) the label reads "Volume" and the standard linear dB
- *   formula is used. Defaults to `true`.
+ * @param isDsdLocked    When `true` the overlay shows the Native DSD volume-lock state
+ *   instead of the interactive slider. Defaults to `false`.
+ * @param isUsbMode      When `true` the overlay is labelled "USB volume" and shows the quartic
+ *   gain in dB. When `false` (system path) it is labelled "Volume" and shows no dB.
+ *   Defaults to `true`.
  */
 @Composable
 fun UsbVolumeOverlay(
@@ -149,256 +129,346 @@ fun UsbVolumeOverlay(
     isDsdLocked: Boolean = false,
     isUsbMode: Boolean = true,
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(tween(MotionTokens.DurationShort)) +
-                slideInVertically(
-                    animationSpec = tween(MotionTokens.DurationMedium),
-                    initialOffsetY = { -it },
-                ),
-            exit = fadeOut(tween(MotionTokens.DurationShort)) +
-                slideOutVertically(
-                    animationSpec = tween(MotionTokens.DurationShort),
-                    targetOffsetY = { -it },
-                ),
+    val t = VolumeOverlayTokens
+    AppViewport(Modifier.fillMaxWidth(), useSystemFontScale = false) {
+        Box(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            VolumeCard(
-                volumePct = volumePct,
-                onVolumeChange = onVolumeChange,
-                isDsdLocked = isDsdLocked,
-                isUsbMode = isUsbMode,
-            )
+            AnimatedVisibility(
+                visible = isVisible,
+                enter = fadeIn(tween(MotionTokens.DurationShort)) +
+                    slideInVertically(
+                        animationSpec = tween(MotionTokens.DurationMedium),
+                        initialOffsetY = { -it },
+                    ),
+                exit = fadeOut(tween(MotionTokens.DurationShort)) +
+                    slideOutVertically(
+                        animationSpec = tween(MotionTokens.DurationShort),
+                        targetOffsetY = { -it },
+                    ),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = t.SideMargin, end = t.SideMargin, top = t.TopGap, bottom = t.ShadowRoom),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    VolumePill(
+                        volumePct = volumePct,
+                        onVolumeChange = onVolumeChange,
+                        isDsdLocked = isDsdLocked,
+                        isUsbMode = isUsbMode,
+                        modifier = Modifier.widthIn(max = t.PillMaxWidth).fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * Stateless glassmorphism card rendered inside [UsbVolumeOverlay].
- *
- * Matches the [ShellBottomPanel] surface recipe:
- * - Fill  : `MaterialTheme.colorScheme.surfaceContainer`
- * - Border: 1 dp [AudiophileGlassHighlight] (translucent white edge)
- * - Shape : `RoundedCornerShape(32.dp)`
- * - Shadow: `12.dp` elevation
- *
- * When [isDsdLocked] is `true` the card switches to a "volume locked" mode:
- * the header icon changes to a padlock, the title and dB label are replaced by
- * the Native DSD advisory message, and the slider is rendered but disabled so
- * the user cannot interact with it. The card auto-dismisses on the same timer
- * as the normal mode.
- *
- * When [isUsbMode] is `false` (system AudioFlinger path) the title reads
- * "Volume" instead of "USB Volume" and the secondary dB label uses the standard
- * linear formula instead of the quartic taper.
+ * Stateless pill: a 64 dp rounded surface (fill, border, drop shadow) with either the normal
+ * content or, when [isDsdLocked], the native DSD lock. It consumes taps on its own empty pixels
+ * so they do not reach the screen underneath, like the shell bottom panel.
  *
  * @param volumePct      Current volume in `[0, 100]`.
- * @param onVolumeChange Callback with the new integer percentage when the slider is dragged.
- * @param isDsdLocked    When `true` renders the Native DSD volume-lock state.
- * @param isUsbMode      When `true` uses USB labels and the quartic dB formula.
+ * @param onVolumeChange Callback with the new integer percentage, sent only when it changes.
+ * @param isDsdLocked    When `true` renders the native DSD volume-lock state.
+ * @param isUsbMode      When `true` uses the USB label and shows the gain in dB.
+ * @param modifier       Modifier for the pill; the caller decides its width.
  */
 @Composable
-private fun VolumeCard(
+internal fun VolumePill(
     volumePct: Int,
     onVolumeChange: (Int) -> Unit,
-    isDsdLocked: Boolean = false,
-    isUsbMode: Boolean = true,
+    isDsdLocked: Boolean,
+    isUsbMode: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
-
-    // Icon selection: padlock when DSD is active (volume software bypass),
-    // otherwise pick the standard level-adaptive volume icon.
-    val icon = when {
-        isDsdLocked     -> Icons.Rounded.Lock
-        volumePct == 0  -> Icons.AutoMirrored.Rounded.VolumeOff
-        volumePct <= 33 -> Icons.AutoMirrored.Rounded.VolumeMute
-        volumePct <= 66 -> Icons.AutoMirrored.Rounded.VolumeDown
-        else            -> Icons.AutoMirrored.Rounded.VolumeUp
+    val t = VolumeOverlayTokens
+    val shape = RoundedCornerShape(t.PillCorner)
+    // CSS shadow blur is twice its Gaussian sigma; Android's mask filter takes a radius instead.
+    // Same conversion as ShellBottomPanel.
+    val shadowRadius = with(LocalDensity.current) {
+        ((t.ShadowBlur.toPx() / 2f - 0.5f) / 0.57735f).coerceAtLeast(0f).toDp()
     }
-
-    // Dimmed tint signals that neither the icon nor the slider accepts input.
-    val iconTint = if (isDsdLocked) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    // Title: "USB Volume" on the libusb path; plain "Volume" on the system path.
-    val titleText = when {
-        isDsdLocked -> "DSD Nativo"
-        isUsbMode   -> "USB Volume  $volumePct%"
-        else        -> "Volume  $volumePct%"
-    }
-
-    // Secondary dB label — quartic for libusb, linear for system AudioFlinger.
-    // Pre-compute once so the composition function stays pure.
-    val dbLabel = when {
-        isDsdLocked -> null
-        isUsbMode   -> volumePctToDbString(volumePct)
-        else        -> systemVolumePctToDbString(volumePct)
-    }
-
-    Surface(
-        modifier = Modifier
-            .padding(horizontal = 32.dp, vertical = 16.dp)
-            .fillMaxWidth()
-            .border(width = 1.dp, color = AudiophileGlassHighlight, shape = cardShape),
-        shape = cardShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // ── Header row: icon + label ──────────────────────────────────────
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
+    ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+        Box(
+            modifier = modifier
+                .height(t.PillHeight)
+                .testTag(VolumePillTag)
+                .dropShadow(
+                    shape,
+                    Shadow(
+                        radius = shadowRadius,
+                        color = Color.Black.copy(alpha = t.ShadowAlpha),
+                        offset = DpOffset(0.dp, t.ShadowOffsetY),
                     ),
-                    color = if (isDsdLocked) {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
                 )
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
+                .background(t.PillFill.copy(alpha = t.PillFillAlpha), shape)
+                .border(t.BorderWidth, Color.White.copy(alpha = t.BorderAlpha), shape)
+                .pointerInput(Unit) {
+                    // Empty pill pixels are part of the chrome, not the screen below.
+                    awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+                },
+        ) {
             if (isDsdLocked) {
-                // ── DSD lock advisory message ─────────────────────────────────
-                // The software volume path is bypassed by the native DSD engine;
-                // instruct the user to use the physical DAC volume control instead.
-                Text(
-                    text = "Volume non controllabile in DSD nativo, usa il controllo volume del DAC",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                DsdLockedContent()
             } else {
-                // ── dB secondary label ────────────────────────────────────────
-                Text(
-                    text = dbLabel ?: "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                VolumeContent(volumePct, onVolumeChange, isUsbMode)
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(6.dp))
+/** Bundled-font style with explicit line height, so every phone lays the text out alike. */
+@Suppress("DEPRECATION")
+private fun volumeTextStyle(
+    size: TextUnit,
+    lineHeight: TextUnit,
+    weight: FontWeight,
+    tracking: TextUnit = 0.sp,
+    tabular: Boolean = false,
+): TextStyle = TextStyle(
+    fontFamily = EditorialRoboto,
+    fontSize = size,
+    lineHeight = lineHeight,
+    fontWeight = weight,
+    letterSpacing = tracking,
+    fontFeatureSettings = if (tabular) "tnum" else null,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
 
-            // ── Interactive slider (disabled in DSD-locked mode) ──────────────
-            // In normal mode the user can drag this directly; key-press volume
-            // steps also update it through the parent's volumePct state.
-            // In DSD-locked mode the slider is visible but non-interactive so
-            // the UI remains consistent while clearly communicating the locked state.
-            Slider(
-                value = volumePct.toFloat(),
-                onValueChange = { if (!isDsdLocked) onVolumeChange(it.toInt()) },
-                valueRange = 0f..100f,
-                enabled = !isDsdLocked,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp),
-                colors = if (isDsdLocked) {
-                    // Fully greyed-out track to reinforce the locked / bypassed state.
-                    SliderDefaults.colors(
-                        disabledThumbColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        disabledActiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        disabledInactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+/** Icon, label with dB, slider and percentage of the normal state. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VolumeContent(volumePct: Int, onVolumeChange: (Int) -> Unit, isUsbMode: Boolean) {
+    val t = VolumeOverlayTokens
+    val pct = volumePct.coerceIn(0, 100)
+    val label = stringResource(
+        if (isUsbMode) R.string.volume_overlay_label_usb else R.string.volume_overlay_label_system,
+    )
+    val dbText: String? = if (isUsbMode) {
+        VolumeOverlayFormatter.usbGainText(pct) ?: stringResource(R.string.volume_overlay_mute)
+    } else {
+        null
+    }
+    val stateText = if (dbText != null) {
+        stringResource(R.string.volume_overlay_state_usb, pct, dbText)
+    } else {
+        stringResource(R.string.volume_overlay_state_system, pct)
+    }
+    val icon: ImageVector = when (VolumeOverlayFormatter.iconLevel(pct)) {
+        VolumeIconLevel.Muted -> EditorialMenuIcons.VolumeMuted
+        VolumeIconLevel.Low -> EditorialMenuIcons.VolumeLow
+        VolumeIconLevel.High -> EditorialMenuIcons.VolumeHigh
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isDragged by interactionSource.collectIsDraggedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haloWidth by animateDpAsState(
+        targetValue = if (isDragged || isPressed) t.HaloHeld else t.Halo,
+        animationSpec = tween(MotionTokens.DurationShort, easing = MotionTokens.EasingStandard),
+        label = "volume_halo",
+    )
+    val haloColor = remember { AudiophilePrimary.copy(alpha = t.HaloAlpha) }
+    val inactiveColor = remember { AudiophileOnSurfaceVariant.copy(alpha = t.InactiveAlpha) }
+
+    // The latest value, so a drag callback never compares against a stale composition.
+    val lastPct = remember { mutableIntStateOf(pct) }
+    SideEffect { lastPct.intValue = pct }
+    val currentOnChange by rememberUpdatedState(onVolumeChange)
+    val sliderState = remember { SliderState(value = pct / 100f) }
+    sliderState.value = pct / 100f
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = t.ContentStart, end = t.ContentEnd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.ContentGap),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AudiophileOnSurface,
+            modifier = Modifier.size(t.IconSize).testTag(VolumeIconTag),
+        )
+        Column(
+            modifier = Modifier.weight(1f).padding(top = t.ColumnTop),
+            verticalArrangement = Arrangement.spacedBy(t.ColumnGap),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = label,
+                    style = volumeTextStyle(t.TextSize, t.TextLine, FontWeight.Medium),
+                    color = AudiophileOnSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (dbText != null) {
+                    Text(
+                        text = dbText,
+                        style = volumeTextStyle(t.TextSize, t.TextLine, FontWeight.Medium, tabular = true),
+                        color = AudiophileOnSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
                     )
-                } else {
-                    SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
+                }
+            }
+            Slider(
+                state = sliderState,
+                onValueChange = { raw ->
+                    val target = (raw * 100f).roundToInt().coerceIn(0, 100)
+                    if (target != lastPct.intValue) {
+                        lastPct.intValue = target
+                        currentOnChange(target)
+                    }
+                },
+                interactionSource = interactionSource,
+                thumb = {
+                    EditorialSliderThumb(
+                        color = AudiophilePrimary,
+                        haloColor = haloColor,
+                        haloWidth = haloWidth,
+                        thumbSize = t.ThumbSize,
+                        maxHaloWidth = t.HaloHeld,
+                        modifier = Modifier.testTag(VolumeThumbTag),
                     )
                 },
+                track = { state ->
+                    EditorialSliderTrack(
+                        sliderState = state,
+                        activeColor = AudiophilePrimary,
+                        inactiveColor = inactiveColor,
+                        trackHeight = t.TrackHeight,
+                        modifier = Modifier.testTag(VolumeTrackTag),
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .editorialSliderBounds(t.SliderHeight, t.ThumbInset)
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = stateText
+                    },
+            )
+        }
+        Box(Modifier.width(t.PercentWidth).fillMaxHeight()) {
+            Row(Modifier.align(Alignment.TopEnd).padding(top = t.PercentTop)) {
+                Text(
+                    text = pct.toString(),
+                    style = volumeTextStyle(
+                        t.PercentSize, t.PercentLine, FontWeight.Bold, t.PercentTracking, tabular = true,
+                    ),
+                    color = AudiophileOnSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(Modifier.width(t.PercentSignGap))
+                Text(
+                    text = "%",
+                    style = volumeTextStyle(t.TextSize, t.TextLine, FontWeight.Medium),
+                    color = AudiophileOnSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
+    }
+}
+
+/** Lock circle with the title and the hint of the native DSD state; nothing is interactive. */
+@Composable
+private fun DsdLockedContent() {
+    val t = VolumeOverlayTokens
+    Row(
+        modifier = Modifier.fillMaxSize().padding(start = t.DsdStart, end = t.DsdStart),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(t.DsdGap),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(t.DsdCircle)
+                .testTag(VolumeDsdCircleTag)
+                .background(AudiophileOnSurface.copy(alpha = t.DsdCircleAlpha), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = EditorialMenuIcons.Lock,
+                contentDescription = null,
+                tint = HiResGold,
+                modifier = Modifier.size(t.DsdLock).testTag(VolumeIconTag),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(t.DsdTextGap),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_dsd_output_mode_native),
+                style = volumeTextStyle(t.DsdTitleSize, t.DsdTitleLine, FontWeight.SemiBold),
+                color = AudiophileOnSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.volume_overlay_dsd_text),
+                style = volumeTextStyle(t.TextSize, t.TextLine, FontWeight.Normal),
+                color = AudiophileOnSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-// ── Previews ──────────────────────────────────────────────────────────────────
+// ── Previews (390 dp reference width) ─────────────────────────────────────────
 
-@Preview(name = "Volume Overlay – 75% (light)", showBackground = true)
 @Composable
-private fun PreviewLight() {
-    AudiophileMusicPlayerTheme(darkTheme = false) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 75, onVolumeChange = {})
-    }
-}
-
-@Preview(name = "Volume Overlay – 75% (dark)", showBackground = true, backgroundColor = 0xFF1C1B1F)
-@Composable
-private fun PreviewDark() {
+private fun PillPreview(pct: Int, isUsbMode: Boolean = true, isDsdLocked: Boolean = false) {
     AudiophileMusicPlayerTheme(darkTheme = true) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 75, onVolumeChange = {})
+        Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            VolumePill(
+                volumePct = pct,
+                onVolumeChange = {},
+                isDsdLocked = isDsdLocked,
+                isUsbMode = isUsbMode,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
-@Preview(name = "Volume Overlay – Muted (dark)", showBackground = true, backgroundColor = 0xFF1C1B1F)
+@Preview(name = "Volume pill - USB 75%", widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun PreviewMuted() {
-    AudiophileMusicPlayerTheme(darkTheme = true) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 0, onVolumeChange = {})
-    }
-}
+private fun PreviewUsb75() = PillPreview(75)
 
-@Preview(name = "Volume Overlay – 50% quartic (dark)", showBackground = true, backgroundColor = 0xFF1C1B1F)
+@Preview(name = "Volume pill - system 60%", widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun PreviewMid() {
-    AudiophileMusicPlayerTheme(darkTheme = true) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 50, onVolumeChange = {})
-    }
-}
+private fun PreviewSystem60() = PillPreview(60, isUsbMode = false)
 
-@Preview(name = "Volume Overlay – DSD Locked (light)", showBackground = true)
+@Preview(name = "Volume pill - USB mute", widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun PreviewDsdLockedLight() {
-    AudiophileMusicPlayerTheme(darkTheme = false) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 75, onVolumeChange = {}, isDsdLocked = true)
-    }
-}
+private fun PreviewUsbMute() = PillPreview(0)
 
-@Preview(name = "Volume Overlay – DSD Locked (dark)", showBackground = true, backgroundColor = 0xFF1C1B1F)
+@Preview(name = "Volume pill - USB 100%", widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun PreviewDsdLockedDark() {
-    AudiophileMusicPlayerTheme(darkTheme = true) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 75, onVolumeChange = {}, isDsdLocked = true)
-    }
-}
+private fun PreviewUsb100() = PillPreview(100)
 
-@Preview(name = "Volume Overlay – System (light)", showBackground = true)
+@Preview(name = "Volume pill - native DSD", widthDp = 390, showBackground = true, backgroundColor = 0xFF090B10)
 @Composable
-private fun PreviewSystemLight() {
-    AudiophileMusicPlayerTheme(darkTheme = false) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 60, onVolumeChange = {}, isUsbMode = false)
-    }
-}
-
-@Preview(name = "Volume Overlay – System (dark)", showBackground = true, backgroundColor = 0xFF1C1B1F)
-@Composable
-private fun PreviewSystemDark() {
-    AudiophileMusicPlayerTheme(darkTheme = true) {
-        UsbVolumeOverlay(isVisible = true, volumePct = 60, onVolumeChange = {}, isUsbMode = false)
-    }
-}
-
+private fun PreviewDsd() = PillPreview(75, isDsdLocked = true)

@@ -5,7 +5,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.*
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.TrackAlbumArtwork
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EqualizerBars
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.rememberTrackArtworkData
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,17 +36,14 @@ import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,15 +61,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.zIndex
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.toStableTrackEntryKeys
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.formatTrackDuration
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import java.util.Locale
 
 /**
@@ -91,105 +103,41 @@ internal fun PlaybackQueueSheet(
     onClear: () -> Unit,
     onTrackSelected: (Track) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val listState = rememberLazyListState()
-    val reorderState = rememberTrackReorderState(listState)
     var isEditing by remember { mutableStateOf(false) }
     var showClearConfirmation by remember { mutableStateOf(false) }
-    val entryKeys = remember(tracks) { tracks.toStableTrackEntryKeys() }
-
-    // Scroll to the current track when the sheet first appears so the user
-    // immediately sees where they are in the queue without manual scrolling.
-    LaunchedEffect(currentIndex, isEditing) {
-        if (!isEditing && tracks.isNotEmpty() && currentIndex in tracks.indices) {
-            listState.animateScrollToItem(
-                index = currentIndex,
-                scrollOffset = -80
-            )
+    val artwork = tracks.getOrNull(currentIndex)?.let { rememberTrackArtworkData(it) }
+    EditorialContentSheet(onDismiss, if (isEditing) "queue-edit" else "queue", artwork) {
+        QueueContent(tracks,currentIndex,isEditing,{isEditing=!isEditing},{showClearConfirmation=true},onMove,onTrackSelected)
+    }
+    if (showClearConfirmation) {
+        EditorialPanelSheet({showClearConfirmation=false},"queue-clear") { close ->
+            QueueClearContent({close {}},{close(onClear)})
         }
     }
+}
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = null
-    ) {
-        // ── Sheet header ──────────────────────────────────────────────────────
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Icon badge
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.player_queue_sheet_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = queueCountLabel(tracks.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (tracks.isNotEmpty()) {
-                IconButton(
-                    enabled = !isEditing,
-                    onClick = { showClearConfirmation = true }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteSweep,
-                        contentDescription = stringResource(R.string.player_queue_clear_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            IconButton(onClick = { isEditing = !isEditing }) {
-                Icon(
-                    imageVector = if (isEditing) Icons.Filled.Check else Icons.Filled.Edit,
-                    contentDescription = stringResource(
-                        if (isEditing) R.string.player_queue_finish_edit_content_description
-                        else R.string.player_queue_edit_content_description
-                    ),
-                    tint = if (isEditing) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
+/** Draws playback queue rows with fixed header and existing reorder interactions. */
+@Composable
+internal fun QueueContent(tracks: List<Track>, currentIndex: Int, isEditing: Boolean, onEdit: () -> Unit,
+    onClear: () -> Unit,onMove: (Int,Int) -> Unit,onTrackSelected: (Track) -> Unit) {
+    val listState = rememberLazyListState()
+    val reorderState = rememberTrackReorderState(listState)
+    val entryKeys = remember(tracks) { tracks.toStableTrackEntryKeys() }
+    LaunchedEffect(currentIndex, isEditing) {
+        if (!isEditing && currentIndex in tracks.indices) listState.scrollToItem(currentIndex)
+    }
+    val t=EditorialMenuTokens
+    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically,
+        horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.editorial_queue_title),style=editorialMenuTextStyle(t.SheetTitleSize,t.SheetTitleLine,FontWeight.ExtraBold,t.SheetTitleTracking),color=AudiophileOnSurface)
+            Text(queueCountLabel(tracks.size),style=editorialMenuTextStyle(13.sp,15.sp),color=AudiophileOnSurfaceVariant)
         }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-
+        EditorialCircleButton(EditorialMenuIcons.Clear,stringResource(R.string.player_queue_clear_content_description),onClear,enabled=!isEditing && tracks.isNotEmpty())
+        EditorialCircleButton(if(isEditing) EditorialMenuIcons.Check else EditorialMenuIcons.Edit,
+            stringResource(if(isEditing) R.string.player_queue_finish_edit_content_description else R.string.player_queue_edit_content_description),onEdit,selected=isEditing)
+    }
+    Spacer(Modifier.height(16.dp))
         // ── Queue list or empty state ─────────────────────────────────────────
         if (tracks.isEmpty()) {
             Box(
@@ -210,29 +158,26 @@ internal fun PlaybackQueueSheet(
                     )
                     Text(
                         text = stringResource(R.string.player_queue_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = editorialMenuTextStyle(15.sp,18.sp,FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = stringResource(R.string.player_queue_empty_supporting),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = editorialMenuTextStyle(14.sp,20.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         } else {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val remainingRows = (tracks.size - currentIndex).coerceAtLeast(1)
+            val remainingHeight = t.QueueRow * remainingRows + t.SectionHeight +
+                if (remainingRows > 1) t.SectionHeight + 32.dp else 8.dp
+            val bottomPadding = if (isEditing) 24.dp else maxOf(24.dp, maxHeight - remainingHeight)
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 24.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.bleedHorizontally(t.QueueRowInset).fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = bottomPadding),
             ) {
                 itemsIndexed(
                     items = tracks,
@@ -245,20 +190,16 @@ internal fun PlaybackQueueSheet(
 
                     // Section labels appear directly above key positions.
                     if (!isEditing && isCurrent) {
-                        QueueSectionLabel(
-                            label = stringResource(R.string.player_queue_section_now_playing),
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        EditorialSectionHeader(stringResource(R.string.player_queue_section_now_playing), Modifier.padding(horizontal = t.QueueRowInset))
+                        Spacer(Modifier.height(8.dp))
                     } else if (!isEditing && index == currentIndex + 1) {
-                        QueueSectionLabel(
-                            label = stringResource(R.string.player_queue_section_coming_up),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Spacer(Modifier.height(16.dp))
+                        EditorialSectionHeader(stringResource(R.string.player_queue_section_coming_up), Modifier.padding(horizontal = t.QueueRowInset))
+                        Spacer(Modifier.height(8.dp))
                     }
 
                     QueueTrackRow(
                         track = track,
-                        position = index + 1,
                         isCurrent = isCurrent,
                         isPlayed = isPlayed,
                         isEditing = isEditing,
@@ -284,71 +225,29 @@ internal fun PlaybackQueueSheet(
                     )
                 }
             }
-        }
-    }
-
-    if (showClearConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirmation = false },
-            title = { Text(stringResource(R.string.player_queue_clear_title)) },
-            text = { Text(stringResource(R.string.player_queue_clear_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearConfirmation = false
-                        onClear()
-                    }
-                ) {
-                    Text(stringResource(R.string.player_queue_clear_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirmation = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
             }
-        )
+        }
+}
+
+/** Draws the confirmation copy and destructive action in the floating panel. */
+@Composable
+internal fun QueueClearContent(onCancel: () -> Unit,onConfirm: () -> Unit) {
+    val t=EditorialMenuTokens
+    Column(Modifier.fillMaxWidth().padding(top=12.dp,bottom=8.dp)) {
+        Column(Modifier.padding(horizontal=12.dp)) {
+            Text(stringResource(R.string.player_queue_clear_title),style=editorialMenuTextStyle(26.sp,32.sp,FontWeight.ExtraBold,(-.6).sp),color=AudiophileOnSurface)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.player_queue_clear_message),style=editorialMenuTextStyle(14.sp,20.sp),color=AudiophileOnSurfaceVariant)
+        }
+        Spacer(Modifier.height(25.dp))
+        EditorialDialogButtons(stringResource(R.string.action_cancel),stringResource(R.string.player_queue_clear_action),
+            onCancel,onConfirm,modifier=Modifier.padding(horizontal=8.dp),danger=true)
     }
 }
 
-// ── Section label ─────────────────────────────────────────────────────────────
-
-@Composable
-private fun QueueSectionLabel(label: String, color: androidx.compose.ui.graphics.Color) {
-    Text(
-        text = label.uppercase(Locale.getDefault()),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = color,
-        letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
-    )
-}
-
-// ── Queue track row ────────────────────────────────────────────────────────────
-
-/**
- * Single row in the queue list.
- *
- * The current track receives a primary-coloured container and an animated
- * equalizer icon in place of the position badge. Tracks that have already
- * played are rendered at reduced opacity so the queue reads forward naturally.
- *
- * @param track Track whose metadata is displayed.
- * @param position One-based position in the full queue (shown as a badge).
- * @param isCurrent Whether this row represents the actively playing track.
- * @param isPlayed Whether this track has already been played in the current session.
- * @param isEditing Whether the leading drag handle is active.
- * @param isDragged Whether this row is floating under the listener's finger.
- * @param dragTranslationY Current floating-row vertical translation in pixels.
- * @param dragHandleModifier Gesture modifier attached only to the leading handle.
- * @param onClick Callback for jumping to this track.
- * @param modifier Optional modifier for lazy-list placement animation.
- */
 @Composable
 private fun QueueTrackRow(
     track: Track,
-    position: Int,
     isCurrent: Boolean,
     isPlayed: Boolean,
     isEditing: Boolean,
@@ -359,17 +258,12 @@ private fun QueueTrackRow(
     modifier: Modifier = Modifier
 ) {
     val containerColor = when {
-        isCurrent -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        isDragged -> Color(0xFF1B202B)
+        isCurrent -> AudiophilePrimary.copy(alpha=.08f)
+        else -> Color.Transparent
     }
-    val contentColor = when {
-        isCurrent -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    val subtitleColor = when {
-        isCurrent -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val contentColor = if(isCurrent) AudiophilePrimary else AudiophileOnSurface
+    val subtitleColor = AudiophileOnSurfaceVariant
     // Already-played tracks are de-emphasised so the eye tracks forward
     val rowAlpha = if (!isEditing && isPlayed) 0.45f else 1f
     val liftScale by animateFloatAsState(
@@ -382,7 +276,7 @@ private fun QueueTrackRow(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "QueueDragLiftElevation"
     )
-    val floatingShape = MaterialTheme.shapes.extraLarge
+    val floatingShape = RoundedCornerShape(EditorialMenuTokens.QueueCorner)
 
     Surface(
         modifier = modifier
@@ -400,49 +294,27 @@ private fun QueueTrackRow(
             .alpha(rowAlpha),
         shape = floatingShape,
         color = containerColor,
-        tonalElevation = if (isCurrent) 0.dp else 1.dp,
-        shadowElevation = if (isCurrent) 6.dp else 1.dp
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .heightIn(min = EditorialMenuTokens.QueueRow)
+                .padding(horizontal = EditorialMenuTokens.QueueRowInset),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // ── Position badge / now-playing indicator ────────────────────────
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isCurrent) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isEditing) {
-                    Icon(
-                        imageVector = Icons.Filled.DragIndicator,
-                        contentDescription = stringResource(R.string.player_queue_reorder_handle_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = dragHandleModifier.size(24.dp)
-                    )
-                } else if (isCurrent) {
-                    Icon(
-                        imageVector = Icons.Filled.GraphicEq,
-                        contentDescription = stringResource(R.string.player_queue_now_playing_content_description),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                } else {
-                    Text(
-                        text = position.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            if (isEditing) {
+                Box(dragHandleModifier.size(28.dp,44.dp).testTag("editorial-reorder-handle"),contentAlignment=Alignment.Center) {
+                    Icon(EditorialMenuIcons.Grip,stringResource(R.string.player_queue_reorder_handle_content_description),
+                        Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
                 }
+            }
+            // Clips the playing overlay too, whose square scrim would show past the rounded cover.
+            Box(Modifier.size(EditorialMenuTokens.QueueCover).clip(RoundedCornerShape(10.dp)).testTag("editorial-cover:${track.albumTitle}")) {
+                TrackAlbumArtwork(track,RoundedCornerShape(10.dp),Modifier.fillMaxSize(),fallbackIconSize=24.dp)
+                if (isCurrent) EqualizerBars(Modifier.align(Alignment.Center))
             }
 
             // ── Title and subtitle ────────────────────────────────────────────
@@ -452,8 +324,8 @@ private fun QueueTrackRow(
             ) {
                 Text(
                     text = track.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                    style = editorialMenuTextStyle(15.sp,18.sp,FontWeight.SemiBold),
+                    fontWeight = FontWeight.SemiBold,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -463,8 +335,8 @@ private fun QueueTrackRow(
                         .map(String::trim)
                         .filter(String::isNotEmpty)
                         .distinct()
-                        .joinToString(separator = " • "),
-                    style = MaterialTheme.typography.bodySmall,
+                        .joinToString(separator = " · "),
+                    style = editorialMenuTextStyle(12.sp,14.sp),
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -472,10 +344,9 @@ private fun QueueTrackRow(
             }
 
             // ── Duration ──────────────────────────────────────────────────────
-            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = formatTrackDuration(track.durationMs),
-                style = MaterialTheme.typography.labelSmall,
+                style = editorialMenuTextStyle(13.sp,15.sp).copy(fontFeatureSettings = "tnum"),
                 color = subtitleColor
             )
         }
@@ -483,6 +354,13 @@ private fun QueueTrackRow(
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Widens the list by [inset] on both sides, so row highlights extend past the aligned content. */
+private fun Modifier.bleedHorizontally(inset: Dp): Modifier = layout { measurable, constraints ->
+    val bleed = inset.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = bleed * 2))
+    layout((placeable.width - bleed * 2).coerceAtLeast(0), placeable.height) { placeable.place(-bleed, 0) }
+}
 
 @Composable
 private fun queueCountLabel(count: Int): String = if (count == 0) {

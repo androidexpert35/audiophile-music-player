@@ -37,12 +37,14 @@ import javax.inject.Singleton
  *
  * @property contentResolver System content resolver for MediaStore queries.
  * @property fallbackReader Secondary metadata reader used for ID3v2.2 / mixed-tag files.
+ * @property albumArtProbe Tells whether MediaStore's album-art URI really serves a cover.
  * @property ioDispatcher Background dispatcher for blocking cursor operations.
  */
 @Singleton
 class MediaStoreScanner @Inject constructor(
     private val contentResolver: ContentResolver,
     private val fallbackReader: MetadataFallbackReader,
+    private val albumArtProbe: MediaStoreAlbumArtProbe,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -172,6 +174,12 @@ class MediaStoreScanner @Inject constructor(
      * with metadata read directly via [MediaMetadataRetriever], then resolves embedded
      * album art into a cache-backed `file://` URI when the MediaStore art cache is absent.
      *
+     * Every row with an album carries a MediaStore album-art URI, even when MediaStore holds
+     * no picture for it (ID3v2.2 `PIC` frames), so the URI is probed once per album
+     * ([MediaStoreAlbumArtProbe]) before a track that is opened anyway extracts the embedded
+     * cover. Tracks keep trying until one of them has a picture; the recovered `file://` cover
+     * then replaces the empty MediaStore URI on every track of that album.
+     *
      * Runs after the rows were paired with documents, so every fallback read goes through the
      * document URI and works without the audio permission.
      *
@@ -186,9 +194,16 @@ class MediaStoreScanner @Inject constructor(
         files: List<ScannedAudioFile>,
         onProgress: (processed: Int, total: Int, filePath: String) -> Unit
     ): List<ScannedAudioFile> = withContext(ioDispatcher) {
-        // Album IDs whose embedded-art extraction was already claimed, so only one cache file
-        // is written per album rather than per track, even with concurrent reads.
-        val enrichedAlbumArtIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+        // Per album: whether MediaStore serves its cover (probed at most once), and the cover
+        // recovered from an embedded picture. One cache file is written per album; concurrent
+        // tries for one album take turns in the reader.
+        val mediaStoreArtResolves = ConcurrentHashMap<Long, Boolean>()
+        val recoveredArt = ConcurrentHashMap<Long, String>()
+        // The probe is a Binder call: never run it under a map lock. A rare duplicate probe
+        // from two workers on the same album is harmless.
+        fun mediaStoreArtResolves(albumId: Long, artUri: String): Boolean =
+            mediaStoreArtResolves[albumId]
+                ?: albumArtProbe.resolves(artUri).also { mediaStoreArtResolves.putIfAbsent(albumId, it) }
         val total = files.size
         val progressLock = Any()
         var processed = 0
@@ -198,8 +213,17 @@ class MediaStoreScanner @Inject constructor(
             // when the MediaStore art cache likely has no entry for this album (same root cause:
             // ID3v2.2 PIC frame), its embedded cover — both in one open of the document.
             val result = if (fallbackReader.needsFallback(file)) {
-                val extractArtwork = file.artUri == null && file.albumId > 0L && enrichedAlbumArtIds.add(file.albumId)
-                fallbackReader.readTextMetadata(file, extractArtwork)
+                val mediaStoreArt = file.artUri
+                // Only rows with the ID3v2.2 signature (artist MediaStore could not read) are
+                // probed: a probe may make MediaStore build a thumbnail, and every lossy track
+                // without a cached bitrate also needs the fallback read on a first scan.
+                val extractArtwork = file.albumId > 0L && file.hasUnreadArtist() &&
+                    !recoveredArt.containsKey(file.albumId) &&
+                    (mediaStoreArt == null || !mediaStoreArtResolves(file.albumId, mediaStoreArt))
+                fallbackReader.readTextMetadata(file, extractArtwork).also { enriched ->
+                    val art = enriched.artUri
+                    if (extractArtwork && art != null && art != mediaStoreArt) recoveredArt.putIfAbsent(file.albumId, art)
+                }
             } else {
                 file
             }
@@ -210,17 +234,35 @@ class MediaStoreScanner @Inject constructor(
         // Final sentinel clean-up: replace any remaining MediaStore "<unknown>" or blank
         // values with human-friendly fallback strings for tracks where even the retriever
         // could not recover the field (e.g. truly untagged files).
-        enrichedFiles.map { f ->
+        enrichedFiles.map { enriched ->
+            // An album whose MediaStore cover is empty takes the recovered one on every track.
+            val recovered = recoveredArt[enriched.albumId]
+            val f = if (recovered != null && enriched.artUri != recovered &&
+                (enriched.artUri == null || mediaStoreArtResolves[enriched.albumId] == false)
+            ) {
+                enriched.copy(artUri = recovered)
+            } else {
+                enriched
+            }
             val needsSentinelClean = f.artistName == "<unknown>" || f.artistName.isBlank() ||
                 f.albumTitle == "<unknown>" || f.albumTitle.isBlank()
             if (needsSentinelClean) {
                 f.copy(
                     artistName = f.artistName.takeUnless { it == "<unknown>" || it.isBlank() } ?: "Unknown Artist",
-                    albumTitle = f.albumTitle.takeUnless { it == "<unknown>" || it.isBlank() } ?: "Unknown Album",
+                    albumTitle = f.albumTitle.takeUnless { it == "<unknown>" || it.isBlank() } ?: DocumentAudioFileFactory.UNKNOWN_ALBUM,
                 )
             } else {
                 f
             }
         }
+    }
+
+    /** `true` when MediaStore could not read the artist: the ID3v2.2 signature. */
+    private fun ScannedAudioFile.hasUnreadArtist(): Boolean =
+        artistName == MEDIA_STORE_UNKNOWN || artistName.isBlank()
+
+    private companion object {
+        /** MediaStore's sentinel for a tag it could not read. */
+        const val MEDIA_STORE_UNKNOWN = "<unknown>"
     }
 }

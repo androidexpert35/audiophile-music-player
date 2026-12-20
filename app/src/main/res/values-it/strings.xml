@@ -5,7 +5,7 @@
     <string name="bug_report_no_email">Nessuna app email compatibile trovata. Installa o abilita un’app email, poi premi di nuovo Segnala bug. Puoi anche inviare il codice di errore a developer@antoniocirielli.it.</string>
     <string name="bug_report_failed">Non è stato possibile preparare il report o aprire l’app email. Premi Segnala bug per riprovare, oppure invia il codice di errore a developer@antoniocirielli.it.</string>
     <string name="bug_report_email_body">Ciao, ho riscontrato l’errore %1$d durante la configurazione della libreria musicale.\n\nCosa stavo facendo:\n\n\nL’allegato contiene il codice di errore, le versioni dell’app e del dispositivo e la diagnostica recente della libreria di questa app. Controlla questa email e premi Invia per inviare la segnalazione.</string>
-    <string name="library_error_title">Errore: %1$d</string>
+    <string name="library_error_title">Errore %1$d</string>
     <string name="library_error_unsupported_folder">Questa posizione non può essere scansionata. Scegli una cartella musicale nella memoria interna o su una scheda SD dal selettore di cartelle di sistema.</string>
     <string name="library_error_folder_permission">L’accesso a questa cartella non è stato concesso. Selezionala di nuovo e autorizza l’accesso quando richiesto.</string>
     <string name="library_error_folder_save">Non è stato possibile salvare la cartella selezionata. Verifica che il telefono abbia spazio libero, poi riprova.</string>
@@ -19,8 +19,7 @@
     <string name="library_error_folder_picker_unavailable">Non è stato possibile aprire il selettore di cartelle di sistema. Verifica che l’app di sistema File sia attiva, poi riprova.</string>
     <string name="bug_report_action">Segnala bug</string>
     <string name="error_retry_action">Riprova</string>
-    <string name="onboarding_scan_failed_title">Scansione della libreria interrotta</string>
-    <string name="onboarding_scan_failed_message">Riprova la scansione delle cartelle salvate. Se la musica è su una scheda SD o unità USB, verifica che sia collegata e accessibile. Puoi anche scegliere un’altra cartella musicale.</string>
+    <string name="onboarding_scan_failed_title">Scansione\ninterrotta</string>
     <string name="app_name">Audiophile Music Player</string>
 
     <!-- Common -->
@@ -54,41 +53,42 @@
     <string name="action_close">Chiudi</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_optional_message">Facoltativo: consentire l’accesso a musica e audio permette alle scansioni della memoria interna e delle schede SD di riutilizzare i tag di Android, ed è più veloce. Libreria e riproduzione funzionano anche senza.</string>
-    <string name="onboarding_permission_optional_action">Consenti scansione più veloce</string>
-    <string name="onboarding_folder_picker_hint">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music. Puoi aggiungere altre cartelle.</string>
-    <plurals name="onboarding_selected_folders_count">
-        <item quantity="one">%1$d cartella selezionata</item>
-        <item quantity="other">%1$d cartelle selezionate</item>
-    </plurals>
-    <string name="onboarding_continue_action">Continua con le cartelle selezionate</string>
+    <string name="onboarding_permission_optional_message">Se consenti l’accesso a musica e audio, la scansione riutilizza i tag già letti da Android. Libreria e riproduzione funzionano anche senza.</string>
+    <string name="onboarding_permission_optional_action">Consenti accesso</string>
+    <string name="onboarding_folder_picker_hint">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music.</string>
+    <string name="onboarding_continue_action">Continua</string>
     <string name="onboarding_add_another_folder_action">Aggiungi un’altra cartella</string>
-    <string name="onboarding_folder_title">Indica ad Audiophile dove si trova la tua musica</string>
-    <string name="onboarding_folder_message">Scegli la cartella che contiene i tuoi album. Audiophile indicizza solo ciò che selezioni, così note vocali e suoni delle app restano fuori dalla libreria — e i file DSD (.dsf / .dff) diventano leggibili, cosa che Android non consente in nessun altro modo.</string>
+    <string name="onboarding_folder_title">La tua musica\nparte da qui</string>
+    <string name="onboarding_folder_message">Scegli la cartella con i tuoi album. Audiophile indicizza solo ciò che selezioni: note vocali e suoni delle app restano fuori, e i file DSD diventano leggibili.</string>
     <string name="onboarding_folder_action">Scegli cartella musicale</string>
     <string name="onboarding_folder_required">Audiophile ha bisogno di almeno una cartella per costruire la libreria. Puoi aggiungerne altre in seguito dalle Impostazioni.</string>
-    <string name="onboarding_scanning_title">Indicizzazione della tua libreria ad alta risoluzione…</string>
-    <string name="onboarding_scanning_message">Stiamo analizzando l’audio locale e memorizzando album, artisti e brani per offrirti una navigazione più rapida.</string>
+    <string name="onboarding_scanning_title">Indicizzazione\nin corso</string>
+    <string name="onboarding_scanning_message">Leggiamo album, artisti e brani dalle cartelle che hai scelto.</string>
     <string name="onboarding_scanning_progress">%1$d%% completato</string>
     <string name="onboarding_scanning_preparing">Stiamo preparando il tuo catalogo locale…</string>
-    <string name="onboarding_completed_title">Libreria pronta</string>
-    <string name="onboarding_completed_message">La tua raccolta è stata indicizzata ed è pronta per l’esperienza di ascolto principale.</string>
-    <string name="onboarding_retry_action">Riprova l’indicizzazione</string>
+    <string name="onboarding_completed_title">Libreria\npronta</string>
+    <string name="onboarding_completed_message">La tua raccolta è indicizzata. Si apre tra un istante.</string>
+    <string name="onboarding_retry_action">Riprova</string>
 
     <!-- Search -->
     <string name="search_placeholder">Artisti, album, brani…</string>
     <string name="search_clear_content_description">Cancella ricerca</string>
-    <string name="search_idle_title">Trova la tua musica</string>
-    <string name="search_idle_message">Cerca in tutti gli artisti, gli album e i brani della tua libreria locale.</string>
+    <string name="search_recent_title">Ricerche recenti</string>
+    <string name="search_recent_clear">Cancella</string>
+    <string name="search_recent_artist">Artista</string>
+    <string name="search_recent_album">Album · %1$s</string>
+    <string name="search_recent_track">Brano · %1$s</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d risultato</item>
+        <item quantity="other">%1$d risultati</item>
+    </plurals>
     <string name="search_no_results_title">Nessun risultato</string>
     <string name="search_no_results_message">Prova con un titolo, un artista o un album diverso.</string>
     <string name="search_songs_section_label">Brani</string>
-    <string name="search_section_count_badge">(%1$d)</string>
     <string name="search_playback_empty_queue">Nessun brano riproducibile corrisponde alla tua ricerca.</string>
 
     <!-- Player Screen — Content Descriptions -->
     <string name="cd_album_art">Copertina dell’album %1$s</string>
-    <string name="cd_toggle_favorite">Attiva o disattiva preferito</string>
     <string name="cd_share_track">Condividi brano</string>
     <string name="cd_more_options">Altre opzioni</string>
     <string name="cd_player_output_menu">Azioni uscita di riproduzione</string>
@@ -100,7 +100,6 @@
     <string name="cd_repeat">Ripeti</string>
     <string name="cd_audio_info">Dettagli sulla qualità audio</string>
     <string name="cd_open_playback_queue">Apri la coda di riproduzione</string>
-    <string name="cd_open_track_destinations">Apri album e artista del brano</string>
     <string name="cd_open_lossy_restorer_info">Apri le informazioni su Lossy Restorer</string>
     <string name="cd_remove_music_folder">Rimuovi cartella musicale</string>
     <string name="cd_open_hires_remaster_info">Apri le informazioni su Hi-Res Remaster</string>
@@ -137,7 +136,6 @@
     <string name="telemetry_pipeline_sent_to_dac">Inviato direttamente al DAC</string>
     <string name="telemetry_bluetooth_audio">Audio Bluetooth</string>
     <string name="telemetry_system_managed">Gestito dal sistema</string>
-    <string name="telemetry_bluetooth_summary">Audiophile invia %1$s ad Android. Il sistema può adattare il segnale alla connessione Bluetooth attiva.</string>
     <string name="telemetry_output_device_fallback">Uscita audio</string>
     <string name="telemetry_current_output">Uscita attuale</string>
     <string name="telemetry_output_bit_perfect_confirmed">Bit-perfect confermato</string>
@@ -145,11 +143,17 @@
     <string name="telemetry_output_direct_review">Diretta, non garantita</string>
     <string name="telemetry_output_android_managed">Gestita da Android</string>
     <string name="telemetry_output_checking">Verifica in corso</string>
-    <string name="telemetry_output_bit_perfect_explanation">Il segnale raggiunge l’uscita senza conversioni da parte dell’app o del mixer Android.</string>
+    <string name="telemetry_output_bit_perfect_explanation">Il segnale arriva direttamente al DAC, scavalcando il mixer Android. Le elaborazioni che hai attivato sono indicate nelle rispettive righe.</string>
     <string name="telemetry_output_direct_explanation">Il dispositivo ha accettato direttamente il formato nativo, ma la riproduzione bit-perfect non è confermata.</string>
     <string name="telemetry_output_direct_review_explanation">L’uscita diretta è attiva, ma l’elaborazione del dispositivo potrebbe comunque modificare il segnale.</string>
     <string name="telemetry_output_android_managed_explanation">Il segnale passa attraverso il mixer Android e può essere adattato all’uscita attiva.</string>
     <string name="telemetry_output_checking_explanation">Audiophile è in attesa che Android comunichi il percorso di uscita attivo.</string>
+    <string name="telemetry_hero_bit_perfect_pcm">Ogni campione arriva al DAC esattamente com’è nel file: nessun mixer di Android, nessuna conversione da parte dell’app.</string>
+    <string name="telemetry_hero_native_dsd">Il flusso DSD raggiunge il DAC così com’è nel file, senza passare per il PCM.</string>
+    <string name="telemetry_hero_bluetooth">Questo è il formato che il motore consegna ad Android. Codec e risoluzione Bluetooth li decidono il sistema e le cuffie: l’app non li indovina.</string>
+    <string name="telemetry_bluetooth_note">Per un percorso bit-perfect collega un DAC USB: il Bluetooth ricomprime sempre il segnale prima delle cuffie.</string>
+    <string name="telemetry_details_expanded">Espanso</string>
+    <string name="telemetry_details_collapsed">Compresso</string>
     <string name="telemetry_pipeline_passthrough">Passthrough</string>
     <string name="telemetry_pipeline_native_decode">Decode nativo</string>
     <string name="telemetry_pipeline_dsd_transport">Trasporto DSD</string>
@@ -178,7 +182,7 @@
     <string name="telemetry_dsd_rate">Frequenza DSD</string>
     <string name="telemetry_dsd_output_mode">Uscita DSD</string>
     <string name="telemetry_dsd_effective_rate">Frequenza effettiva</string>
-    <string name="telemetry_dop_pcm_rate">Frequenza PCM DoP</string>
+    <string name="telemetry_dop_pcm_rate">Portante DoP</string>
     <string name="telemetry_bitrate">Bitrate</string>
     <string name="telemetry_offload">Offload HW</string>
     <string name="telemetry_direct_playback">Percorso diretto</string>
@@ -193,8 +197,8 @@
     <string name="telemetry_active_unconfirmed">Ativo (verifica)</string>
     <string name="telemetry_inactive">Non attivo</string>
     <string name="telemetry_unavailable">—</string>
-    <string name="telemetry_dop_carrier">DSD —> PCM</string>
-    <string name="telemetry_resampled_dsd_note">La sorgente DSD è stata decodificata in PCM 88.2 kHz / 32-bit perché nessun trasporto DSD/DoP bit-perfect era disponibile sull\'uscita attiva.</string>
+    <string name="telemetry_dop_carrier">DSD → PCM</string>
+    <string name="telemetry_resampled_dsd_note">Il motore ha convertito il segnale DSD in PCM per questa uscita.</string>
     <string name="telemetry_advanced_title">Diagnostica avanzata</string>
     <string name="telemetry_advanced_supporting">Controlla i passaggi usati per valutare la riproduzione bit-perfect.</string>
     <string name="telemetry_advanced_summary_confirmed">Confermato</string>
@@ -230,16 +234,13 @@
     <string name="settings_sue_unavailable_description">Abilitato, ma non disponibile — questa build non ha potuto inizializzare la pipeline SUE nativa.</string>
     <string name="settings_sue_status_codec">Codec sorgente: %1$s</string>
     <string name="settings_sue_status_profile">Profilo: %1$s</string>
-    <string name="dialog_lossy_restorer_title">Come funziona: Lossy Restorer</string>
-    <string name="dialog_lossy_restorer_body">La compressione lossy (MP3, AAC, Opus…) elimina in modo permanente i dettagli ad alta frequenza e può restringere l\'immagine stereo per risparmiare spazio. Questo motore non usa "magie IA": è DSP puramente matematico che adatta la propria intensità ai danni reali causati dal codec e dal bitrate della sorgente:\n\n• Sintetizza le armoniche ad alta frequenza mancanti.\n• Allarga il campo stereo sulle sorgenti più compresse, dove è più collassato.\n• Attenua gli artefatti di intermodulazione con un filtro morbido, poi chiude con un limiter true-peak che mantiene ogni fase priva di clipping.\n\nI file lossy puliti e ad alto bitrate richiedono poca o nessuna elaborazione e vengono esclusi automaticamente — così come i file lossless, per preservare la riproduzione bit-perfect.</string>
+    <string name="dialog_lossy_restorer_body">La compressione lossy (MP3, AAC, Opus…) elimina in modo permanente i dettagli ad alta frequenza e può restringere l\'immagine stereo per risparmiare spazio.\n\nQuesto motore non usa \"magie IA\": è DSP puramente matematico che adatta la propria intensità ai danni reali causati dal codec e dal bitrate della sorgente.\n\n• Sintetizza le armoniche ad alta frequenza mancanti.\n• Allarga il campo stereo sulle sorgenti più compresse, dove è più collassato.\n• Attenua gli artefatti di intermodulazione con un filtro morbido, poi chiude con un limiter true-peak che mantiene ogni fase priva di clipping.\n\nI file lossy puliti e ad alto bitrate richiedono poca o nessuna elaborazione e vengono esclusi automaticamente, così come i file lossless, per preservare la riproduzione bit-perfect.</string>
 
     <!-- Hi-Res Dynamic Remaster — Motore Lossless -->
     <string name="settings_hires_remaster_title">Hi-Res Dynamic Remaster</string>
     <string name="settings_hires_remaster_enabled_description">Espande delicatamente la dinamica e sovracampiona le sorgenti lossless fino a 96kHz; le tracce già hi-res restano intatte.</string>
     <string name="settings_hires_remaster_disabled_description">Hi-Res Dynamic Remaster è disabilitato.</string>
-    <string name="dialog_hires_remaster_title">Come funziona: Hi-Res Remaster</string>
-    <string name="dialog_hires_remaster_body">La musica moderna è spesso iper-compressa in studio per suonare più forte (Loudness War), sacrificando l\'impatto dinamico. Questo motore agisce solo sulle sorgenti lossless (FLAC, ALAC, WAV…) che non sono già hi-res native — quelle restano completamente intatte. Sulle tracce idonee funziona come una catena di mastering:\n\n• Applica un\'espansione dinamica delicata ai transienti — mai compressione — così i colpi di batteria e i picchi recuperano fino a ~2,5dB dell\'impatto appiattito dal mastering moderno, mentre i passaggi più quieti restano intatti.\n• Sovracampiona la sorgente (44,1→88,2kHz o 48→96kHz) per dare all\'espansione e al limiter lo spazio per lavorare in modo pulito.\n• Chiude con un limiter true-peak che impedisce il clipping tra l\'espansione e il sovracampionamento, con un guadagno iniziale regolato automaticamente in base al picco reale della traccia.\n\nI file lossy non sono interessati da questo motore — passano invece dal Restorer.</string>
-    <string name="dialog_btn_understood">Capito</string>
+    <string name="dialog_hires_remaster_body">La musica moderna è spesso iper-compressa in studio per suonare più forte (Loudness War), sacrificando l\'impatto dinamico.\n\nQuesto motore agisce solo sulle sorgenti lossless (FLAC, ALAC, WAV…) che non sono già hi-res native — quelle restano completamente intatte. Sulle tracce idonee funziona come una catena di mastering.\n\n• Applica un\'espansione dinamica delicata ai transienti — mai compressione — così i colpi di batteria e i picchi recuperano fino a ~2,5dB dell\'impatto appiattito dal mastering moderno, mentre i passaggi più quieti restano intatti.\n• Sovracampiona la sorgente (44,1→88,2kHz o 48→96kHz) per dare all\'espansione e al limiter lo spazio per lavorare in modo pulito.\n• Chiude con un limiter true-peak che impedisce il clipping tra l\'espansione e il sovracampionamento, con un guadagno iniziale regolato automaticamente in base al picco reale della traccia.\n\nI file lossy non sono interessati da questo motore — passano invece dal Restorer.</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_player">Lettore</string>
@@ -307,13 +308,11 @@
 
     <!-- Open Source -->
     <string name="settings_open_source_title">Vedi il codice sorgente</string>
-    <string name="settings_open_source_description">Audiophile Music Player è open source. Sfoglia il codice, segnala problemi o contribuisci su GitHub.</string>
 
     <!-- About -->
     <string name="settings_about_intro">Audiophile Music Player è gratuito, senza pubblicità e senza funzioni a pagamento. L’ho creato con amore e passione, da audiofilo per altri audiofili: il player che avrei voluto usare ogni giorno, libero e trasparente su ciò che fa al suono.</string>
     <string name="settings_about_version">Versione %1$s</string>
     <string name="settings_donation_title">Offrimi un caffè</string>
-    <string name="settings_donation_description">L’app resterà gratuita e senza compromessi. Se ti piace, un caffè mi aiuta a continuare a migliorarla.</string>
 
     <!-- Settings Hub -->
     <string name="settings_category_audio_engine_title">Motore audio e DSP</string>
@@ -331,6 +330,20 @@
     <string name="settings_category_playback_behavior_subtitle_off">Coda mantenuta all\'uscita</string>
     <string name="settings_category_about_title">Informazioni</string>
     <string name="settings_category_about_subtitle">Codice sorgente e licenze</string>
+    <!-- Settings Editorial: root screen -->
+    <string name="settings_group_audio">Audio</string>
+    <string name="settings_group_library">Libreria</string>
+    <string name="settings_group_playback">Riproduzione</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_row_source_subtitle">Open source su GitHub</string>
+    <string name="settings_row_donation_subtitle">L\'app resta gratuita e senza pubblicità</string>
+    <!-- Settings Editorial: Audio Engine & DSP page -->
+    <string name="settings_audio_engine_caption">Come il segnale arriva alle tue cuffie</string>
+    <string name="settings_audio_engine_playback_title">Riproduzione</string>
+    <string name="settings_audio_engine_playback_caption">Il percorso del segnale dal file al DAC</string>
+    <string name="settings_audio_engine_effects_caption">Modificano il segnale: attivali solo se ti servono</string>
+    <string name="settings_dsp_how_it_works">Come funziona</string>
+    <string name="settings_hires_remaster_status_active">Attivo sul brano in riproduzione</string>
 
     <plurals name="settings_category_library_folders_subtitle">
         <item quantity="one">%1$d cartella selezionata</item>
@@ -356,14 +369,8 @@
     <string name="player_queue_position">Coda %1$d di %2$d</string>
     <string name="player_queue_unknown">Coda pronta</string>
     <string name="player_playback_panel_title">Controlli di riproduzione</string>
-    <string name="player_queue_action">Coda</string>
-    <string name="player_go_to_action">Vai a</string>
     <string name="player_queue_dialog_title">Coda di riproduzione</string>
     <string name="player_queue_empty_message">Al momento non ci sono brani in coda.</string>
-    <string name="player_go_to_dialog_title">Vai a</string>
-    <string name="player_go_to_dialog_message">Scegli una destinazione per %1$s.</string>
-    <string name="player_go_to_album_title">Album</string>
-    <string name="player_go_to_artist_title">Artista</string>
     <string name="player_empty_title">Non è ancora in riproduzione alcuna musica</string>
     <string name="player_empty_message">Avvia un brano dalla tua libreria per visualizzare qui copertina, dettagli della coda e controlli di riproduzione evoluti.</string>
     <string name="player_queue_sheet_title">Coda di riproduzione</string>
@@ -393,6 +400,36 @@
     <string name="library_genres_section_label">Generi</string>
     <string name="library_years_section_label">Anni</string>
     <string name="library_composers_section_label">Compositori</string>
+    <string name="library_overview_section_label">Panoramica</string>
+    <string name="cd_new_playlist">Nuova playlist</string>
+    <string name="library_play_all">Riproduci</string>
+    <string name="library_shuffle">Casuale</string>
+    <string name="library_quality_filter_all">Tutti</string>
+    <string name="library_quality_filter_hires">Hi-Res</string>
+    <string name="library_quality_filter_dsd">DSD</string>
+    <string name="library_quality_filter_lossless">Lossless</string>
+    <string name="library_quality_filter_lossy">Lossy</string>
+    <string name="cd_library_quality_filter">Filtra per qualità</string>
+    <string name="library_sort_title_a_z">Titolo A–Z</string>
+    <string name="cd_library_sort">Ordina e vista: %1$s</string>
+    <string name="cd_now_playing">In riproduzione</string>
+    <string name="library_quality_filter_empty_title">Nessun brano in questa qualità</string>
+    <string name="library_quality_filter_empty_message">Scegli un altro filtro per vedere il resto della libreria.</string>
+    <string name="library_resume_listening">RIPRENDI L\'ASCOLTO</string>
+    <string name="cd_resume_album">Riprendi %1$s</string>
+    <string name="library_new_in_folder">Nuovi nella cartella</string>
+    <string name="library_see_all">Tutti</string>
+    <string name="library_your_playlists">Le tue playlist</string>
+    <string name="library_see_all_playlists">Tutte</string>
+    <string name="library_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="library_duration_minutes">%1$d min</string>
+    <string name="library_playlist_summary">%1$s · %2$s</string>
+    <string name="cd_open_album">Apri album</string>
+    <string name="track_like_action">Aggiungi ai brani preferiti</string>
+    <string name="track_unlike_action">Rimuovi dai brani preferiti</string>
+    <string name="library_track_position">brano %1$d di %2$d</string>
+    <string name="library_view_as_grid">Mostra come griglia</string>
+    <string name="library_view_as_list">Mostra come elenco</string>
     <string name="library_favorites_title">Brani preferiti</string>
     <string name="cd_like_track">Aggiungi ai preferiti</string>
     <string name="cd_unlike_track">Rimuovi dai preferiti</string>
@@ -484,9 +521,9 @@
     <string name="artist_overview_fact_formats">Formati</string>
     <string name="artist_overview_fact_quality">Qualità migliore</string>
     <string name="artist_overview_fact_lossless">Lossless</string>
-    <string name="artist_description_popular_tracks_title">Brani popolari</string>
+    <string name="artist_description_popular_tracks_title">Più ascoltati</string>
     <string name="artist_description_albums_title">Album</string>
-    <string name="artist_description_appears_on_title">Compare in</string>
+    <string name="artist_description_appears_on_title">Appare in</string>
     <string name="artist_description_play_label">Riproduci</string>
     <string name="artist_description_shuffle_label">Casuale</string>
     <string name="artist_description_follow_label">Preferiti</string>
@@ -505,7 +542,6 @@
     <string name="album_added_to_queue_success">Album aggiunto alla coda: %1$s</string>
     <string name="playlist_album_added_success">“%1$s” aggiunto a “%2$s”</string>
     <string name="library_disc_label">Disco %1$d</string>
-    <string name="library_track_number_label">#%1$d</string>
 
     <!-- Library / Player Formatters -->
     <string name="format_file_size_bytes">%1$d %2$s</string>
@@ -543,8 +579,23 @@
     <string name="player_dac_release_failed">Impossibile rilasciare il DAC. Riprova.</string>
 
     <!-- Lyrics -->
-    <string name="player_lyrics_action">Testo</string>
     <string name="cd_open_lyrics">Vedi testo</string>
+    <!-- Now-playing redesign (Variant B) -->
+    <string name="cd_close_player">Chiudi player</string>
+    <string name="player_from_the_album">Dall\'album</string>
+    <string name="cd_player_more_actions">Altre azioni: vai ad album o artista</string>
+    <string name="player_hires_tag">HI-RES</string>
+    <string name="cd_player_seek">Posizione nel brano</string>
+    <string name="player_seek_state">%1$s di %2$s</string>
+    <string name="player_state_on">Attivo</string>
+    <string name="player_state_off">Disattivato</string>
+    <string name="player_repeat_state_all">Ripeti tutti</string>
+    <string name="player_repeat_state_one">Ripeti brano</string>
+    <string name="player_output_usb_dac">USB DAC</string>
+    <string name="player_output_bluetooth">Bluetooth</string>
+    <string name="player_output_wired">Cuffie con cavo</string>
+    <string name="player_output_speaker">Altoparlante del telefono</string>
+    <string name="cd_player_output">Uscita audio: %1$s. Apri i dettagli audio</string>
     <string name="lyrics_loading">Caricamento testo…</string>
     <string name="lyrics_not_found">Testo non disponibile per questo brano.</string>
     <string name="lyrics_instrumental">Questo brano è solo strumentale.</string>
@@ -552,4 +603,47 @@
     <string name="lyrics_fetch_failed">Impossibile caricare il testo. Riprova.</string>
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="album_editorial_overline">ALBUM</string>
+    <string name="album_editorial_year">ALBUM · %1$d</string>
+    <string name="album_editorial_mixed">Misto · %1$s</string>
+    <string name="album_editorial_cd">CD</string>
+    <string name="album_editorial_like">Aggiungi album ai preferiti</string>
+    <string name="album_editorial_unlike">Rimuovi album dai preferiti</string>
+    <string name="album_editorial_more_by">Altro di %1$s</string>
+    <string name="album_editorial_artist">Artista</string>
+    <string name="artist_editorial_overline">ARTISTA</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
+    <string name="artist_editorial_follow">Aggiungi artista ai preferiti</string>
+    <string name="artist_editorial_unfollow">Rimuovi artista dai preferiti</string>
+    <string name="onboarding_selected_folders_title">Le tue cartelle</string>
+    <string name="onboarding_selected_folders_message">Nella libreria entra solo la musica che si trova qui.</string>
+    <string name="onboarding_permission_section">Scansione più veloce</string>
+    <string name="onboarding_permission_optional_prefix">Facoltativa.</string>
+    <string name="onboarding_folder_failed_title">Cartella\nnon aggiunta</string>
+    <string name="onboarding_choose_another_folder">Scegli un’altra cartella</string>
+    <string name="editorial_sort">Ordina</string>
+    <string name="editorial_sort_by">Ordina per</string>
+    <string name="editorial_view">Vista</string>
+    <string name="editorial_list">Elenco</string>
+    <string name="editorial_grid">Griglia</string>
+    <string name="editorial_play_next">Prossimo</string>
+    <string name="editorial_queue">In coda</string>
+    <string name="editorial_playlist">Playlist</string>
+    <string name="editorial_create">Crea</string>
+    <string name="editorial_queue_title">Coda</string>
+    <string name="editorial_dsp_what">Cosa fa</string>
+    <string name="editorial_dsp_when">Quando non interviene</string>
+    <string name="editorial_lossy_restorer">Lossy Restorer</string>
+    <string name="editorial_hires_remaster">Hi-Res Remaster</string>
+    <string name="player_queue_clear_title">Svuotare la coda?</string>
+    <string name="player_queue_clear_message">Il brano in riproduzione continua, tutti gli altri vengono rimossi dalla coda.</string>
+    <string name="player_queue_clear_action">Svuota</string>
+    <string name="player_queue_clear_content_description">Svuota la coda</string>
+    <string name="cd_close_playlist_picker">Chiudi la selezione della playlist</string>
+    <string name="volume_overlay_label_usb">Volume USB</string>
+    <string name="volume_overlay_label_system">Volume</string>
+    <string name="volume_overlay_mute">Muto</string>
+    <string name="volume_overlay_dsd_text">Regola il volume dal DAC</string>
+    <string name="volume_overlay_state_usb">%1$d%%, %2$s</string>
+    <string name="volume_overlay_state_system">%1$d%%</string>
 </resources>

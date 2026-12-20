@@ -15,12 +15,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.currentSystemDensity
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -52,10 +58,11 @@ internal fun PlayerArtworkCarousel(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val swipeVelocityThresholdPx = with(density) {
+    val swipeVelocityThresholdPx = with(currentSystemDensity()) {
         TRACK_CHANGE_VELOCITY_THRESHOLD.toPx()
     }
     val artworkGapPx = with(density) { ARTWORK_PAGE_GAP.toPx() }
+    val pageClip = remember(artworkGapPx) { horizontalPageClip(artworkGapPx) }
     val currentIndex = queueTracks.indexOfFirst { it.id == track.id }
     val previousTrack = queueTracks.getOrNull(currentIndex - 1)
     val nextTrack = queueTracks.getOrNull(currentIndex + 1)
@@ -93,7 +100,13 @@ internal fun PlayerArtworkCarousel(
 
     Box(
         modifier = modifier
-            .clipToBounds()
+            // Clip only horizontally (to the page gap) with a real layer clip: it hides the
+            // neighbouring covers from drawing, touch and accessibility alike, while the
+            // cover's drop shadow can still spill below the viewport.
+            .graphicsLayer {
+                clip = true
+                shape = pageClip
+            }
             .onSizeChanged { viewportWidthPx = it.width.toFloat() }
             .draggable(
                 orientation = Orientation.Horizontal,
@@ -179,3 +192,20 @@ internal fun PlayerArtworkCarousel(
 private const val TRACK_CHANGE_DISTANCE_FRACTION = 0.18f
 private val TRACK_CHANGE_VELOCITY_THRESHOLD = 800.dp
 private val ARTWORK_PAGE_GAP = 12.dp
+
+/**
+ * Layer clip that is unbounded vertically and extends [gapPx] beyond each side: wide
+ * enough for the cover's shadow, narrow enough to exclude the neighbouring pages, which
+ * start one full gap away.
+ */
+private fun horizontalPageClip(gapPx: Float): Shape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rectangle(
+            Rect(
+                left = -gapPx,
+                top = -size.height,
+                right = size.width + gapPx,
+                bottom = size.height * 2f
+            )
+        )
+}

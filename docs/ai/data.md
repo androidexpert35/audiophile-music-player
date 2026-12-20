@@ -26,7 +26,7 @@ Conventions:
 Current impls: `MusicRepositoryImpl`, `MediaIndexRepositoryImpl`,
 `PlaybackRepositoryImpl`, `PlaybackPersistenceRepositoryImpl`,
 `AudioTelemetryRepositoryImpl`,
-`RecentlyPlayedRepositoryImpl`, `LyricsRepositoryImpl`, `RemoteImageRepositoryImpl`,
+`RecentlyPlayedRepositoryImpl`, `RecentSearchRepositoryImpl`, `LyricsRepositoryImpl`, `RemoteImageRepositoryImpl`,
 `SettingsRepositoryImpl`, `PlaylistRepositoryImpl`.
 
 `PlaybackRepositoryImpl.releaseUsbAudio()` crosses the Media3 boundary through the
@@ -56,20 +56,26 @@ original document via the SAF permission already granted on its parent tree (`Co
 ## Room persistence (`data/local/`)
 
 `AudiophileDatabase` (file `audiophile_music.db`) is the local cache and the source of
-truth for indexed library, session state, liked songs, playback history/counts, and lyrics.
+truth for indexed library, session state, liked songs, playback history/counts, the items
+opened from Search, and lyrics.
 
 - **Entities** (`entity/`): `TrackEntity` (including source year, genre, and composer
   metadata), `AlbumEntity`, `ArtistEntity`,
   `LibraryIndexStateEntity`, `PlaybackStateEntity`, `LikedSongEntity`,
-  `RecentlyPlayedEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`.
+  `RecentlyPlayedEntity`, `RecentSearchEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`.
 - **DAOs** (`dao/`): `LibraryIndexDao`, `PlaybackStateDao`, `LikedSongDao`,
-  `RecentlyPlayedDao`, `LyricsCacheDao`, `ImportedPlaylistDao`. Provided in `AppModule`.
+  `RecentlyPlayedDao`, `RecentSearchDao`, `LyricsCacheDao`, `ImportedPlaylistDao`. Provided in `AppModule`.
 - **Converters** (`converter/`): `LongListTypeConverter` (queue ID lists),
   `StringListTypeConverter` (imported-playlist track URIs).
 
+`recent_searches` holds what the listener **opened** from Search (never typed text): kind + item
+key, where the key is the ID of an album or track and the **name** of an artist. `record` stores
+and trims to 10 in one transaction with strictly increasing timestamps. Failures become values:
+an empty history must never block search, navigation or playback.
+
 ### Migrations are mandatory
-Current schema **version is 14** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_13_14`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 16** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_15_16`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.
@@ -78,7 +84,10 @@ Current schema **version is 14** with explicit migrations `MIGRATION_1_2` …
 4. Document the change in the `AudiophileDatabase` KDoc "Schema history" block.
 
 ❌ Never rely on destructive/`fallbackToDestructiveMigration` — the user's cached
-catalogue and playback session must survive upgrades.
+catalogue and playback session must survive upgrades. Migration 14 → 15 adds the
+nullable encoded bitrate to tracks and clears only the index completion marker. The next
+scan probes lossy metadata through the granted document URI and caches the result, including
+when MediaStore supplies the other tags.
 
 ---
 
@@ -243,15 +252,32 @@ resolution → guarded transactional commit.
   dropped; rows without a walked document are never added (stale rows cannot resurrect deleted
   files). Every track — paired or not — plays from its **document URI**, so playback never
   depends on `READ_MEDIA_AUDIO`. Unpaired documents reuse the stored tags when size and mtime
-  are both known and unchanged (and the stored art is not a MediaStore URI); otherwise
+  are both known and unchanged (and the stored art is neither a MediaStore URI nor a `file://`
+  cover the OS has evicted from `cacheDir` — `isLiveArtUri()`, `AlbumCoverSharing.kt`); otherwise
   `MetadataFallbackReader.readDocumentTags()` reads them through `MediaMetadataRetriever` on the
   document URI, releasing it in `finally`. A MediaStore failure becomes
   `MediaStoreScanMode.FAILED_SAF_FALLBACK`, not a scan failure.
 - **Scan speed.** Each document is opened **once**: the album cover is extracted in the same
   `MediaMetadataRetriever` session as the tags (`readDocumentTags(…, artworkAlbumId)`,
-  `readTextMetadata(file, extractArtwork)`), only by the first track that claims its album, and
-  written to `album_art/` via a temp file + rename. Document reads and the MediaStore repair
-  pass (`applyMetadataFallback`, now `suspend`) run `DOCUMENT_READ_PARALLELISM` (4) at a time
+  `readTextMetadata(file, extractArtwork)`) and written to `cacheDir/album_art/album_<id>.jpg` via a
+  temp file + rename (never for "Unknown Album" files, whose shared synthetic id would hand one
+  file's picture to unrelated folders). Tracks of an album keep trying until one has a picture (a first track
+  without one must not block siblings that have one); concurrent tries take turns on a striped
+  per-album lock in `MetadataFallbackReader`, and once the file exists the rest reuse it without
+  reading their picture. `HybridAudioScanner` then copies that `artUri` to the album's other
+  tracks (`withAlbumCoverOnEveryTrack`, `data/scanner/AlbumCoverSharing.kt`; album ids may be
+  negative, `0` and "Unknown Album" never share; a dead `file://` cover is never spread and is
+  replaced by a live sibling cover or dropped), so single-track surfaces (resume hero,
+  mini-player, notification) and the album row show the cover too. `cacheDir` is evictable by
+  design: a reused track whose cover file is gone is simply read (and extracted) again.
+- **MediaStore covers.** Every paired row with an album carries
+  `content://media/external/audio/albumart/<id>`, even when MediaStore found no picture (ID3v2.2
+  `PIC`). The repair pass (`applyMetadataFallback`) therefore probes that URI once per album
+  (`MediaStoreAlbumArtProbe`, outside any map lock — it is a Binder call that may build a
+  thumbnail) for tracks it opens anyway **and** whose artist MediaStore could not read (the
+  ID3v2.2 signature; bitrate-only or year-only repairs never probe); when it serves nothing, the embedded
+  cover is extracted and replaces the empty URI on every track of the album. Document reads and the MediaStore repair
+  pass (`applyMetadataFallback`, `suspend`) run `DOCUMENT_READ_PARALLELISM` (4) at a time
   through `mapBounded` (`data/scanner/BoundedParallelMap.kt`): a fixed pool of workers on the
   injected dispatcher, results in **walk order**, counters tallied afterwards, progress callbacks
   serialised. Do not raise the bound without measuring on USB/SD providers.

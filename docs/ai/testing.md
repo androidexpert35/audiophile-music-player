@@ -14,6 +14,9 @@ Real, committed tests already cover representative logic — follow their style:
   `SettingsViewModelTest`.
 - **Use cases / repositories**: `PlaybackRepositoryImplTest`.
 - **Pure logic**: `TrackArtistParserTest`, `SeekBarStateResolverTest`,
+  `PlayerSignalLineFormatterTest`, `PlayerOutputRouteTest`, `PlayerTimeFormatterTest`,
+  `TelemetryDialogMappersTest` (audio-details output verdict, hero format row and spec line,
+  hero sentence choice and the gold/teal/lavender colour rule),
   `MediaStoreColumnsTest` (folder-scoped scan query), `MusicFolderRegistryTest` (grant
   take/verify/release, commit failures, selection snapshot, signature),
   `MusicFolderScopeResolverTest` (opaque vs verified MediaStore coordinates),
@@ -32,6 +35,21 @@ Real, committed tests already cover representative logic — follow their style:
   `every {}` block call `this@mockk.isNull(...)`, because MockK's own `isNull()` matcher
   shadows `Cursor.isNull`. `CancellationSignal` constructs on the unit-test classpath, so stub
   the six-argument `ContentResolver.query` for the walker.
+- **Compose UI (instrumented, `src/androidTest/`)**: `AudioTelemetryDialogTest` drives the
+  real audio-details sheet (bit-perfect verdict, Technical details disclosure, DoP vs
+  converted DSD, Bluetooth) and opens it from `PlayerSignalLine` through
+  `PlayerTelemetrySheetHost`. Find the signal line by content description with
+  `substring = true`: its description is "Audio quality details" plus the visible format.
+  Compile it with `:app:compileDebugAndroidTestKotlin`; running it needs a device.
+  `AudioTelemetryScreenshotTest` renders the sheet's USB, Bluetooth, native DSD and resampled
+  states and saves PNGs to the app's external `telemetry-shots/` dir for comparison with
+  `docs/design/audio-details-editorial/`. It has no assertions and is skipped unless run with
+  `-Pandroid.testInstrumentationRunnerArguments.telemetryScreenshots=true` (or
+  `am instrument -e telemetryScreenshots true`); repeat at 360/390/411 dp with `wm size`/`wm density`.
+  `VolumePillGeometryTest` compares the volume pill with `assets/volume-editorial/geometry.json` at
+  five simulated widths and at font scale 1.3 (no `wm size` needed). `VolumePillScreenshotTest`
+  captures its states into `volume-shots` and is skipped unless run with
+  `-Pandroid.testInstrumentationRunnerArguments.volumeScreenshots=true`.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
   `UsbAudioSinkFactoryTest`.
@@ -93,6 +111,23 @@ fun `given playback updates when observed then ui model emits new snapshot`() = 
 Prefer `compileDebugKotlin` + a targeted `--tests` run while iterating. The native
 build is slow; only run a full assemble when the change touches native code or you
 need an APK.
+
+## Editorial menu geometry
+
+With the `Medium_Phone_API_37.0` emulator running, execute the reference-frame suite:
+
+```powershell
+$env:ANDROID_SERIAL = "emulator-5554"
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialMenuGeometryTest' --console=plain -q
+```
+
+The test reads the bundled `menus-editorial/geometry.json` asset and simulates widths of
+360, 384, 390, 411 and 432 dp. The reference is always 390 dp. It also checks enlarged fonts
+in Italian and English. The verified-element suite runs by default. To run the exhaustive visual
+comparison, add `'-Pandroid.testInstrumentationRunnerArguments.editorialFullGeometry=true'` to the
+command. The exhaustive audit also reports the remaining reference differences. Test the actual modal windows separately, including anchor placement,
+Back, scrim tap, sheet drag, keyboard and list reorder. Restore emulator display overrides
+after collecting captures.
 
 ## Direct USB regression checks
 

@@ -61,6 +61,7 @@ class LibraryFoldersSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: LibraryFoldersSettingsUiEvent) {
         when (event) {
+            LibraryFoldersSettingsUiEvent.NavigateBack -> navigateUp()
             LibraryFoldersSettingsUiEvent.AddMusicFolderTapped ->
                 emitEffect(LibraryFoldersSettingsUiEffect.PickMusicFolder)
             is LibraryFoldersSettingsUiEvent.MusicFolderPicked -> handleMusicFolderPicked(event.folderId)

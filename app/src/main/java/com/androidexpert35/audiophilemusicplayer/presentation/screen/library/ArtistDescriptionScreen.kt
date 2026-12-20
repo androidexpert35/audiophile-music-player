@@ -3,33 +3,37 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,12 +44,17 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionAlbumsSection
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionAppearsOnSection
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionHeroSection
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionPopularTracksSection
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialAlbumCarousel
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialBackButton
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTrackRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SectionHeader
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingMedium
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiModel
@@ -56,10 +65,8 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 /**
  * Artist description screen entry point.
  *
- * Presents a Spotify-style artist profile with an immersive full-width hero
- * photograph, a "Popular Songs" horizontal track row, a 2-column album grid, and
- * an "Appears On" horizontal row of featured-appearance albums sourced entirely
- * from the device's local MediaStore index.
+ * Presents an Editorial artist profile with an immersive portrait or discography
+ * mosaic, ranked personal listening history, and local album carousels.
  *
  * The hero extends behind the transparent Android status bar. White system icons
  * remain legible over the hero's dedicated dark top scrim, while a semi-transparent
@@ -92,7 +99,7 @@ fun ArtistDescriptionScreen(
         }
     }
 
-    // Spotify-style edge-to-edge presentation: the transparent status bar overlays
+    // Edge-to-edge presentation: the transparent status bar overlays
     // a darkened strip of the hero and explicitly uses white system icons.
     AppBaseScreen(
         uiState = uiState,
@@ -114,7 +121,7 @@ fun ArtistDescriptionScreen(
 /**
  * Stateless content composable for the artist description screen.
  *
- * Uses a [LazyColumn] so that all sections (hero, popular tracks, albums grid,
+ * Uses a [LazyColumn] so that all sections (hero, popular tracks, album carousel,
  * appears-on row) participate in a single unified scroll. The hero image is the
  * first item and extends beneath the transparent Android status bar.
  *
@@ -132,157 +139,103 @@ private fun ArtistDescriptionContent(
     onEvent: (ArtistDescriptionUiEvent) -> Unit
 ) {
     val shellBottomPadding = LocalShellBottomPadding.current
+    val statusTopPx = WindowInsets.statusBars.getTop(LocalDensity.current)
+    val tracksByAlbum = remember(model.allTracks) { model.allTracks.groupBy { it.albumId } }
+    val playingTrackId = rememberUpdatedState(model.currentPlayingTrackId)
 
-    // Explicit dark background ensures the AMOLED canvas is always visible
-    // even when AppBaseScreen renders its Surface as Color.Transparent for the
-    // edge-to-edge hero effect, regardless of the system window's default color.
-    Box(modifier = Modifier
-        .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)) {
-
-        // ── Main scrollable body ───────────────────────────────────────────────
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = shellBottomPadding + 16.dp)
-        ) {
-            // Hero image + action row — the photograph extends beneath the status bar.
-            item(key = "hero") {
-                ArtistDescriptionHeroSection(
-                    artistName = model.artistName,
-                    artistImageUrl = model.artistImageUrl,
-                    trackCount = model.allTracks.size,
-                    albumCount = model.albumCount,
-                    isFollowed = model.isFollowed,
-                    onPlayClick = { onEvent(ArtistDescriptionUiEvent.PlayArtist) },
-                    onShuffleClick = { onEvent(ArtistDescriptionUiEvent.ShuffleArtist) },
-                    onFollowClick = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) }
+    Box(Modifier.fillMaxSize().background(AudiophileBlack)
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+        LibraryViewport(
+            shellBottomPadding = shellBottomPadding,
+            modifier = Modifier.fillMaxHeight().widthIn(max = 448.5.dp).fillMaxWidth()
+                .align(Alignment.TopCenter),
+            useSystemFontScale = false,
+        ) { scaledShellBottomPadding ->
+            ProvideTextStyle(
+                TextStyle(
+                    fontFamily = EditorialRoboto,
+                    letterSpacing = 0.sp,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                 )
-            }
-
-            // ── Popular Songs ─────────────────────────────────────────────────
-            if (model.popularTracks.isNotEmpty()) {
-                item(key = "popular_header") {
-                    ArtistDescriptionSectionHeader(
-                        title = stringResource(R.string.artist_description_popular_tracks_title),
-                        modifier = Modifier.padding(
-                            start = paddingMedium,
-                            end = paddingMedium,
-                            top = 4.dp,
-                            bottom = 10.dp
-                        )
-                    )
-                }
-                item(key = "popular_tracks") {
-                    ArtistDescriptionPopularTracksSection(
-                        tracks = model.popularTracks,
-                        currentPlayingTrackId = model.currentPlayingTrackId,
-                        onTrackClick = { track -> onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) }
-                    )
-                }
-            }
-
-            // ── Albums ────────────────────────────────────────────────────────
-            if (model.albums.isNotEmpty()) {
-                item(key = "albums_header") {
-                    ArtistDescriptionSectionHeader(
-                        title = stringResource(R.string.artist_description_albums_title),
-                        modifier = Modifier.padding(
-                            start = paddingMedium,
-                            end = paddingMedium,
-                            top = 20.dp,
-                            bottom = 10.dp
-                        )
-                    )
-                }
-                item(key = "albums_grid") {
-                    ArtistDescriptionAlbumsSection(
-                        albums = model.albums,
-                        onAlbumClick = { albumId -> onEvent(ArtistDescriptionUiEvent.OpenAlbum(albumId)) }
-                    )
-                }
-            }
-
-            // ── Appears On ────────────────────────────────────────────────────
-            if (model.appearsOnAlbums.isNotEmpty()) {
-                item(key = "appears_on_header") {
-                    ArtistDescriptionSectionHeader(
-                        title = stringResource(R.string.artist_description_appears_on_title),
-                        modifier = Modifier.padding(
-                            start = paddingMedium,
-                            end = paddingMedium,
-                            top = 20.dp,
-                            bottom = 10.dp
-                        )
-                    )
-                }
-                item(key = "appears_on") {
-                    ArtistDescriptionAppearsOnSection(
-                        albums = model.appearsOnAlbums,
-                        onAlbumClick = { albumId -> onEvent(ArtistDescriptionUiEvent.OpenAlbum(albumId)) }
-                    )
-                }
-            }
-
-            // Bottom breathing room already provided by contentPadding above.
-            item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(8.dp)) }
-        }
-
-        // ── Translucent back button overlay ───────────────────────────────────
-        // Stays at the top-left regardless of the scroll position, matching the
-        // Spotify-style approach of floating the navigation action over the hero.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(8.dp)
-        ) {
-            Surface(
-                onClick = { onEvent(ArtistDescriptionUiEvent.NavigateBack) },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                modifier = Modifier.size(40.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.artist_description_back_content_description),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                Box(Modifier.fillMaxSize()) {
+                    val statusTop = with(LocalDensity.current) { statusTopPx.toDp() }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = scaledShellBottomPadding + 24.dp),
+                    ) {
+                        item(key = "hero") {
+                            ArtistDescriptionHeroSection(model)
+                        }
+                        item(key = "actions") {
+                            ArtistEditorialActions(
+                                isFollowed = model.isFollowed,
+                                onPlay = { onEvent(ArtistDescriptionUiEvent.PlayArtist) },
+                                onShuffle = { onEvent(ArtistDescriptionUiEvent.ShuffleArtist) },
+                                onFollow = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) },
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
+                        }
+                        if (model.popularTracks.isNotEmpty()) {
+                            item(key = "popular_header") {
+                                SectionHeader(
+                                    title = stringResource(R.string.artist_description_popular_tracks_title),
+                                    modifier = Modifier.padding(horizontal = LibraryEditorialTokens.PagePadding)
+                                        .padding(top = LibraryEditorialTokens.SectionTopGap),
+                                )
+                            }
+                            itemsIndexed(model.popularTracks.take(5), key = { _, track -> track.id }) { index, track ->
+                                val isPlaying by remember(track.id) {
+                                    derivedStateOf { playingTrackId.value == track.id }
+                                }
+                                EditorialTrackRow(
+                                    track = track,
+                                    rank = index + 1,
+                                    isCurrentlyPlaying = isPlaying,
+                                    onClick = { onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) },
+                                    modifier = Modifier.padding(
+                                        horizontal = LibraryEditorialTokens.PagePadding - LibraryEditorialTokens.TrackRowInset,
+                                    ),
+                                )
+                            }
+                        }
+                        if (model.albums.isNotEmpty()) {
+                            item(key = "albums") {
+                                ArtistEditorialAlbumCarousel(
+                                    albums = model.albums,
+                                    tracksByAlbum = tracksByAlbum,
+                                    isAppearance = false,
+                                    onAlbumClick = { onEvent(ArtistDescriptionUiEvent.OpenAlbum(it)) },
+                                )
+                            }
+                        }
+                        if (model.appearsOnAlbums.isNotEmpty()) {
+                            item(key = "appears_on") {
+                                ArtistEditorialAlbumCarousel(
+                                    albums = model.appearsOnAlbums,
+                                    tracksByAlbum = tracksByAlbum,
+                                    isAppearance = true,
+                                    onAlbumClick = { onEvent(ArtistDescriptionUiEvent.OpenAlbum(it)) },
+                                )
+                            }
+                        }
+                    }
+
+                    ArtistEditorialBackButton(
+                        onBack = { onEvent(ArtistDescriptionUiEvent.NavigateBack) },
+                        modifier = Modifier.align(Alignment.TopStart)
+                            .padding(start = 16.dp, top = statusTop + 12.dp),
                     )
                 }
             }
         }
 
-        // ── Snackbar ──────────────────────────────────────────────────────────
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = shellBottomPadding + 8.dp)
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding().padding(bottom = shellBottomPadding + 8.dp),
         )
     }
-}
-
-/**
- * Bold section header used to separate content categories on the artist
- * description screen (Popular Songs, Albums, Appears On).
- *
- * @param title Section label to display.
- * @param modifier Optional [Modifier] for the root [Text].
- */
-@Composable
-private fun ArtistDescriptionSectionHeader(
-    title: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.fillMaxWidth()
-    )
 }
 
 // ---------------------------------------------------------------------------
@@ -290,7 +243,8 @@ private fun ArtistDescriptionSectionHeader(
 // ---------------------------------------------------------------------------
 
 @Preview(
-    name = "ArtistDescriptionScreen — Playing",
+    name = "ArtistDescriptionScreen — Pixel",
+    widthDp = 411, heightDp = 860,
     showBackground = true,
     backgroundColor = 0xFF090B10
 )
@@ -306,8 +260,10 @@ private fun ArtistDescriptionScreenPlayingPreview() {
     }
 }
 
+@Preview(name = "ArtistDescriptionScreen — 384 dp", widthDp = 384, heightDp = 844, showBackground = true)
 @Preview(
-    name = "ArtistDescriptionScreen — No Image",
+    name = "ArtistDescriptionScreen — Samsung/Oppo",
+    widthDp = 360, heightDp = 800,
     showBackground = true,
     backgroundColor = 0xFF090B10
 )
@@ -327,7 +283,7 @@ private fun ArtistDescriptionScreenNoImagePreview() {
  * Builds a realistic sample model for the artist description screen previews.
  *
  * Uses Miles Davis as the subject with a curated subset of his real catalogue
- * so that the popular tracks row, albums grid, and appears-on row all render.
+ * so that the popular tracks row, album carousel, and appears-on row all render.
  *
  * @return Preview-only [ArtistDescriptionUiModel].
  */

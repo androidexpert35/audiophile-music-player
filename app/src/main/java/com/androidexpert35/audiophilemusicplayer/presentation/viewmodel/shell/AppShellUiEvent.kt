@@ -13,8 +13,6 @@ sealed interface AppShellUiEvent {
     /** Skip to the next track from the mini-player. */
     data object SkipNext : AppShellUiEvent
 
-    /** Skip to the previous track from the mini-player. */
-    data object SkipPrevious : AppShellUiEvent
 
     /** The user tapped the mini-player body to expand the now-playing screen. */
     data object MiniPlayerClicked : AppShellUiEvent

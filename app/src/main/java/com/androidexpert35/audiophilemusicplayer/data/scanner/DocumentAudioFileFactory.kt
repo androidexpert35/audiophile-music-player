@@ -16,7 +16,8 @@ object DocumentAudioFileFactory {
     const val MIN_DURATION_EXCLUSIVE_MS: Long = 30_000L
 
     private const val UNKNOWN_ARTIST = "Unknown Artist"
-    private const val UNKNOWN_ALBUM = "Unknown Album"
+    /** Album title given to files with no album tag; such files never share a cover. */
+    internal const val UNKNOWN_ALBUM = "Unknown Album"
 
     /**
      * Builds the track for [document], or explains why it is not indexed.
@@ -69,6 +70,7 @@ object DocumentAudioFileFactory {
                 mediaStoreKey = MediaStoreFileKey.of(document),
                 sourceLastModifiedMs = document.lastModifiedMs,
                 rootKey = document.folder.rootKey,
+                bitrateKbps = tags.bitrateKbps,
             )
         )
     }

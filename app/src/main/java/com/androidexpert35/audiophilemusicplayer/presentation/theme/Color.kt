@@ -90,6 +90,12 @@ val AudioChipBackground = Color(0xCC3B2E25)
 /** Soft glass highlight used by elevated expressive panels. */
 val AudiophileGlassHighlight = Color(0x1FFFFFFF)
 
+/** 10 % white rim of the player's flat glass output pill. */
+val AudiophileGlassBorder = Color(0x1AFFFFFF)
+
+/** 6 % white hairline that separates the player artwork from a dark backdrop. */
+val AudiophileArtworkHairline = Color(0x0FFFFFFF)
+
 // --- Legacy (kept for compatibility) ---
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.facetsFor
@@ -53,6 +54,7 @@ fun LibraryGridContent(
         LibraryContentType.ALBUMS,
         LibraryContentType.ARTISTS,
         LibraryContentType.TRACKS -> 3
+        LibraryContentType.OVERVIEW,
         LibraryContentType.PLAYLISTS,
         LibraryContentType.GENRES,
         LibraryContentType.YEARS,
@@ -63,25 +65,45 @@ fun LibraryGridContent(
         columns = GridCells.Fixed(columnCount),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = LibraryEditorialTokens.PagePadding,
+            end = LibraryEditorialTokens.PagePadding,
             top = 0.dp,
             bottom = shellBottomPadding + 8.dp
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Sort row spans both columns so it always appears full-width.
+        // Sort row spans both columns so it always appears full-width. Songs use the
+        // Editorial toolbar (play all, shuffle, sort, quality filters) instead.
         item(key = "sort_toggle_row", span = { GridItemSpan(maxLineSpan) }) {
-            LibrarySortToggleRow(
-                sortOrder = model.sortOrder,
-                isGridView = model.isGridView,
-                onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
-                onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) }
-            )
+            if (model.selectedContentType == LibraryContentType.TRACKS) {
+                LibrarySongsToolbar(
+                    sortOrder = model.sortOrder,
+                    isGridView = model.isGridView,
+                    qualityFilter = model.qualityFilter,
+                    onPlayAll = { onEvent(LibraryUiEvent.PlayAllTracks) },
+                    onShuffle = { onEvent(LibraryUiEvent.ShuffleTracks) },
+                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
+                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) },
+                    onSetQualityFilter = { onEvent(LibraryUiEvent.SetQualityFilter(it)) },
+                    // The grid's own 16 dp page inset already pads the sides.
+                    horizontalPadding = 0.dp,
+                    modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
+                )
+            } else {
+                LibrarySortToggleRow(
+                    sortOrder = model.sortOrder,
+                    isGridView = model.isGridView,
+                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
+                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) }
+                )
+            }
         }
 
         when (model.selectedContentType) {
+            // Panoramica is rendered by LibraryOverviewContent, never by this surface.
+            LibraryContentType.OVERVIEW -> Unit
+
             LibraryContentType.PLAYLISTS -> {
                 if (model.playlists.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -94,7 +116,7 @@ fun LibraryGridContent(
                     }
                 } else {
                     items(items = model.playlists, key = { playlist -> "playlist_grid_${playlist.id}" }) { playlist ->
-                        LibraryPlaylistRow(
+                        EditorialPlaylistRow(
                             playlist = playlist,
                             onClick = { onEvent(LibraryUiEvent.OpenPlaylistOverview(playlist)) }
                         )
@@ -179,10 +201,15 @@ fun LibraryGridContent(
             LibraryContentType.TRACKS -> {
                 if (model.visibleTracks.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
+                        val isFiltered = model.qualityFilter != LibraryQualityFilter.ALL
                         LibraryEmptyState(
                             icon = Icons.Filled.LibraryMusic,
-                            title = stringResource(R.string.library_empty_tracks_title),
-                            message = stringResource(R.string.library_empty_tracks_message),
+                            title = stringResource(
+                                if (isFiltered) R.string.library_quality_filter_empty_title else R.string.library_empty_tracks_title
+                            ),
+                            message = stringResource(
+                                if (isFiltered) R.string.library_quality_filter_empty_message else R.string.library_empty_tracks_message
+                            ),
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }

@@ -8,6 +8,7 @@ import com.androidexpert35.audiophilemusicplayer.data.repository.MusicRepository
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaybackPersistenceRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaybackRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaylistRepositoryImpl
+import com.androidexpert35.audiophilemusicplayer.data.repository.RecentSearchRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.RecentlyPlayedRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.RemoteImageRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsRepositoryImpl
@@ -20,6 +21,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.repository.MusicReposito
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackPersistenceRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaylistRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentSearchRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentlyPlayedRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RemoteImageRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.SettingsRepository
@@ -142,6 +144,15 @@ abstract class RepositoryModule {
     abstract fun bindRecentlyPlayedRepository(
         impl: RecentlyPlayedRepositoryImpl
     ): RecentlyPlayedRepository
+
+    /**
+     * Binds [RecentSearchRepositoryImpl] as the singleton [RecentSearchRepository] provider.
+     */
+    @Binds
+    @Singleton
+    abstract fun bindRecentSearchRepository(
+        impl: RecentSearchRepositoryImpl
+    ): RecentSearchRepository
 
     /**
      * Binds [SettingsRepositoryImpl] as the singleton [SettingsRepository] provider.
