@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.com
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -204,6 +205,77 @@ class EditorialMenuGeometryTest {
                     listOf("Notte in cuffia", "Test impianto", "Domenica lenta", "DSD da ascoltare", "In viaggio").map {
                         com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.PlaylistUiModel(it, it, 24, emptyList())
                     }, null, null, null, {}, {}, {})
+            }
+        }
+    }
+
+    @Test
+    fun sortClosedMatchesArtboard() {
+        checkGeometry("sort-closed", setOf("Ordina e vista: Titolo A–Z")) {
+            Box(Modifier.width(93.5.dp).testTag("sort-closed")) {
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SortPill(false,false,"Ordina e vista: Titolo A–Z",{})
+            }
+        }
+    }
+
+    @Test
+    fun sortOpenMatchesArtboard() {
+        checkGeometry("sort-open", setOf("Ordina e vista", "Ordina per", "Titolo A–Z")) {
+            EditorialPopoverFrame("sort-open",Modifier.width(256.dp)) {
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SortMenuContent(com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibrarySortOrder.ALPHABETICAL,false,{},{})
+            }
+        }
+    }
+
+    @Test
+    fun playerGoToMatchesArtboard() {
+        checkGeometry("player-go-to",setOf("Vai a","Night Sessions","Aria Lenz","Tomas Rehn")) {
+            EditorialPopoverFrame("player-go-to",Modifier.width(276.dp)) {
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerGoToContent("Night Sessions",true,listOf("Aria Lenz","Tomas Rehn"),null,{},{})
+            }
+        }
+    }
+
+    @Test
+    fun queueMatchesArtboard() {
+        queueGeometry(false)
+    }
+
+    @Test
+    fun queueEditMatchesArtboard() {
+        queueGeometry(true)
+    }
+
+    private fun queueGeometry(edit: Boolean) {
+        val state = if(edit) "queue-edit" else "queue"
+        checkGeometry(state,setOf("Coda","9 brani","Nocturne in Blue")) {
+            EditorialContentFrame(state,modifier=Modifier.fillMaxWidth().height(780.dp)) {
+                val tracks = List(9) { i ->
+                    com.androidexpert35.audiophilemusicplayer.domain.model.track.Track(
+                        i.toLong(), if(i==0) "Nocturne in Blue" else "Blue Hour", "Aria Lenz", "Night Sessions", 1L,
+                        565_000L, "", i+1, 1, com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat.UNKNOWN,0L,0L)
+                }
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.QueueContent(tracks,0,edit,{},{},{_,_->},{})
+            }
+        }
+    }
+
+    @Test
+    fun queueClearMatchesArtboard() {
+        checkGeometry("queue-clear",setOf("Svuotare la coda?","Annulla","Svuota")) {
+            EditorialPanelFrame("queue-clear",Modifier.width(370.dp)) {
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.QueueClearContent({},{})
+            }
+        }
+    }
+
+    @Test
+    fun dspInfoMatchesArtboard() {
+        checkGeometry("dsp-info",setOf("Come funziona","Lossy Restorer")) {
+            EditorialContentFrame("dsp-info",modifier=Modifier.fillMaxWidth().height(780.dp)) {
+                val body = androidx.compose.ui.res.stringResource(com.androidexpert35.audiophilemusicplayer.R.string.dialog_lossy_restorer_body)
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.DspInfoContent("Lossy Restorer",
+                    com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.DspInfoBodyParser.parse(body),{})
             }
         }
     }

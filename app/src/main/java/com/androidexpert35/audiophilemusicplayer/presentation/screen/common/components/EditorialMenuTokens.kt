@@ -107,4 +107,27 @@ internal object EditorialMenuTokens {
     val SectionGap = 12.dp
     val SectionText = 21.sp
     val SectionLine = 25.sp
+
+    // Sort and player destination popovers
+    val SortWidth = 256.dp
+    val SortMinWidth = 93.5.dp
+    val SortHeight = 44.dp
+    val SortPadding = 12.dp
+    val SortLeadingPadding = 16.dp
+    val SortGap = 6.dp
+    val SortIcon = 16.dp
+    val SortInset = 14.dp
+    val SortRadius = 16.dp
+    val SortOpenFill = Color(0xFF222835)
+    val GoToWidth = 276.dp
+    val GoToRow = 60.dp
+    val GoToCover = 44.dp
+    val QueueRow = 62.dp
+    val QueueCover = 46.dp
+    val QueueCorner = 14.dp
+    val DspStep = 28.dp
+    val DspTeal = Color(0xFF173F3A)
+    val SheetTitleSize = 32.sp
+    val SheetTitleLine = 38.sp
+    val SheetTitleTracking = (-.9).sp
 }

@@ -37,4 +37,25 @@ class DspInfoBodyParserTest {
             blocks,
         )
     }
+
+    @Test
+    fun actualLocalizedCopyHasTwoIntroParagraphsThreeStepsAndFooter() {
+        val res = java.io.File("src/main/res")
+        for (locale in listOf("values", "values-it")) {
+            val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(java.io.File(res, "$locale/strings.xml"))
+            val strings = xml.getElementsByTagName("string")
+            for (name in listOf("dialog_lossy_restorer_body", "dialog_hires_remaster_body")) {
+                val body = (0 until strings.length).map { strings.item(it) }
+                    .first { it.attributes.getNamedItem("name").nodeValue == name }
+                    .textContent.replace("\\n", "\n")
+                val blocks = DspInfoBodyParser.parse(body)
+                assertEquals(4, blocks.size)
+                assertEquals(true, blocks[0] is DspInfoBodyBlock.Paragraph)
+                assertEquals(true, blocks[1] is DspInfoBodyBlock.Paragraph)
+                assertEquals(3, (blocks[2] as DspInfoBodyBlock.BulletList).items.size)
+                assertEquals(true, blocks[3] is DspInfoBodyBlock.Paragraph)
+            }
+        }
+    }
 }

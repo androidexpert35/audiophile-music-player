@@ -1,145 +1,107 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.*
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppDropdownMenu
-import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.*
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibrarySortOrder
 
-/**
- * Editorial sort label ("Titolo A–Z ▾", 13 sp OnSurfaceVariant) that opens the sort menu.
- *
- * The menu lists every [LibrarySortOrder] and, under a divider, the list/grid switch,
- * which the Editorial design moved off the toolbar.
- *
- * @param sortOrder Current sort order of the visible section.
- * @param isGridView Whether the visible section shows the grid.
- * @param onSetSortOrder Applies a new sort order.
- * @param onToggleViewMode Switches between list and grid.
- */
+/** Opens the sort and view controls while keeping the toolbar label stable. */
 @Composable
 internal fun LibrarySortMenuLabel(
     sortOrder: LibrarySortOrder,
     isGridView: Boolean,
     onSetSortOrder: (LibrarySortOrder) -> Unit,
     onToggleViewMode: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val label = sortOrder.toShortLabel()
-    val sortDescription = stringResource(R.string.cd_library_sort, label)
-    Box {
-        Row(
-            modifier = Modifier
-                .height(LibraryEditorialTokens.PillHeight)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.DropdownList) { expanded = true }
-                .semantics { contentDescription = sortDescription }
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = label,
-                fontSize = LibraryEditorialTokens.SectionActionSize,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            LibrarySortOrder.entries.forEach { order ->
-                val isSelected = order == sortOrder
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = order.toShortLabel(),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                    },
-                    leadingIcon = {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.size(18.dp))
-                        }
-                    },
-                    onClick = {
-                        expanded = false
-                        onSetSortOrder(order)
-                    },
-                )
+    var anchor by remember { mutableStateOf(Rect.Zero) }
+    val description = stringResource(R.string.cd_library_sort, sortOrder.toShortLabel())
+    BoxWithConstraints(modifier,contentAlignment=Alignment.CenterEnd) {
+        val t = EditorialMenuTokens
+        val label = stringResource(R.string.editorial_sort)
+        val labelStyle = editorialMenuTextStyle(14.sp,20.sp,FontWeight.SemiBold)
+        val measured = rememberTextMeasurer().measure(label,style=labelStyle,maxLines=1)
+        val required = with(LocalDensity.current) { measured.size.width.toDp() } + t.SortPadding + t.SortLeadingPadding + t.SortGap + t.SortIcon
+        val compact = maxWidth < maxOf(required,t.SortMinWidth)
+        SortPill(expanded, compact, description, { expanded = true },
+            Modifier.onGloballyPositioned { coordinates ->
+                val origin = coordinates.localToScreen(androidx.compose.ui.geometry.Offset.Zero)
+                anchor = Rect(origin.x, origin.y, origin.x + coordinates.size.width, origin.y + coordinates.size.height)
+            })
+        if (expanded) {
+            EditorialPopover(anchor, EditorialMenuTokens.SortWidth, { expanded = false }, "sort-open",
+                trigger = { SortPill(true, compact, description, {}) }) { close ->
+                SortMenuContent(sortOrder,isGridView,{ close { onSetSortOrder(it) } },
+                    { grid -> close { if (grid != isGridView) onToggleViewMode() } })
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (isGridView) R.string.library_view_as_list else R.string.library_view_as_grid
-                        ),
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (isGridView) Icons.AutoMirrored.Rounded.List else Icons.Rounded.GridView,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onToggleViewMode()
-                },
-            )
+        }
+    }
+}
+
+/** Draws the toolbar's closed or opened sort trigger. */
+@Composable
+internal fun SortPill(open: Boolean, compact: Boolean, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val t = EditorialMenuTokens
+    val shape = RoundedCornerShape(t.SortHeight / 2)
+    val color = if (open) AudiophilePrimary else AudiophileOnSurface
+    Row(modifier.height(t.SortHeight).then(if (compact) Modifier.width(t.SortHeight) else Modifier.widthIn(min=t.SortMinWidth))
+        .clip(shape).background(if (open) t.SortOpenFill else androidx.compose.ui.graphics.Color.Transparent)
+        .border(t.Stroke, if (open) AudiophilePrimary.copy(alpha = .55f) else t.PillOutline,shape)
+        .clickable(role = Role.DropdownList,onClick=onClick).semantics { contentDescription = description }
+        .padding(start=if(compact) 0.dp else t.SortLeadingPadding,end=if(compact) 0.dp else t.SortPadding),
+        horizontalArrangement=Arrangement.spacedBy(t.SortGap, Alignment.CenterHorizontally),
+        verticalAlignment=Alignment.CenterVertically) {
+        if (!compact) Text(stringResource(R.string.editorial_sort),style=editorialMenuTextStyle(14.sp,20.sp,FontWeight.SemiBold),color=color,maxLines=1)
+        Icon(if(open) EditorialMenuIcons.Up else EditorialMenuIcons.Down,null,Modifier.size(t.SortIcon),tint=color)
+    }
+}
+
+/** Draws sorting choices and the two mutually exclusive layout choices. */
+@Composable
+internal fun SortMenuContent(sortOrder: LibrarySortOrder,isGridView: Boolean,onSort:(LibrarySortOrder)->Unit,onView:(Boolean)->Unit) {
+    val t=EditorialMenuTokens
+    Text(stringResource(R.string.editorial_sort_by),Modifier.padding(start=t.SortInset,top=8.dp,bottom=6.dp),color=AudiophileOnSurfaceVariant,style=editorialMenuTextStyle(12.sp,14.sp,FontWeight.Medium))
+    listOf(LibrarySortOrder.ALPHABETICAL,LibrarySortOrder.RECENTLY_ADDED,LibrarySortOrder.RECENTLY_PLAYED).forEach { order ->
+        val selected=order==sortOrder
+        Row(Modifier.fillMaxWidth().heightIn(min=t.ButtonHeight).clip(RoundedCornerShape(t.SortRadius))
+            .background(if(selected) AudiophilePrimary.copy(alpha=.08f) else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(role=Role.Button){onSort(order)}.padding(horizontal=t.SortInset),
+            verticalAlignment=Alignment.CenterVertically) {
+            Text(order.toShortLabel(),Modifier.weight(1f),style=editorialMenuTextStyle(15.sp,18.sp,if(selected) FontWeight.Bold else FontWeight.Medium),color=if(selected) AudiophilePrimary else AudiophileOnSurface)
+            if(selected) Icon(EditorialMenuIcons.Check,null,Modifier.size(18.dp),tint=AudiophilePrimary)
+        }
+    }
+    HorizontalDivider(Modifier.padding(vertical=8.dp,horizontal=8.dp),color=t.Hairline)
+    Text(stringResource(R.string.editorial_view),Modifier.padding(start=t.SortInset,bottom=10.dp),style=editorialMenuTextStyle(12.sp,14.sp,FontWeight.Medium),color=AudiophileOnSurfaceVariant)
+    Row(Modifier.padding(horizontal=8.dp).padding(bottom=10.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        listOf(false,true).forEach { grid ->
+            val selected=grid==isGridView
+            val color=if(selected) AudiophileBlack else AudiophileOnSurfaceVariant
+            Row(Modifier.weight(1f).heightIn(min=40.dp).clip(RoundedCornerShape(20.dp))
+                .background(if(selected) AudiophileOnSurface else androidx.compose.ui.graphics.Color.Transparent)
+                .clickable(role=Role.Button){onView(grid)},horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
+                Icon(if(grid) EditorialMenuIcons.Grid else EditorialMenuIcons.List,null,Modifier.size(17.dp),tint=color)
+                Text(stringResource(if(grid) R.string.editorial_grid else R.string.editorial_list),style=editorialMenuTextStyle(13.sp,15.sp,FontWeight.SemiBold),color=color)
+            }
         }
     }
 }
@@ -164,3 +126,4 @@ private fun LibrarySortMenuLabelPreview() {
         )
     }
 }
+

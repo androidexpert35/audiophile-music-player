@@ -133,8 +133,7 @@ private fun AudioEngineSettingsContent(
 
     if (isLossyRestorerDialogVisible) {
         DspInfoDialog(
-            icon = Icons.Rounded.AutoAwesome,
-            titleRes = R.string.dialog_lossy_restorer_title,
+            titleRes = R.string.editorial_lossy_restorer,
             bodyRes = R.string.dialog_lossy_restorer_body,
             onDismiss = onDismissLossyRestorerInfo,
         )
@@ -142,8 +141,7 @@ private fun AudioEngineSettingsContent(
 
     if (isHiResRemasterDialogVisible) {
         DspInfoDialog(
-            icon = Icons.Rounded.GraphicEq,
-            titleRes = R.string.dialog_hires_remaster_title,
+            titleRes = R.string.editorial_hires_remaster,
             bodyRes = R.string.dialog_hires_remaster_body,
             onDismiss = onDismissHiResRemasterInfo,
         )

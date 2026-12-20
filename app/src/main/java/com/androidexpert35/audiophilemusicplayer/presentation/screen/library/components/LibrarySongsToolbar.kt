@@ -77,12 +77,12 @@ internal fun LibrarySongsToolbar(
                 style = PillButtonStyle.OUTLINED,
                 leadingIcon = Icons.Rounded.Shuffle,
             )
-            Spacer(modifier = Modifier.weight(1f))
             LibrarySortMenuLabel(
                 sortOrder = sortOrder,
                 isGridView = isGridView,
                 onSetSortOrder = onSetSortOrder,
                 onToggleViewMode = onToggleViewMode,
+                modifier = Modifier.weight(1f),
             )
         }
 

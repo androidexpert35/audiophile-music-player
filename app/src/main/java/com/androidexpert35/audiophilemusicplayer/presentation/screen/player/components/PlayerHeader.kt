@@ -11,7 +11,21 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.*
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,11 +76,13 @@ internal fun PlayerHeader(
     onDismiss: () -> Unit,
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    artwork: Any? = null,
 ) {
     // Splitting the artist credit is O(n): once per credit, not per recomposition.
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
     val canOpenAlbum = albumId != 0L
     var menuExpanded by remember { mutableStateOf(false) }
+    var anchor by remember { mutableStateOf(Rect.Zero) }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -122,55 +138,60 @@ internal fun PlayerHeader(
             }
         }
 
-        Box {
-            PlayerIconButton(
-                onClick = { menuExpanded = true },
+        Box(Modifier.onGloballyPositioned {
+            val origin = it.localToScreen(Offset.Zero)
+            anchor = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+        }) {
+            PlayerIconButton(onClick = { menuExpanded = true },
                 contentDescription = stringResource(R.string.cd_player_more_actions),
-                enabled = canOpenAlbum || artistChoices.isNotEmpty(),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),
-                )
-            }
-            AppDropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-            ) {
-                if (canOpenAlbum) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.track_go_to_album_action)) },
-                        leadingIcon = { Icon(Icons.Rounded.Album, contentDescription = null) },
-                        onClick = {
-                            menuExpanded = false
-                            onEvent(PlayerUiEvent.NavigateToAlbum(albumId))
-                        },
-                    )
-                }
-                artistChoices.forEach { artist ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = if (artistChoices.size == 1) {
-                                    stringResource(R.string.track_go_to_artist_action)
-                                } else {
-                                    artist
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
-                        onClick = {
-                            menuExpanded = false
-                            onEvent(PlayerUiEvent.NavigateToArtist(artist))
-                        },
-                    )
-                }
+                enabled = canOpenAlbum || artistChoices.isNotEmpty()) {
+                Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),
+                    tint = AudiophileOnSurface)
             }
         }
+        if (menuExpanded) {
+            EditorialPopover(anchor, EditorialMenuTokens.GoToWidth, { menuExpanded = false }, "player-go-to",
+                trigger = {
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(AudiophileOnSurface.copy(alpha = .12f)),contentAlignment=Alignment.Center) {
+                        Icon(Icons.Rounded.MoreHoriz,null,Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),tint=AudiophilePrimary)
+                    }
+                }) { close ->
+                PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork,
+                    { close { onEvent(PlayerUiEvent.NavigateToAlbum(albumId)) } },
+                    { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } })
+            }
+        }
+    }
+}
+
+/** Displays the currently available navigation destinations. */
+@Composable
+internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artistChoices: List<String>, artwork: Any?,
+    onAlbum: () -> Unit, onArtist: (String) -> Unit) {
+    if (canOpenAlbum) {
+        DestinationRow(albumTitle, stringResource(R.string.track_go_to_album_action), true, artwork, onAlbum)
+        if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=6.dp,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
+    }
+    artistChoices.forEach { artist ->
+        DestinationRow(artist, stringResource(R.string.track_go_to_artist_action),false,null,{onArtist(artist)})
+    }
+}
+
+@Composable
+private fun DestinationRow(name: String, caption: String, album: Boolean, artwork: Any?, onClick: () -> Unit) {
+    val t=EditorialMenuTokens
+    Row(Modifier.fillMaxWidth().heightIn(min=t.GoToRow).clip(RoundedCornerShape(t.SortRadius)).clickable(onClick=onClick)
+        .padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(t.GoToCover).clip(if(album) RoundedCornerShape(10.dp) else CircleShape)
+            .background(AudiophileSurfaceContainer),contentAlignment=Alignment.Center) {
+            Icon(if(album) EditorialMenuIcons.Album else EditorialMenuIcons.Person,null,Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
+            if(album && artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+        }
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            Text(name,style=editorialMenuTextStyle(15.sp,18.sp,FontWeight.SemiBold),color=AudiophileOnSurface,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(caption,style=editorialMenuTextStyle(12.sp,14.sp),color=AudiophileOnSurfaceVariant)
+        }
+        Icon(EditorialMenuIcons.Chev,null,Modifier.size(16.dp),tint=EditorialMenuTokens.MutedIcon)
     }
 }
 

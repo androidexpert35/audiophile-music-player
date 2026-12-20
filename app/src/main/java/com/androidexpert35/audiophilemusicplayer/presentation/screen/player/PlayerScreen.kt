@@ -270,6 +270,7 @@ private fun PlayerContent(
                                 albumTitle = track.albumTitle,
                                 albumId = track.albumId,
                                 artistName = track.artistName,
+                                artwork = com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.rememberTrackArtworkData(track),
                                 onDismiss = onDismissRequest,
                                 onEvent = onEvent,
                                 modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
