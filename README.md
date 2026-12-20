@@ -41,8 +41,26 @@ subscription, no premium tier, no ads. Built by [an audiophile, for audiophiles]
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/design/play-store/1-now-playing-hires.png" width="23%" alt="Now playing a 24-bit / 192 kHz FLAC, bit-perfect to the DAC" />
+  <img src="docs/design/play-store/2-telemetry.png" width="23%" alt="Audio details showing the live signal path" />
+  <img src="docs/design/play-store/3-usb-dac.png" width="23%" alt="Direct USB output to a DAC, bypassing the Android mixer" />
+  <img src="docs/design/play-store/4-dsd.png" width="23%" alt="DSD64, DSD128 and DSD256 playback" />
+</p>
+
+<p align="center">
+  <img src="docs/design/play-store/5-dsp.png" width="23%" alt="Optional Lossy Audio Restoration and Hi-Res Dynamic Remaster" />
+  <img src="docs/design/play-store/6-home.png" width="23%" alt="Library overview" />
+  <img src="docs/design/play-store/7-songs.png" width="23%" alt="Songs with Hi-Res, DSD, lossless and lossy filters" />
+</p>
+
+---
+
 ## Table of contents
 
+- [Screenshots](#screenshots)
 - [Why this is different](#why-this-is-different)
 - [Highlights](#highlights)
 - [The sound engine](#the-sound-engine)
