@@ -228,7 +228,10 @@ class AlbumOverviewViewModelTest {
         coEvery { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) } returns Resource.Success(Unit)
         viewModel.onEvent(AlbumOverviewUiEvent.ShowCreatePlaylistDialog)
         viewModel.onEvent(AlbumOverviewUiEvent.CreatePlaylist(playlist.name))
+        viewModel.onEvent(AlbumOverviewUiEvent.CreatePlaylist(playlist.name))
+        viewModel.onEvent(AlbumOverviewUiEvent.DismissPlaylistPicker)
         advanceUntilIdle()
+        coVerify(exactly = 1) { createPlaylistUseCase.invoke(playlist.name) }
         coVerify(exactly = 1) { addTracksToPlaylistUseCase.invoke(playlist.id, tracks) }
         assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isEmpty() == true)
     }

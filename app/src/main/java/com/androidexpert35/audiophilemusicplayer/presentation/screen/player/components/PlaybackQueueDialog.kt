@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,7 +66,6 @@ import androidx.compose.ui.zIndex
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppAlertDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
@@ -166,12 +166,15 @@ internal fun QueueContent(tracks: List<Track>, currentIndex: Int, isEditing: Boo
                 }
             }
         } else {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val remainingRows = (tracks.size - currentIndex).coerceAtLeast(1)
+            val remainingHeight = t.QueueRow * remainingRows + t.SectionHeight +
+                if (remainingRows > 1) t.SectionHeight + 32.dp else 8.dp
+            val bottomPadding = if (isEditing) 24.dp else maxOf(24.dp, maxHeight - remainingHeight)
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    ,
-                contentPadding = PaddingValues(bottom = 24.dp)
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = bottomPadding),
             ) {
                 itemsIndexed(
                     items = tracks,
@@ -218,6 +221,7 @@ internal fun QueueContent(tracks: List<Track>, currentIndex: Int, isEditing: Boo
                         )
                     )
                 }
+            }
             }
         }
 }
@@ -298,12 +302,12 @@ private fun QueueTrackRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isEditing) {
-                Box(dragHandleModifier.size(28.dp,44.dp),contentAlignment=Alignment.Center) {
+                Box(dragHandleModifier.size(28.dp,44.dp).testTag("editorial-reorder-handle"),contentAlignment=Alignment.Center) {
                     Icon(EditorialMenuIcons.Grip,stringResource(R.string.player_queue_reorder_handle_content_description),
                         Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
                 }
             }
-            Box(Modifier.size(EditorialMenuTokens.QueueCover)) {
+            Box(Modifier.size(EditorialMenuTokens.QueueCover).testTag("editorial-cover:${track.albumTitle}")) {
                 TrackAlbumArtwork(track,RoundedCornerShape(10.dp),Modifier.fillMaxSize(),fallbackIconSize=24.dp)
                 if (isCurrent) EqualizerBars(Modifier.align(Alignment.Center))
             }
@@ -394,4 +398,3 @@ private fun PlaybackQueueSheetPreview() {
         )
     }
 }
-

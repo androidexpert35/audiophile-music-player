@@ -31,11 +31,10 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
 fun CreatePlaylistDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit, retry: Int = 0) {
     var name by rememberSaveable { mutableStateOf("") }
     key(retry) {
-        var submitting by remember { mutableStateOf(false) }
-        EditorialPanelSheet({ if (!submitting) onDismiss() }, "create-playlist") { close ->
-            CreatePlaylistContent(name, { name = it }, { close {} }, {
-                submitting = true
-                close { onConfirm(name.trim()) }
+        EditorialPanelSheet(onDismiss, "create-playlist", dismissOnAction = false) { close ->
+            CreatePlaylistContent(name, { name = it }, { close(onDismiss) }, {
+                val submittedName = name.trim()
+                if (submittedName.isNotEmpty()) close { onConfirm(submittedName) }
             }, true)
         }
     }

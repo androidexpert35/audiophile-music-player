@@ -124,6 +124,7 @@ class LibraryViewModel @Inject constructor(
 
     /** Latest file-backed collection used to rebuild artwork after a library re-index. */
     private var playlistEntries: List<Playlist> = emptyList()
+    private var playlistWriteInFlight = false
 
     /** Prevents duplicate visible-row requests while one lookup is already running. */
     private val pendingArtistImageRequests = mutableSetOf<String>()
@@ -156,7 +157,7 @@ class LibraryViewModel @Inject constructor(
             is LibraryUiEvent.DismissCreatePlaylistDialog -> updatePlaylistDialogVisibility(false)
             is LibraryUiEvent.CreatePlaylist -> createPlaylist(event.name)
             is LibraryUiEvent.ShowPlaylistPicker -> showPlaylistPicker(event.track)
-            is LibraryUiEvent.DismissPlaylistPicker -> dismissPlaylistPicker()
+            is LibraryUiEvent.DismissPlaylistPicker -> if (!playlistWriteInFlight) dismissPlaylistPicker()
             is LibraryUiEvent.AddTrackToPlaylist -> addTrackToPlaylist(event.playlistId)
             is LibraryUiEvent.PlayNext -> playNext(event.track)
             is LibraryUiEvent.AddToQueue -> addToQueue(event.track)
@@ -196,12 +197,14 @@ class LibraryViewModel @Inject constructor(
 
     /** Keeps the creation dialog state in the screen's immutable UDF model. */
     private fun updatePlaylistDialogVisibility(isVisible: Boolean) {
+        if (playlistWriteInFlight) return
         val current = uiState.value.data ?: LibraryUiModel()
         setSuccessState(current.copy(isCreatePlaylistDialogVisible = isVisible))
     }
 
     /** Opens the shared playlist selector for the supplied track. */
     private fun showPlaylistPicker(track: Track) {
+        if (playlistWriteInFlight) return
         val current = uiState.value.data ?: LibraryUiModel()
         setSuccessState(current.copy(playlistPickerTrack = track))
     }
@@ -212,62 +215,68 @@ class LibraryViewModel @Inject constructor(
         setSuccessState(current.copy(playlistPickerTrack = null, isCreatePlaylistDialogVisible = false))
     }
 
-    /** Creates an empty M3U playlist and leaves the collection observer to refresh the list. */
+    /** Creates a destination and, when selected from the picker, adds its pending track. */
     private fun createPlaylist(name: String) {
+        if (playlistWriteInFlight) return
+        val pendingTrack = uiState.value.data?.playlistPickerTrack
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            createPlaylistUseCase(name).fold(
-                onSuccess = { playlist ->
-                    val current = uiState.value.data ?: LibraryUiModel()
-                    if (current.playlistPickerTrack != null) {
-                        if (playlistEntries.none { it.id == playlist.id }) {
-                            playlistEntries = playlistEntries + playlist
-                            setSuccessState(current.copy(playlists = playlistEntries.toUiModels(current.tracks)))
+            try {
+                createPlaylistUseCase(name).fold(
+                    onSuccess = { playlist ->
+                        val current = uiState.value.data ?: LibraryUiModel()
+                        if (pendingTrack != null) {
+                            if (playlistEntries.none { it.id == playlist.id }) {
+                                playlistEntries = playlistEntries + playlist
+                                setSuccessState(current.copy(playlists = playlistEntries.toUiModels(current.tracks)))
+                            }
+                            appendTrackToPlaylist(playlist.id, pendingTrack, playlist.name)
+                        } else {
+                            setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
+                            emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
                         }
-                        addTrackToPlaylist(playlist.id, playlist.name)
-                    } else {
-                        setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
-                        emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
-                    }
-                },
-                onError = { error ->
-                    uiState.value.data?.let { current ->
-                        setSuccessState(current.copy(createPlaylistRetry = current.createPlaylistRetry + 1))
-                    }
-                    emitEffect(
-                        LibraryUiEffect.PlaybackError(
-                            error?.toUserMessage() ?: "Unable to create the playlist."
-                        )
-                    )
-                }
-            )
+                    },
+                    onError = { error ->
+                        uiState.value.data?.let { current ->
+                            setSuccessState(current.copy(createPlaylistRetry = current.createPlaylistRetry + 1))
+                        }
+                        emitEffect(LibraryUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to create the playlist."))
+                    },
+                )
+            } finally {
+                playlistWriteInFlight = false
+            }
         }
     }
 
     /** Appends the pending track to the selected M3U playlist. */
-    private fun addTrackToPlaylist(playlistId: String, createdName: String? = null) {
+    private fun addTrackToPlaylist(playlistId: String) {
+        if (playlistWriteInFlight) return
         val track = uiState.value.data?.playlistPickerTrack ?: return
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            addTrackToPlaylistUseCase(playlistId, track).fold(
-                onSuccess = {
-                    val playlistName = createdName ?: playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
-                    dismissPlaylistPicker()
-                    emitEffect(
-                        LibraryUiEffect.PlaylistSuccess(
-                            playlistName = playlistName,
-                            trackTitle = track.title
-                        )
-                    )
-                },
-                onError = { error ->
-                    uiState.value.data?.let { setSuccessState(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false)) }
-                    emitEffect(
-                        LibraryUiEffect.PlaybackError(
-                            error?.toUserMessage() ?: "Unable to update the playlist."
-                        )
-                    )
-                }
-            )
+            try {
+                appendTrackToPlaylist(playlistId, track)
+            } finally {
+                playlistWriteInFlight = false
+            }
         }
+    }
+
+    private suspend fun appendTrackToPlaylist(playlistId: String, track: Track, createdName: String? = null) {
+        addTrackToPlaylistUseCase(playlistId, track).fold(
+            onSuccess = {
+                val playlistName = createdName ?: playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
+                dismissPlaylistPicker()
+                emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlistName, trackTitle = track.title))
+            },
+            onError = { error ->
+                uiState.value.data?.let {
+                    setSuccessState(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false))
+                }
+                emitEffect(LibraryUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to update the playlist."))
+            },
+        )
     }
 
     /** Inserts the selected track directly after the active playback item. */

@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -122,8 +123,8 @@ internal fun TrackOptionsContent(
     Row(Modifier.fillMaxWidth().padding(t.OptionHeaderPadding), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(t.OptionHeaderGap)) {
         val shape = RoundedCornerShape(t.OptionCoverRadius)
-        if (track != null) TrackAlbumArtwork(track, shape, Modifier.size(t.OptionCover))
-        else if (album != null) ArtistAlbumArtwork(album, Modifier.size(t.OptionCover).clip(shape))
+        if (track != null) TrackAlbumArtwork(track, shape, Modifier.size(t.OptionCover).testTag("editorial-cover:${track.albumTitle}"))
+        else if (album != null) ArtistAlbumArtwork(album, Modifier.size(t.OptionCover).clip(shape).testTag("editorial-cover:${album.title}"))
         Column(Modifier.weight(1f)) {
             Text(track?.title ?: album?.title ?: title, style = editorialMenuTextStyle(t.OptionTitleText, t.OptionTitleLine, FontWeight.ExtraBold, t.OptionTitleTrack), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track?.artistName ?: album?.artistName.orEmpty(), style = editorialMenuTextStyle(t.OptionSmallText, t.OptionSmallLine), color = AudiophileOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

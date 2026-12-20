@@ -90,6 +90,7 @@ class AlbumOverviewViewModel @Inject constructor(
 
     private var catalogueTracks: List<Track> = emptyList()
     private var playlistEntries: List<Playlist> = emptyList()
+    private var playlistWriteInFlight = false
     private var likedSongIds: Set<Long> = emptySet()
 
     init {
@@ -115,7 +116,7 @@ class AlbumOverviewViewModel @Inject constructor(
             is AlbumOverviewUiEvent.ShowCreatePlaylistDialog -> updateCreateVisibility(true)
             is AlbumOverviewUiEvent.DismissCreatePlaylistDialog -> updateCreateVisibility(false)
             is AlbumOverviewUiEvent.CreatePlaylist -> createPlaylist(event.name)
-            is AlbumOverviewUiEvent.DismissPlaylistPicker -> dismissPlaylistPicker()
+            is AlbumOverviewUiEvent.DismissPlaylistPicker -> if (!playlistWriteInFlight) dismissPlaylistPicker()
             is AlbumOverviewUiEvent.AddTrackToPlaylist -> addTrackToPlaylist(event.playlistId)
             is AlbumOverviewUiEvent.OpenArtist -> navigateToRoute(
                 AppRoutes.artistDescriptionRoute(event.artistName)
@@ -129,12 +130,14 @@ class AlbumOverviewViewModel @Inject constructor(
 
     /** Opens the common playlist selector for the selected album track. */
     private fun showPlaylistPicker(track: Track) {
+        if (playlistWriteInFlight) return
         val model = uiState.value.data ?: return
         updateUiData(model.copy(playlistPickerTracks = listOf(track), isAlbumPlaylistPicker = false))
     }
 
     /** Opens the common playlist selector for every ordered track in this album. */
     private fun showAlbumPlaylistPicker() {
+        if (playlistWriteInFlight) return
         val model = uiState.value.data ?: return
         if (model.tracks.isEmpty()) return
         updateUiData(model.copy(playlistPickerTracks = model.tracks, isAlbumPlaylistPicker = true))
@@ -148,74 +151,78 @@ class AlbumOverviewViewModel @Inject constructor(
 
     /** Changes the create panel while retaining any pending source. */
     private fun updateCreateVisibility(visible: Boolean) {
+        if (playlistWriteInFlight) return
         val model = uiState.value.data ?: return
         updateUiData(model.copy(isCreatePlaylistDialogVisible = visible))
     }
 
     /** Creates a destination for the pending album or song. */
     private fun createPlaylist(name: String) {
+        if (playlistWriteInFlight) return
+        val source = uiState.value.data ?: return
+        if (source.playlistPickerTracks.isEmpty()) return
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            createPlaylistUseCase(name).fold(
-                onSuccess = { playlist ->
-                    if (playlistEntries.none { it.id == playlist.id }) {
-                        playlistEntries = playlistEntries + playlist
-                        uiState.value.data?.let { updateUiData(it.copy(playlists = playlistEntries.toUiModels(catalogueTracks))) }
-                    }
-                    addTrackToPlaylist(playlist.id, playlist.name)
-                },
-                onError = { error ->
-                    uiState.value.data?.let { updateUiData(it.copy(createPlaylistRetry = it.createPlaylistRetry + 1)) }
-                    emitEffect(AlbumOverviewUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to create the playlist."))
-                }
-            )
+            try {
+                createPlaylistUseCase(name).fold(
+                    onSuccess = { playlist ->
+                        if (playlistEntries.none { it.id == playlist.id }) {
+                            playlistEntries = playlistEntries + playlist
+                            uiState.value.data?.let { updateUiData(it.copy(playlists = playlistEntries.toUiModels(catalogueTracks))) }
+                        }
+                        appendTracksToPlaylist(playlist.id, source, playlist.name)
+                    },
+                    onError = { error ->
+                        uiState.value.data?.let { updateUiData(it.copy(createPlaylistRetry = it.createPlaylistRetry + 1)) }
+                        emitEffect(AlbumOverviewUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to create the playlist."))
+                    },
+                )
+            } finally {
+                playlistWriteInFlight = false
+            }
         }
     }
 
-    /** Appends the pending album track to the selected local M3U playlist. */
-    private fun addTrackToPlaylist(playlistId: String, createdName: String? = null) {
-        val model = uiState.value.data ?: return
-        val tracks = model.playlistPickerTracks
-        if (tracks.isEmpty()) return
-
+    /** Appends the pending album or song to the selected local M3U playlist. */
+    private fun addTrackToPlaylist(playlistId: String) {
+        if (playlistWriteInFlight) return
+        val source = uiState.value.data ?: return
+        if (source.playlistPickerTracks.isEmpty()) return
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            val result = if (tracks.size == 1) {
-                addTrackToPlaylistUseCase(playlistId, tracks.single())
-            } else {
-                addTracksToPlaylistUseCase(playlistId, tracks)
+            try {
+                appendTracksToPlaylist(playlistId, source)
+            } finally {
+                playlistWriteInFlight = false
             }
-            result.fold(
-                onSuccess = {
-                    val playlistName = createdName ?: uiState.value.data?.playlists
-                        ?.firstOrNull { playlist -> playlist.id == playlistId }
-                        ?.name
-                        .orEmpty()
-                    dismissPlaylistPicker()
-                    if (!model.isAlbumPlaylistPicker) {
-                        emitEffect(
-                            AlbumOverviewUiEffect.TrackAddedToPlaylist(
-                                playlistName = playlistName,
-                                trackTitle = tracks.single().title
-                            )
-                        )
-                    } else {
-                        emitEffect(
-                            AlbumOverviewUiEffect.AlbumAddedToPlaylist(
-                                playlistName = playlistName,
-                                albumTitle = model.album?.title.orEmpty()
-                            )
-                        )
-                    }
-                },
-                onError = { error ->
-                    uiState.value.data?.let { updateUiData(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false)) }
-                    emitEffect(
-                        AlbumOverviewUiEffect.PlaybackError(
-                            error?.toUserMessage() ?: "Unable to update the playlist."
-                        )
-                    )
-                }
-            )
         }
+    }
+
+    private suspend fun appendTracksToPlaylist(playlistId: String, source: AlbumOverviewUiModel, createdName: String? = null) {
+        val tracks = source.playlistPickerTracks
+        val result = if (tracks.size == 1) {
+            addTrackToPlaylistUseCase(playlistId, tracks.single())
+        } else {
+            addTracksToPlaylistUseCase(playlistId, tracks)
+        }
+        result.fold(
+            onSuccess = {
+                val playlistName = createdName ?: uiState.value.data?.playlists
+                    ?.firstOrNull { playlist -> playlist.id == playlistId }?.name.orEmpty()
+                dismissPlaylistPicker()
+                if (!source.isAlbumPlaylistPicker) {
+                    emitEffect(AlbumOverviewUiEffect.TrackAddedToPlaylist(playlistName, tracks.single().title))
+                } else {
+                    emitEffect(AlbumOverviewUiEffect.AlbumAddedToPlaylist(playlistName, source.album?.title.orEmpty()))
+                }
+            },
+            onError = { error ->
+                uiState.value.data?.let {
+                    updateUiData(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false))
+                }
+                emitEffect(AlbumOverviewUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to update the playlist."))
+            },
+        )
     }
 
     /** Inserts the selected album track directly after the active playback item. */
