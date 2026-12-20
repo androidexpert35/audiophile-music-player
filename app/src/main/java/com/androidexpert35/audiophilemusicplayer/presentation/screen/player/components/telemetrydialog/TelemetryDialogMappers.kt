@@ -39,7 +39,7 @@ internal fun resolveHiResRemasterState(sueStatus: SueStatus?): ProcessingStageSt
     else -> ProcessingStageState.BYPASSED
 }
 
-/** A direct route can still carry samples changed by DSP or USB software volume. */
+/** Resolves the output verdict using the route and DSP-aware telemetry status. */
 internal fun outputVerdict(telemetry: AudioTelemetry): AudioPathStatus {
     val diagnostics = telemetry.bitPerfectDiagnostics ?: return AudioPathStatus.UNKNOWN
     if (diagnostics.outputRouteKind == OutputRouteKind.BLUETOOTH) return AudioPathStatus.RESAMPLED

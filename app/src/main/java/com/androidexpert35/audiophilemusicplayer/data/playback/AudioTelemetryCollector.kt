@@ -45,7 +45,7 @@ import javax.inject.Singleton
  * @property audioPathValidator Authoritative path-status validator combining
  *   USB bit-perfect router events, engine path reports, and live device routing.
  * @property usbVolumeController Supplies the live software-volume unity state
- *   required for honest direct-USB PCM bit-perfect telemetry.
+ *   for informational diagnostics.
  * @property appScope           Long-lived scope used to drive the `combine` collector.
  */
 @Singleton
@@ -167,15 +167,9 @@ class AudioTelemetryCollector @Inject constructor(
             else -> format.sourceBitDepth
         }
 
-        val isDirectUsbPcmAttenuated =
-            report?.usedDirectFlag == true &&
-                report.audioSessionId == 0 &&
-                report.routedDeviceType == USB_CLASS_AUDIO_SENTINEL &&
-                report.dsdPipelineInfo == null &&
-                usbVolumePct < USB_VOLUME_UNITY_PCT
+        // The verdict describes the output path independently of USB playback level.
         val isBitPerfect = when {
             isAppOwnedProcessingActive -> TelemetryStatus.INACTIVE
-            isDirectUsbPcmAttenuated -> TelemetryStatus.INACTIVE
             else -> when (pathState.pathStatus) {
                 // Keep this exhaustive so a future path tier forces an explicit
                 // telemetry decision at compile time.

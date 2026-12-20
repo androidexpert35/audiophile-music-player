@@ -120,8 +120,8 @@ container so attenuation uses the available low bits instead of first collapsing
 back to 16-bit. Endpoint-declared padding (for example 24 valid bits in a 32-bit
 subslot) is still honoured.
 
-Telemetry and product language must distinguish “bit-perfect at unity” from
-“high-precision software attenuation”; the latter is not source-bit identity.
+The telemetry bit-perfect verdict describes the direct output path independently
+of software volume. Source-bit identity still requires unity gain.
 
 ## 5. 24-bit packed PCM is fragmented
 

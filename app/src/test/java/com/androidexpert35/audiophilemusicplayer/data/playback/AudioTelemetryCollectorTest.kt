@@ -199,7 +199,7 @@ class AudioTelemetryCollectorTest {
     }
 
     @Test
-    fun `given direct USB PCM below unity when volume changes then bit perfect becomes inactive`() = runTest {
+    fun `given direct USB PCM when volume changes then bit perfect remains active`() = runTest {
         val currentFormat = MutableStateFlow<AudioFormatInfo?>(
             AudioFormatInfo(
                 sampleRateHz = 44_100,
@@ -262,7 +262,7 @@ class AudioTelemetryCollectorTest {
         volumePct.value = 50
         runCurrent()
 
-        assertEquals(TelemetryStatus.INACTIVE, collector.telemetry.value.isBitPerfect)
+        assertEquals(TelemetryStatus.ACTIVE, collector.telemetry.value.isBitPerfect)
         assertEquals(
             false,
             collector.telemetry.value.bitPerfectDiagnostics?.isSoftwareVolumeAtUnity,

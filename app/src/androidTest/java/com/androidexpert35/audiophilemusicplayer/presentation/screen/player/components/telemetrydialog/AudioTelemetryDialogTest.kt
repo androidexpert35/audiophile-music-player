@@ -104,15 +104,13 @@ class AudioTelemetryDialogTest {
     }
 
     @Test
-    fun attenuatedUsbCannotClaimBitPerfect() {
+    fun attenuatedUsbRetainsBitPerfectVerdict() {
         show(
             usb.copy(
-                isBitPerfect = TelemetryStatus.INACTIVE,
                 bitPerfectDiagnostics = usb.bitPerfectDiagnostics?.copy(isSoftwareVolumeAtUnity = false),
             )
         )
-        label(R.string.telemetry_output_bit_perfect_confirmed).assertDoesNotExist()
-        label(R.string.telemetry_output_direct).assertIsDisplayed()
+        label(R.string.telemetry_output_bit_perfect_confirmed).assertIsDisplayed()
     }
 
     @Test
