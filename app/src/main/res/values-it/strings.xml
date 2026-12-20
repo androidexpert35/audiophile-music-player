@@ -518,7 +518,7 @@
     <string name="artist_overview_fact_formats">Formati</string>
     <string name="artist_overview_fact_quality">Qualità migliore</string>
     <string name="artist_overview_fact_lossless">Lossless</string>
-    <string name="artist_description_popular_tracks_title">Brani popolari</string>
+    <string name="artist_description_popular_tracks_title">Più ascoltati</string>
     <string name="artist_description_albums_title">Album</string>
     <string name="artist_description_appears_on_title">Compare in</string>
     <string name="artist_description_play_label">Riproduci</string>

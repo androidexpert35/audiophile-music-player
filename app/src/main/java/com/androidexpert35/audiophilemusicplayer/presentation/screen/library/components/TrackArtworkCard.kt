@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -43,48 +41,6 @@ private val TrackCardWidth = 140.dp
 
 /** Height of the album-art portion of each popular-track tile. */
 private val TrackCardArtHeight = 116.dp
-
-/**
- * Horizontally scrollable row of compact track tiles for the artist description
- * "Popular Songs" section.
- *
- * Each tile shows the track's album artwork, a position badge, the track title,
- * and its duration. Tapping a tile starts immediate playback.
- *
- * The row uses a [LazyRow] with stable keys derived from track IDs so that
- * recompositions caused by now-playing highlight changes are minimal.
- *
- * @param tracks Ordered list of tracks to display (typically the 5 most recently added).
- * @param currentPlayingTrackId Identifier of the currently active playback track, used
- *   to apply a now-playing accent to the matching tile.
- * @param onTrackClick Callback invoked when a tile is tapped.
- * @param modifier Optional [Modifier] applied to the root [LazyRow].
- */
-@Composable
-internal fun ArtistDescriptionPopularTracksSection(
-    tracks: List<Track>,
-    currentPlayingTrackId: Long?,
-    onTrackClick: (Track) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(
-            items = tracks,
-            key = { _, track -> track.id }
-        ) { index, track ->
-            TrackArtworkCard(
-                position = index + 1,
-                track = track,
-                isCurrentlyPlaying = currentPlayingTrackId == track.id,
-                onClick = { onTrackClick(track) }
-            )
-        }
-    }
-}
 
 /**
  * Reusable artwork-first tile for artist popular songs and Library track grids.
@@ -262,34 +218,6 @@ internal fun TrackArtworkCard(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFF090B10, name = "ArtistDescriptionPopularTracksSection")
-@Composable
-private fun ArtistDescriptionPopularTracksSectionPreview() {
-    AudiophileMusicPlayerTheme {
-        val previewTracks = (1..5).map { index ->
-            Track(
-                id = index.toLong(),
-                title = listOf("So What", "Freddie Freeloader", "Blue in Green", "All Blues", "Flamenco Sketches")[index - 1],
-                artistName = "Miles Davis",
-                albumTitle = "Kind of Blue",
-                albumId = 7L,
-                durationMs = (200_000L + index * 45_000L),
-                uri = "content://tracks/$index",
-                trackNumber = index,
-                discNumber = 1,
-                audioFormat = AudioFormat.UNKNOWN,
-                fileSizeBytes = 30_000_000L,
-                dateAdded = 0L
-            )
-        }
-        ArtistDescriptionPopularTracksSection(
-            tracks = previewTracks,
-            currentPlayingTrackId = 2L,
-            onTrackClick = {}
-        )
     }
 }
 

@@ -26,7 +26,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.SectionHeader
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTrackRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +55,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.Loca
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionAlbumsSection
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionAppearsOnSection
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionHeroSection
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistDescriptionPopularTracksSection
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.paddingMedium
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiEffect
@@ -164,11 +167,11 @@ private fun ArtistDescriptionContent(
                 ArtistDescriptionHeroSection(model)
             }
             item(key = "actions") {
-                AlbumEditorialActions(
-                    isLiked = model.isFollowed,
+                ArtistEditorialActions(
+                    isFollowed = model.isFollowed,
                     onPlay = { onEvent(ArtistDescriptionUiEvent.PlayArtist) },
                     onShuffle = { onEvent(ArtistDescriptionUiEvent.ShuffleArtist) },
-                    onLike = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) },
+                    onFollow = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) },
                     modifier = Modifier.padding(top = 16.dp),
                 )
             }
@@ -176,21 +179,21 @@ private fun ArtistDescriptionContent(
             // ── Popular Songs ─────────────────────────────────────────────────
             if (model.popularTracks.isNotEmpty()) {
                 item(key = "popular_header") {
-                    ArtistDescriptionSectionHeader(
+                    SectionHeader(
                         title = stringResource(R.string.artist_description_popular_tracks_title),
                         modifier = Modifier.padding(
-                            start = paddingMedium,
-                            end = paddingMedium,
-                            top = 4.dp,
-                            bottom = 10.dp
-                        )
+                            horizontal = LibraryEditorialTokens.PagePadding,
+                            vertical = 0.dp,
+                        ).padding(top = LibraryEditorialTokens.SectionTopGap),
                     )
                 }
-                item(key = "popular_tracks") {
-                    ArtistDescriptionPopularTracksSection(
-                        tracks = model.popularTracks,
-                        currentPlayingTrackId = model.currentPlayingTrackId,
-                        onTrackClick = { track -> onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) }
+                itemsIndexed(model.popularTracks.take(5), key = { _, track -> track.id }) { index, track ->
+                    EditorialTrackRow(
+                        track = track,
+                        rank = index + 1,
+                        isCurrentlyPlaying = model.currentPlayingTrackId == track.id,
+                        onClick = { onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) },
+                        modifier = Modifier.padding(horizontal = LibraryEditorialTokens.PagePadding),
                     )
                 }
             }
