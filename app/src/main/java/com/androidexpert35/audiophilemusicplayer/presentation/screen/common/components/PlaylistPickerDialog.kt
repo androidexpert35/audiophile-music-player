@@ -52,7 +52,7 @@ fun PlaylistPickerDialog(
     val destinations = playlists.selectablePlaylistDestinations()
     AppViewport() {
         Dialog(onDismissRequest = onDismiss) {
-            AppViewport() {
+            RestoreViewportDensity {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()

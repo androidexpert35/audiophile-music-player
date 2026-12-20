@@ -2,9 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.com
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
@@ -78,10 +75,11 @@ internal fun SmoothModalBottomSheet(
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
         ) {
-            // Restore the app's motion for everything inside the sheet.
+            val sheetScope = this
+            // Restore the app's motion and viewport for everything inside the separate window.
             MaterialTheme(motionScheme = appMotionScheme) {
-                AppViewport(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth(), content = content)
+                RestoreViewportDensity {
+                    sheetScope.content()
                 }
             }
         }
@@ -107,7 +105,7 @@ internal fun SmoothModalBottomSheet(
 @Composable
 internal fun rememberSmoothSheetState(dismissDistance: Dp? = null): SheetState {
     val distance by rememberUpdatedState(dismissDistance)
-    val density by rememberUpdatedState(LocalDensity.current)
+    val density by rememberUpdatedState(currentSystemDensity())
     val windowHeightPx by rememberUpdatedState(
         LocalWindowInfo.current.containerSize.height.toFloat()
     )

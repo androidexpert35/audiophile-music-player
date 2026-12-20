@@ -15,18 +15,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.currentSystemDensity
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -58,7 +58,7 @@ internal fun PlayerArtworkCarousel(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val swipeVelocityThresholdPx = with(density) {
+    val swipeVelocityThresholdPx = with(currentSystemDensity()) {
         TRACK_CHANGE_VELOCITY_THRESHOLD.toPx()
     }
     val artworkGapPx = with(density) { ARTWORK_PAGE_GAP.toPx() }

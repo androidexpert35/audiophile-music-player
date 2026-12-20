@@ -103,7 +103,7 @@ Keep system font scale by default; the shell and the fixed album/artist artboard
 out. The viewport converts shell clearance from system dp once and preserves the
 48 system dp minimum target. Insets and gesture measurements remain in pixels.
 A child window inherits the scale from its surface rather than measuring its narrower
-dialog bounds; avoid multiplying densities a second time.
+dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's separate window owner without introducing another layout frame. `AppAlertDialog` and `AppDropdownMenu` use it to scale their content. System-sized gesture thresholds use `currentSystemDensity()`; the viewport also preserves the physical minimum pointer hit target.
 
 ## Shared shell & chrome (`presentation/screen/common/`)
 

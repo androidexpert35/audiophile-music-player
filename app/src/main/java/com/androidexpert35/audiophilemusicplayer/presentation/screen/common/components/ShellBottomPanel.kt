@@ -97,6 +97,11 @@ internal fun ShellBottomPanel(
                 val panelShape = RoundedCornerShape(tokens.Corner)
                 val density = LocalDensity.current
                 val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+                // CSS shadow blur is twice its Gaussian sigma. Android's mask filter
+                // accepts a radius, using the same radius-to-sigma conversion as blur().
+                val shadowRadius = with(density) {
+                    ((tokens.ShadowBlur.toPx() / 2f - 0.5f) / 0.57735f).coerceAtLeast(0f).toDp()
+                }
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
                     Column(
                         Modifier.fillMaxWidth()
@@ -109,7 +114,7 @@ internal fun ShellBottomPanel(
                                 highlight = null,
                                 shadow = {
                                     Shadow(
-                                        radius = ((tokens.ShadowBlur / 2f).value / 0.57735f).dp,
+                                        radius = shadowRadius,
                                         offset = DpOffset(0.dp, tokens.ShadowOffset),
                                         color = Color.Black.copy(alpha = tokens.ShadowAlpha),
                                     )

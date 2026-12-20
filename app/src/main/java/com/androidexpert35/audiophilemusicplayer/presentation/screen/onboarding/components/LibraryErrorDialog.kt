@@ -2,7 +2,6 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppAlertDialog
 import com.tony.coreui.presentation.state.UIError
 
 /**
@@ -30,29 +29,27 @@ fun LibraryErrorDialog(
     onReportBug: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AppViewport() {
-        AlertDialog(
-            onDismissRequest = { if (!preparingReport) onDismiss() },
-            title = { Text(error.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(error.message)
-                    if (preparingReport) Text(stringResource(R.string.bug_report_preparing))
-                    reportFailure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                }
-            },
-            confirmButton = {
-                error.retryAction?.let { retry ->
-                    TextButton(onClick = retry, enabled = !preparingReport) {
-                        Text(stringResource(R.string.error_retry_action))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onReportBug, enabled = !preparingReport) {
-                    Text(stringResource(R.string.bug_report_action))
+    AppAlertDialog(
+        onDismissRequest = { if (!preparingReport) onDismiss() },
+        title = { Text(error.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(error.message)
+                if (preparingReport) Text(stringResource(R.string.bug_report_preparing))
+                reportFailure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            error.retryAction?.let { retry ->
+                TextButton(onClick = retry, enabled = !preparingReport) {
+                    Text(stringResource(R.string.error_retry_action))
                 }
             }
-        )
-    }
+        },
+        dismissButton = {
+            TextButton(onClick = onReportBug, enabled = !preparingReport) {
+                Text(stringResource(R.string.bug_report_action))
+            }
+        }
+    )
 }
