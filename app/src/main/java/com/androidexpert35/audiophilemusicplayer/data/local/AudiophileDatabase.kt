@@ -25,6 +25,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.dao.LibraryIndexDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LikedSongDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LyricsCacheDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.PlaybackStateDao
+import com.androidexpert35.audiophilemusicplayer.data.local.dao.RecentSearchDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.RecentlyPlayedDao
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.AlbumEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistEntity
@@ -33,6 +34,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.LibraryIndexS
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LikedSongEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LyricsCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.PlaybackStateEntity
+import com.androidexpert35.audiophilemusicplayer.data.local.entity.RecentSearchEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.RecentlyPlayedEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
 
@@ -67,6 +69,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
  *   playlists are untouched; only the completion row is cleared so the next launch rebuilds the
  *   catalogue from the same granted folders and reconciles every existing ID.
  * - Version 15: adds encoded bitrate and invalidates the scan completion marker.
+ * - Version 16: added the `recent_searches` table via [MIGRATION_15_16], the items opened from Search.
  */
 @Database(
     entities = [
@@ -79,8 +82,9 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
         RecentlyPlayedEntity::class,
         LyricsCacheEntity::class,
         ImportedPlaylistEntity::class,
+        RecentSearchEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 @TypeConverters(LongListTypeConverter::class, StringListTypeConverter::class)
@@ -100,6 +104,9 @@ abstract class AudiophileDatabase : RoomDatabase() {
 
     /** @return DAO for reading and writing the recently-played history. */
     abstract fun recentlyPlayedDao(): RecentlyPlayedDao
+
+    /** @return DAO for reading and writing the items opened from Search. */
+    abstract fun recentSearchDao(): RecentSearchDao
 
     /** @return DAO for reading and writing the lyrics cache. */
     abstract fun lyricsCacheDao(): LyricsCacheDao
@@ -386,6 +393,22 @@ abstract class AudiophileDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE tracks ADD COLUMN bitrateKbps INTEGER")
                 db.execSQL("DELETE FROM library_index_state")
+            }
+        }
+
+        /** Adds the empty `recent_searches` table; every existing row and the index are kept. */
+        val MIGRATION_15_16: Migration = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `recent_searches` (
+                        `kind` TEXT NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        `openedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`kind`, `itemKey`)
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }
