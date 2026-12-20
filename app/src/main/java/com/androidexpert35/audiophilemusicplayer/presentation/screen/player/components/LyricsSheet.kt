@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.LyricLine
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.Lyrics
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.DarkSheetProperties
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
@@ -89,6 +90,7 @@ internal fun LyricsSheet(
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
+        properties = DarkSheetProperties,
         // Material3's default includes top safeDrawing padding inside the sheet content,
         // which leaves the backdrop below the status bar. Keep its bottom safety inset;
         // the foreground content applies the top inset locally below.

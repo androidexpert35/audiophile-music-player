@@ -46,6 +46,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteK
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.DarkSheetProperties
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
@@ -90,6 +91,7 @@ internal fun AudioTelemetryDialog(
         scrimColor = Color.Black.copy(alpha = 0.50f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
+        properties = DarkSheetProperties,
     ) {
         TelemetrySheetContent(
             audioFormat = audioFormat,

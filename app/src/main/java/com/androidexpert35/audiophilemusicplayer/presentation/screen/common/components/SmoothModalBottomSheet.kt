@@ -8,6 +8,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetDefaults
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -46,6 +48,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
  * @param shape Sheet outline.
  * @param dragHandle Optional drag handle above the content.
  * @param contentWindowInsets Insets consumed by the sheet content.
+ * @param properties Sheet window behavior; use [DarkSheetProperties] when the sheet draws its
+ *   own dark background, whose system-bar icons Material cannot infer from [containerColor].
  * @param content Sheet body.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +63,7 @@ internal fun SmoothModalBottomSheet(
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
+    properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appMotionScheme = MaterialTheme.motionScheme
@@ -74,6 +79,7 @@ internal fun SmoothModalBottomSheet(
             scrimColor = scrimColor,
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
+            properties = properties,
         ) {
             val sheetScope = this
             // Restore the app's motion and viewport for everything inside the separate window.
@@ -85,6 +91,13 @@ internal fun SmoothModalBottomSheet(
         }
     }
 }
+
+/** Keeps system-bar icons light over sheets that are always dark, whatever the app theme. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal val DarkSheetProperties = ModalBottomSheetProperties(
+    isAppearanceLightStatusBars = false,
+    isAppearanceLightNavigationBars = false,
+)
 
 /**
  * Sheet state for [SmoothModalBottomSheet]: hidden and fully expanded positions only, and a
