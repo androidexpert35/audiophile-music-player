@@ -7,8 +7,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryTrackQuality
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.toLibraryTrackQuality
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Builds the tag and monospace spec shown on the right of a Library track row.
@@ -23,12 +21,6 @@ import kotlin.math.roundToInt
  * player's signal line.
  */
 internal object LibraryTrackSpecFormatter {
-
-    /** Common encoder bitrates an estimate is snapped to when it is close enough. */
-    private val STANDARD_BITRATES_KBPS = intArrayOf(64, 96, 128, 160, 192, 224, 256, 320)
-
-    /** Largest relative gap between an estimate and a standard bitrate that still snaps. */
-    private const val BITRATE_SNAP_TOLERANCE = 0.06f
 
     /**
      * Resolves the row tag and spec for [track].
@@ -57,7 +49,7 @@ internal object LibraryTrackSpecFormatter {
             )
             LibraryTrackQuality.LOSSY -> LibraryTrackSpec(
                 tag = null,
-                specText = formatLossy(format.codec, estimateBitrateKbps(track)),
+                specText = formatLossy(format.codec, track.bitrateKbps ?: 0),
             )
         }
     }
@@ -105,23 +97,6 @@ internal object LibraryTrackSpecFormatter {
         AudioCodec.UNKNOWN -> null
         AudioCodec.WAV -> "WAV"
         else -> codec.displayName
-    }
-
-    /**
-     * Estimates the encoded bitrate from size and duration, then snaps it to a common
-     * encoder rate when within [BITRATE_SNAP_TOLERANCE]: tags and embedded artwork add a
-     * few percent to the file size, so a 320 kbps MP3 would otherwise read "331k".
-     */
-    private fun estimateBitrateKbps(track: Track): Int {
-        if (track.durationMs <= 0L || track.fileSizeBytes <= 0L) return 0
-        // bits / ms == kbit / s
-        val estimate = (track.fileSizeBytes * 8f / track.durationMs)
-        val nearest = STANDARD_BITRATES_KBPS.minBy { abs(it - estimate) }
-        return if (abs(nearest - estimate) / nearest <= BITRATE_SNAP_TOLERANCE) {
-            nearest
-        } else {
-            estimate.roundToInt()
-        }
     }
 
     /** Formats 96000 → `"96"` and 44100 → `"44,1"`, the design's comma decimal. */

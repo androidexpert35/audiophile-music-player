@@ -1,7 +1,9 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,12 +14,12 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
@@ -40,28 +42,29 @@ internal fun ArtistEditorialActions(
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
+    Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = LibraryEditorialTokens.PagePadding),
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PillGap),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         PillButton(
             text = stringResource(R.string.artist_description_play_label),
             onClick = onPlay,
             style = PillButtonStyle.PRIMARY,
             leadingIcon = Icons.Rounded.PlayArrow,
-            ensureMinimumTouchTarget = true,
         )
         PillButton(
             text = stringResource(R.string.artist_description_shuffle_label),
             onClick = onShuffle,
             style = PillButtonStyle.OUTLINED,
             leadingIcon = Icons.Rounded.Shuffle,
-            ensureMinimumTouchTarget = true,
         )
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onFollow) {
+        Box(
+            modifier = Modifier.size(LibraryEditorialTokens.PillHeight)
+                .clickable(role = Role.Button, onClick = onFollow),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 imageVector = if (isFollowed) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = stringResource(

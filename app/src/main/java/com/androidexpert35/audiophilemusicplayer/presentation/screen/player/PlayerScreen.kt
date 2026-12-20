@@ -166,7 +166,7 @@ fun PlayerScreen(
  * bottom row.
  *
  * Recomposition scoping:
- * 1. `estimateBitrateKbps` is wrapped in `remember(track.id)` so it runs once per track.
+ * 1. The pre-telemetry bitrate is read directly from the indexed track metadata.
  * 2. [telemetryState] is passed down without reading `.value` here; only
  *    `PlayerSignalLine`, `PlayerOutputPill` and the open telemetry sheet read it.
  * 3. [positionState] reaches `SeekBar` and `LyricsSheet` as lambdas; only they read it.
@@ -224,7 +224,7 @@ private fun PlayerContent(
             currentTrack?.let { track ->
                 // Allocation memoization: runs once per track, not on every recomposition
                 // triggered by playback state changes.
-                val estimatedBitrateKbps = remember(track.id) { estimateBitrateKbps(track) }
+                val fallbackBitrateKbps = indexedBitrateKbps(track)
                 // Shared by the signal line and the output pill. Passed down as a State
                 // object and read only by PlayerTelemetrySheetHost.
                 val telemetrySheetVisible: MutableState<Boolean> = remember { mutableStateOf(false) }
@@ -316,7 +316,7 @@ private fun PlayerContent(
                             PlayerSignalLine(
                                 audioFormat = track.audioFormat,
                                 telemetryState = telemetryState,
-                                fallbackBitrateKbps = estimatedBitrateKbps,
+                                fallbackBitrateKbps = fallbackBitrateKbps,
                                 onClick = { telemetrySheetVisible.value = true },
                                 modifier = Modifier
                                     .align(Alignment.Start)
@@ -362,7 +362,7 @@ private fun PlayerContent(
                     visible = telemetrySheetVisible,
                     audioFormat = track.audioFormat,
                     telemetryState = telemetryState,
-                    fallbackBitrateKbps = estimatedBitrateKbps,
+                    fallbackBitrateKbps = fallbackBitrateKbps,
                     albumId = track.albumId,
                     onDismiss = { telemetrySheetVisible.value = false }
                 )

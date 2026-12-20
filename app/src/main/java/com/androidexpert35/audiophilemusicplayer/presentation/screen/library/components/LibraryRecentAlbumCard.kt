@@ -77,11 +77,11 @@ internal fun EditorialAlbumCoverCard(
     artwork: @Composable (Modifier, Shape) -> Unit,
 ) {
     val compact = coverSize < LibraryEditorialTokens.CarouselCoverSize
-    val shape = RoundedCornerShape(
-        if (compact) 12.dp else LibraryEditorialTokens.CarouselCoverCorner
-    )
+    val corner = if (compact) 12.dp else LibraryEditorialTokens.CarouselCoverCorner
+    val shape = RoundedCornerShape(corner)
+    val cardShape = RoundedCornerShape(topStart = corner, topEnd = corner)
     Column(
-        modifier = modifier.width(coverSize).clip(shape)
+        modifier = modifier.width(coverSize).clip(cardShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         artwork(
@@ -93,6 +93,7 @@ internal fun EditorialAlbumCoverCard(
         Text(
             text = title,
             fontSize = if (compact) 13.sp else LibraryEditorialTokens.CarouselTitleSize,
+            lineHeight = if (compact) 16.sp else 17.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -100,7 +101,7 @@ internal fun EditorialAlbumCoverCard(
             modifier = Modifier.padding(top = 9.dp),
         )
         Row(
-            modifier = Modifier.padding(top = if (quality != null) 4.dp else 0.dp),
+            modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -108,6 +109,7 @@ internal fun EditorialAlbumCoverCard(
                 Text(
                     text = subtitle,
                     fontSize = LibraryEditorialTokens.TrackSubtitleSize,
+                    lineHeight = LibraryEditorialTokens.TrackSubtitleLineHeight,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

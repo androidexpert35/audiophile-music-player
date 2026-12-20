@@ -93,6 +93,7 @@ internal fun SettingsRow(
             Text(
                 text = title,
                 fontSize = SettingsEditorialTokens.RowTitleSize,
+                lineHeight = SettingsEditorialTokens.RowTitleLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -101,6 +102,7 @@ internal fun SettingsRow(
             Text(
                 text = subtitle,
                 fontSize = SettingsEditorialTokens.RowSubtitleSize,
+                lineHeight = SettingsEditorialTokens.RowSubtitleLineHeight,
                 color = SettingsEditorialTokens.SubtitleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

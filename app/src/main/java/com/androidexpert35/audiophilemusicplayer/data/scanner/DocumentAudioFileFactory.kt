@@ -69,6 +69,7 @@ object DocumentAudioFileFactory {
                 mediaStoreKey = MediaStoreFileKey.of(document),
                 sourceLastModifiedMs = document.lastModifiedMs,
                 rootKey = document.folder.rootKey,
+                bitrateKbps = tags.bitrateKbps,
             )
         )
     }

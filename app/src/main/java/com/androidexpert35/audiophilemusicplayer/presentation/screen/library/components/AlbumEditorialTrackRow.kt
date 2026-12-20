@@ -66,11 +66,14 @@ internal fun AlbumEditorialTrackRow(
     val duration = remember(track.durationMs) { formatTrackDuration(track.durationMs) }
     val muted = Color(0xFF9EA7B8)
     Row(
-        modifier = modifier.fillMaxWidth().height(52.dp)
+        modifier = modifier.fillMaxWidth().height(LibraryEditorialTokens.AlbumTrackRowHeight)
             .clip(RoundedCornerShape(LibraryEditorialTokens.TrackRowCorner))
             .background(if (isPlaying) primary.copy(alpha = LibraryEditorialTokens.PlayingRowAlpha) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(start = 8.dp, end = 2.dp),
+            .padding(
+                start = LibraryEditorialTokens.AlbumTrackRowStartPadding,
+                end = LibraryEditorialTokens.AlbumTrackRowEndPadding,
+            ),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

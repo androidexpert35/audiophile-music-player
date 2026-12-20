@@ -647,6 +647,19 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun `given a recent album with a synthetic id when tapped then its album route is requested`() = runTest {
+        stubInitialLibrary()
+        val documentTrack = tracks.first().copy(albumId = -10L)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onEvent(LibraryUiEvent.OpenTrackAlbum(documentTrack))
+        advanceUntilIdle()
+
+        assertEquals(AppRoutes.albumOverviewRoute(documentTrack.albumId), navigationManager.lastRoute)
+    }
+
+    @Test
     fun `given a quality filter when see all new songs is tapped then songs open unfiltered and newest first`() = runTest {
         stubInitialLibrary()
 

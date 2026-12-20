@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import androidx.core.net.toUri
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -37,9 +38,8 @@ import javax.inject.Singleton
  * artist, missing year, and a broken album-art URI for otherwise well-tagged files.
  *
  * This reader calls [MediaMetadataRetriever] directly on the file's content URI at
- * scan time, bypassing the cached database entirely. It is invoked **only** for tracks
- * where MediaStore returned sentinel/blank values (artist `<unknown>` or year `0`),
- * so the performance cost is confined to genuinely affected files.
+ * scan time, bypassing the cached database. It covers incomplete tags and unprobed
+ * lossy bitrates; unchanged documents reuse previously indexed bitrate metadata.
  *
  * For album art, [readEmbeddedArtUri] extracts the raw embedded picture bytes via
  * [MediaMetadataRetriever.getEmbeddedPicture] and writes them to a private JPEG file
@@ -61,10 +61,10 @@ class MetadataFallbackReader @Inject constructor(
     private val mediaStoreSentinelArtist = "<unknown>"
 
     /**
-     * Returns `true` when the given [ScannedAudioFile] exhibits symptoms of an
-     * incomplete ID3v2.2 tag read by MediaStore. Specifically this is the case when:
+     * Returns `true` when the given [ScannedAudioFile] needs a metadata probe:
      * - The artist is the raw MediaStore sentinel `<unknown>` (blank/null is already
      *   guarded in the caller), **or**
+     * - The lossy encoded bitrate has not been probed, **or**
      * - The year is missing (`0`). This is common for Vorbis-commented FLAC files:
      *   MediaStore can retain their artist and album while failing to surface the
      *   `DATE` tag in its `YEAR` column.
@@ -73,12 +73,14 @@ class MetadataFallbackReader @Inject constructor(
      * @return `true` if the fallback reader should be consulted for this track.
      */
     fun needsFallback(file: ScannedAudioFile): Boolean =
-        file.artistName == mediaStoreSentinelArtist ||
-            file.artistName.isBlank() ||
-            file.year == 0
+        needsTextFallback(file) ||
+            (file.bitrateKbps == null && !AudioCodec.fromMimeType(file.mimeType).isLossless)
+
+    private fun needsTextFallback(file: ScannedAudioFile): Boolean =
+        file.artistName == mediaStoreSentinelArtist || file.artistName.isBlank() || file.year == 0
 
     /**
-     * Fills in missing text metadata for a [ScannedAudioFile] using
+     * Fills in missing text and encoded bitrate metadata for a [ScannedAudioFile] using
      * [MediaMetadataRetriever] as a secondary read path.
      *
      * The retriever is opened, queried for title/artist/album/year/genre/composer, then
@@ -94,8 +96,14 @@ class MetadataFallbackReader @Inject constructor(
         return try {
             val uri = file.contentUri.toUri()
             retriever.setDataSource(context, uri)
+            val bitrate = file.bitrateKbps ?: retriever.encodedBitrateKbps(file.mimeType)
             // Same retriever session as the tags: the document is opened and parsed once.
             val artUri = if (extractArtwork) retriever.cacheEmbeddedArt(file.albumId) else null
+
+            // A bitrate-only probe must not replace already valid MediaStore text tags.
+            if (!needsTextFallback(file)) {
+                return file.copy(bitrateKbps = bitrate, artUri = artUri ?: file.artUri)
+            }
 
             val artist = retriever
                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
@@ -124,7 +132,7 @@ class MetadataFallbackReader @Inject constructor(
 
             // Only copy() when at least one field was recovered to avoid unnecessary allocation.
             if (artist == null && album == null && title == null && year == null && genre == null &&
-                composer == null && artUri == null
+                composer == null && artUri == null && bitrate == file.bitrateKbps
             ) {
                 file
             } else {
@@ -136,6 +144,7 @@ class MetadataFallbackReader @Inject constructor(
                     genre = genre ?: file.genre,
                     composer = composer ?: file.composer,
                     artUri = artUri ?: file.artUri,
+                    bitrateKbps = bitrate,
                 )
             }
         } catch (_: Exception) {
@@ -144,7 +153,7 @@ class MetadataFallbackReader @Inject constructor(
             file
         } finally {
             // Always release the retriever to free the native file handle immediately.
-            retriever.release()
+            runCatching { retriever.release() }
         }
     }
 
@@ -195,6 +204,7 @@ class MetadataFallbackReader @Inject constructor(
                 sampleRateHz = number(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE),
                 bitDepth = number(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE),
                 mimeType = text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE),
+                bitrateKbps = retriever.encodedBitrateKbps(text(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) ?: mimeType),
             )
             val artUri = artworkAlbumId(tags)?.let { albumId -> retriever.cacheEmbeddedArt(albumId) }
             if (artUri != null) tags.copy(embeddedArtUri = artUri) else tags
@@ -255,4 +265,16 @@ class MetadataFallbackReader @Inject constructor(
             .openInputStream(contentUri.toUri())
             ?.use(FlacVorbisCommentParser::readYear)
     }
+
+    /** Reads the platform's encoded bitrate, rejecting out-of-range MP3 metadata. */
+    private fun MediaMetadataRetriever.encodedBitrateKbps(mimeType: String): Int {
+        val codec = AudioCodec.fromMimeType(mimeType)
+        if (codec.isLossless) return 0
+        val bps = runCatching {
+            extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toIntOrNull()
+        }.getOrNull() ?: return 0
+        if (bps <= 0 || (codec == AudioCodec.MP3 && bps > 320_000)) return 0
+        return bps / 1_000
+    }
+
 }

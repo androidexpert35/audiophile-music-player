@@ -68,8 +68,8 @@ truth for indexed library, session state, liked songs, playback history/counts, 
   `StringListTypeConverter` (imported-playlist track URIs).
 
 ### Migrations are mandatory
-Current schema **version is 14** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_13_14`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 15** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_14_15`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.
@@ -78,7 +78,10 @@ Current schema **version is 14** with explicit migrations `MIGRATION_1_2` …
 4. Document the change in the `AudiophileDatabase` KDoc "Schema history" block.
 
 ❌ Never rely on destructive/`fallbackToDestructiveMigration` — the user's cached
-catalogue and playback session must survive upgrades.
+catalogue and playback session must survive upgrades. Migration 14 → 15 adds the
+nullable encoded bitrate to tracks and clears only the index completion marker. The next
+scan probes lossy metadata through the granted document URI and caches the result, including
+when MediaStore supplies the other tags.
 
 ---
 

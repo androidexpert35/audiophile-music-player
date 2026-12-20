@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -135,6 +134,7 @@ internal fun EditorialTrackRow(
             Text(
                 text = track.title,
                 fontSize = LibraryEditorialTokens.TrackTitleSize,
+                lineHeight = LibraryEditorialTokens.TrackTitleLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isCurrentlyPlaying) primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -143,6 +143,7 @@ internal fun EditorialTrackRow(
             Text(
                 text = if (rank == null) subtitle else track.albumTitle,
                 fontSize = LibraryEditorialTokens.TrackSubtitleSize,
+                lineHeight = LibraryEditorialTokens.TrackSubtitleLineHeight,
                 color = secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -158,8 +159,9 @@ internal fun EditorialTrackRow(
                 if (spec.specText.isNotEmpty()) {
                     Text(
                         text = spec.specText,
-                        fontFamily = if (rank == null) FontFamily.Monospace else EditorialRobotoMono,
+                        fontFamily = EditorialRobotoMono,
                         fontSize = LibraryEditorialTokens.TrackSpecSize,
+                        lineHeight = LibraryEditorialTokens.TrackSpecLineHeight,
                         color = secondary,
                         maxLines = 1,
                     )

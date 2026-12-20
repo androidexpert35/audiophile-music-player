@@ -36,6 +36,18 @@ class LibraryRecentAlbumTest {
     }
 
     @Test
+    fun `synthetic album ids keep same titled albums distinct`() {
+        val albums = listOf(
+            track(1, albumId = -10, album = "Unknown Album", dateAdded = 300),
+            track(2, albumId = -20, album = "Unknown Album", dateAdded = 200),
+            track(3, albumId = -10, album = "Unknown Album", dateAdded = 100),
+        ).toRecentlyAddedAlbums()
+
+        assertEquals(listOf(-10L, -20L), albums.map { it.coverTrack.albumId })
+        assertEquals(listOf(1L, 2L), albums.map { it.coverTrack.id })
+    }
+
+    @Test
     fun `untagged albums fall back to the title and the limit is honoured`() {
         val albums = listOf(
             track(1, albumId = 0, album = "Loose", dateAdded = 3),

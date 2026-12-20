@@ -12,9 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -81,7 +79,7 @@ internal fun SettingsToggleCard(
         ) {
             Text(
                 text = title,
-                style = TextStyle(
+                style = LocalTextStyle.current.copy(
                     fontSize = SettingsEditorialTokens.ToggleTitleSize,
                     lineHeight = SettingsEditorialTokens.ToggleTitleLineHeight,
                     fontWeight = FontWeight.Bold,
@@ -98,7 +96,7 @@ internal fun SettingsToggleCard(
         }
         Text(
             text = description,
-            style = TextStyle(
+            style = LocalTextStyle.current.copy(
                 fontSize = SettingsEditorialTokens.ToggleDescriptionSize,
                 lineHeight = SettingsEditorialTokens.ToggleDescriptionLineHeight,
             ),
@@ -109,11 +107,11 @@ internal fun SettingsToggleCard(
             Text(
                 text = infoLabel,
                 fontSize = SettingsEditorialTokens.ToggleDescriptionSize,
+                lineHeight = SettingsEditorialTokens.ToggleDescriptionLineHeight,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    // 48 dp touch height around the short link text.
-                    .heightIn(min = 48.dp)
+                    .padding(top = SettingsEditorialTokens.ToggleDescriptionGap)
                     .clip(MaterialTheme.shapes.small)
                     .clickable(role = Role.Button, onClick = onInfoClick)
                     .then(
@@ -122,8 +120,7 @@ internal fun SettingsToggleCard(
                         } else {
                             Modifier
                         }
-                    )
-                    .wrapContentHeight(),
+                    ),
             )
         }
         AnimatedVisibility(

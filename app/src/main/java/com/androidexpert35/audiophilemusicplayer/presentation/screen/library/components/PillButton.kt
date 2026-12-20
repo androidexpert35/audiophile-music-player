@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
@@ -46,7 +46,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param leadingIcon Optional icon drawn before the label (full size only).
  * @param compact Whether to use the smaller filter-pill size.
  * @param enabled When `false` the pill is dimmed and ignores taps.
- * @param ensureMinimumTouchTarget Whether to reserve the viewport's system touch target.
  * @param isSelected Selection state exposed to accessibility for toggle-like pills;
  *   `null` for plain action buttons.
  */
@@ -63,7 +62,6 @@ internal fun PillButton(
     compact: Boolean = false,
     isSelected: Boolean? = null,
     enabled: Boolean = true,
-    ensureMinimumTouchTarget: Boolean = false,
 ) {
     val (container, content) = when (style) {
         PillButtonStyle.PRIMARY -> MaterialTheme.colorScheme.primary to LibraryEditorialTokens.OnTeal
@@ -75,10 +73,10 @@ internal fun PillButton(
         }
     }
     val height = if (compact) LibraryEditorialTokens.CompactPillHeight else LibraryEditorialTokens.PillHeight
-    val horizontalPadding = if (compact) {
-        LibraryEditorialTokens.CompactPillHorizontalPadding
-    } else {
-        LibraryEditorialTokens.PillHorizontalPadding
+    val horizontalPadding = when {
+        compact -> LibraryEditorialTokens.CompactPillHorizontalPadding
+        style == PillButtonStyle.OUTLINED -> LibraryEditorialTokens.OutlinedPillHorizontalPadding
+        else -> LibraryEditorialTokens.PillHorizontalPadding
     }
 
     val interaction = if (isSelected != null) {
@@ -94,7 +92,6 @@ internal fun PillButton(
 
     Row(
         modifier = modifier
-            .then(if (ensureMinimumTouchTarget) interaction.minimumInteractiveComponentSize() else Modifier)
             .height(height)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(CircleShape)
@@ -106,7 +103,7 @@ internal fun PillButton(
                     Modifier
                 },
             )
-            .then(if (ensureMinimumTouchTarget) Modifier else interaction)
+            .then(interaction)
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PillIconGap),
@@ -116,7 +113,10 @@ internal fun PillButton(
                 imageVector = leadingIcon,
                 contentDescription = null,
                 tint = content,
-                modifier = Modifier.size(LibraryEditorialTokens.PillIconSize),
+                modifier = Modifier.size(
+                    if (style == PillButtonStyle.OUTLINED) LibraryEditorialTokens.OutlinedPillIconSize
+                    else LibraryEditorialTokens.PillIconSize
+                ),
             )
         }
         Text(
@@ -124,6 +124,7 @@ internal fun PillButton(
             color = content,
             fontSize = if (compact) LibraryEditorialTokens.CompactPillTextSize else LibraryEditorialTokens.PillTextSize,
             fontWeight = if (style == PillButtonStyle.PRIMARY) FontWeight.Bold else FontWeight.SemiBold,
+            letterSpacing = 0.sp,
             maxLines = 1,
         )
     }

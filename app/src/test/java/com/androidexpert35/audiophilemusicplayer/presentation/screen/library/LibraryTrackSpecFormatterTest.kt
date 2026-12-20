@@ -69,17 +69,24 @@ class LibraryTrackSpecFormatterTest {
     }
 
     @Test
-    fun `lossy mp3 snaps the size-based estimate to the nearest encoder rate`() {
-        // 4 min at 320 kbps is 9.6 MB; tags and artwork add ~3 %.
+    fun `lossy mp3 uses indexed bitrate even with large embedded artwork`() {
+        // The total file size suggests 330 kbps, but the encoded audio is 192 kbps.
         val spec = LibraryTrackSpecFormatter.build(
             track(
                 AudioFormat(44_100, 0, 2, AudioCodec.MP3, isLossless = false),
                 durationMs = 240_000L,
                 fileSizeBytes = 9_900_000L,
-            )
+            ).copy(bitrateKbps = 192)
         )
         assertNull(spec.tag)
-        assertEquals("MP3 320k", spec.specText)
+        assertEquals("MP3 192k", spec.specText)
+    }
+
+    @Test
+    fun `mp3 with no indexed bitrate shows only the codec`() {
+        val format = AudioFormat(44_100, 0, 2, AudioCodec.MP3, isLossless = false)
+        val spec = LibraryTrackSpecFormatter.build(track(format, fileSizeBytes = 9_900_000L))
+        assertEquals("MP3", spec.specText)
     }
 
     @Test

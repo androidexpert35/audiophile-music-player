@@ -17,7 +17,7 @@ fun List<Track>.toRecentlyAddedAlbums(limit: Int = LIBRARY_RECENT_ALBUM_LIMIT): 
     val seen = HashSet<String>()
     val albums = ArrayList<LibraryRecentAlbum>(limit)
     for (track in sortedByDescending(Track::dateAdded)) {
-        val key = if (track.albumId > 0L) "id_${track.albumId}" else "title_${track.albumTitle.lowercase()}"
+        val key = if (track.albumId != 0L) "id_${track.albumId}" else "title_${track.albumTitle.lowercase()}"
         if (!seen.add(key)) continue
         albums += LibraryRecentAlbum(
             key = key,

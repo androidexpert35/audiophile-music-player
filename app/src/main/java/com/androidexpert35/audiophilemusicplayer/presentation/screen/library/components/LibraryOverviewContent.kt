@@ -75,7 +75,7 @@ internal fun LibraryOverviewContent(
                     onPlay = { onEvent(LibraryUiEvent.ResumeListening) },
                     onOpen = {
                         onEvent(
-                            if (track.albumId > 0L) LibraryUiEvent.OpenTrackAlbum(track) else LibraryUiEvent.ResumeListening
+                            if (track.albumId != 0L) LibraryUiEvent.OpenTrackAlbum(track) else LibraryUiEvent.ResumeListening
                         )
                     },
                     modifier = pagePadding.padding(top = LibraryEditorialTokens.HeroTopGap),
@@ -103,7 +103,7 @@ internal fun LibraryOverviewContent(
                     LibraryRecentAlbumCard(
                         album = album,
                         // Untagged files have no album screen, so their card is not clickable.
-                        onClick = album.coverTrack.takeIf { it.albumId > 0L }?.let { track ->
+                        onClick = album.coverTrack.takeIf { it.albumId != 0L }?.let { track ->
                             { onEvent(LibraryUiEvent.OpenTrackAlbum(track)) }
                         },
                     )

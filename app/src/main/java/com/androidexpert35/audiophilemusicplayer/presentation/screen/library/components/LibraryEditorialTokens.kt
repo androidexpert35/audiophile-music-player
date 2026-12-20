@@ -48,6 +48,7 @@ internal object LibraryEditorialTokens {
 
     // --- Section headers ---
     val SectionTitleSize = 21.sp
+    val SectionTitleLineHeight = 26.sp
     val SectionTitleLetterSpacing = (-0.4).sp
     val SectionActionSize = 13.sp
     val SectionTopGap = 28.dp
@@ -65,6 +66,8 @@ internal object LibraryEditorialTokens {
     val PillIconSize = 18.dp
     val PillIconGap = 8.dp
     val PillHorizontalPadding = 18.dp
+    val OutlinedPillHorizontalPadding = 17.dp
+    val OutlinedPillIconSize = 17.dp
     val CompactPillHeight = 32.dp
     val CompactPillTextSize = 12.sp
     val CompactPillHorizontalPadding = 12.dp
@@ -75,12 +78,18 @@ internal object LibraryEditorialTokens {
     val TrackRowHeight = 62.dp
     val TrackRowCorner = 14.dp
     val TrackRowInset = 8.dp
+    val AlbumTrackRowHeight = 58.dp
+    val AlbumTrackRowStartPadding = 12.dp
+    val AlbumTrackRowEndPadding = 8.dp
     val TrackRowGap = 12.dp
     val TrackCoverSize = 46.dp
     val TrackCoverCorner = 10.dp
     val TrackTitleSize = 15.sp
+    val TrackTitleLineHeight = 18.sp
     val TrackSubtitleSize = 12.sp
+    val TrackSubtitleLineHeight = 14.sp
     val TrackSpecSize = 11.sp
+    val TrackSpecLineHeight = 13.sp
     val TrackTextGap = 3.dp
     val TrackTrailingGap = 4.dp
     val TrackMenuWidth = 32.dp

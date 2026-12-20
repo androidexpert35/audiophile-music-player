@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import coil3.compose.AsyncImage
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.ArtistDescriptionUiModel
@@ -47,7 +47,9 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun ArtistDescriptionHeroSection(model: ArtistDescriptionUiModel) {
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val titleScrim = AudiophileBlack.copy(alpha = 0.68f)
+    val titleColor = remember(titleScrim) { artworkContrastForeground(titleScrim) }
+    val secondary = AudiophileOnSurfaceVariant
     val minutes = model.totalDurationMs / 60_000
     val duration = if (minutes >= 60) {
         stringResource(R.string.library_duration_hours_minutes, minutes / 60, minutes % 60)
@@ -80,7 +82,8 @@ internal fun ArtistDescriptionHeroSection(model: ArtistDescriptionUiModel) {
                 Brush.verticalGradient(
                     0f to AudiophileBlack.copy(alpha = 0.45f),
                     0.25f to AudiophileBlack.copy(alpha = 0.1f),
-                    0.62f to AudiophileBlack.copy(alpha = 0.55f),
+                    0.50f to titleScrim,
+                    0.70f to AudiophileBlack.copy(alpha = 0.85f),
                     1f to AudiophileBlack,
                 )
             )
@@ -92,11 +95,11 @@ internal fun ArtistDescriptionHeroSection(model: ArtistDescriptionUiModel) {
         ) {
             Text(
                 stringResource(R.string.artist_editorial_overline),
-                color = secondary, fontSize = 11.sp,
+                color = secondary, fontSize = 11.sp, lineHeight = 13.sp,
                 fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp,
             )
             Text(
-                model.artistName, fontSize = LibraryEditorialTokens.TitleSize,
+                model.artistName, color = titleColor, fontSize = LibraryEditorialTokens.TitleSize,
                 fontWeight = FontWeight.ExtraBold, lineHeight = 44.sp,
                 letterSpacing = LibraryEditorialTokens.TitleLetterSpacing,
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -106,7 +109,7 @@ internal fun ArtistDescriptionHeroSection(model: ArtistDescriptionUiModel) {
                     append("$albumCount · $trackCount · $duration · ")
                     withStyle(SpanStyle(color = HiResGold)) { append(quality) }
                 },
-                color = secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                color = secondary, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
             )
         }
     }

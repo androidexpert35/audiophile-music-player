@@ -3,7 +3,6 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.co
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
 /**
@@ -41,6 +41,7 @@ internal fun SectionHeader(
         Text(
             text = title,
             fontSize = LibraryEditorialTokens.SectionTitleSize,
+            lineHeight = LibraryEditorialTokens.SectionTitleLineHeight,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = LibraryEditorialTokens.SectionTitleLetterSpacing,
             color = MaterialTheme.colorScheme.onSurface,
@@ -52,14 +53,13 @@ internal fun SectionHeader(
             Text(
                 text = label,
                 fontSize = LibraryEditorialTokens.SectionActionSize,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    // 48 dp-class touch area around the short link text.
-                    .heightIn(min = 40.dp)
+                    // The click target expands independently of the 26 dp title row.
                     .clip(MaterialTheme.shapes.small)
-                    .clickable(role = Role.Button, onClick = onAction)
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                    .clickable(role = Role.Button, onClick = onAction),
             )
         }
     }

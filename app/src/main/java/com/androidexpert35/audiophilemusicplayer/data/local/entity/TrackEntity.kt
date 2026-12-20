@@ -45,6 +45,7 @@ import androidx.room.PrimaryKey
  *   schema 14, which are reconciled once and then stamped.
  * @property sourceLastModifiedMs Provider modification time of the document when it was indexed,
  *   `0` when unknown. Together with [fileSizeBytes] it lets an unchanged document reuse its tags.
+ * @property bitrateKbps Encoded bitrate in kilobits per second; null before probing, 0 when unknown.
  */
 @Entity(
     tableName = "tracks",
@@ -84,5 +85,6 @@ data class TrackEntity(
     val composer: String? = null,
     val documentKey: String? = null,
     val sourceLastModifiedMs: Long = 0L,
+    val bitrateKbps: Int? = null,
 )
 

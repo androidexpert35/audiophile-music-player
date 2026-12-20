@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.androidexpert35.audiophilemusicplayer.R
@@ -62,7 +62,7 @@ internal fun SettingsPageHeader(
         }
         Text(
             text = title,
-            style = TextStyle(
+            style = LocalTextStyle.current.copy(
                 fontSize = SettingsEditorialTokens.SubPageTitleSize,
                 lineHeight = SettingsEditorialTokens.SubPageTitleLineHeight,
                 fontWeight = FontWeight.ExtraBold,
@@ -77,6 +77,7 @@ internal fun SettingsPageHeader(
             Text(
                 text = it,
                 fontSize = SettingsEditorialTokens.SubPageCaptionSize,
+                lineHeight = SettingsEditorialTokens.SubPageCaptionLineHeight,
                 color = SettingsEditorialTokens.SubtitleColor,
                 modifier = Modifier.padding(top = SettingsEditorialTokens.SubPageCaptionGap),
             )

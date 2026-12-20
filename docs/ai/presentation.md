@@ -160,9 +160,9 @@ scaled unit, and the snackbar and dialogs stay outside the scaled frame.
   `sortedByLibraryTitle()` — the same key as the groups, so groups are contiguous and the row
   order equals the queue order.
 - **Row** `EditorialTrackRow` (62 dp): cover, title, "artista · album", `QualityBadge` (shared
-  `PlayerQualityTag`: gold HI-RES, violet DSD64/128) over a monospace spec from
-  `LibraryTrackSpecFormatter` ("24/96 FLAC", "2,8 MHz", "MP3 320k" — lossy bitrate estimated from
-  size/duration and snapped to common encoder rates), and the ⋮ `TrackOptionsMenu` (which now also
+  `PlayerQualityTag`: gold HI-RES, violet DSD64/128, 16 dp border-inclusive badge height) over a monospace spec from
+  `LibraryTrackSpecFormatter` ("24/96 FLAC", "2,8 MHz", "MP3 320k" — lossy encoded bitrate cached during indexing;
+  only the codec appears when the bitrate is unknown), and the ⋮ `TrackOptionsMenu` (which now also
   offers Like / Unlike). The playing row has an 8 % teal wash, a teal title and `EqualizerBars`
   (static when the animator duration scale is 0). Keep the per-row `derivedStateOf` over the
   playing-id provider and keep list items free of glass/blur.
@@ -178,14 +178,15 @@ Reference: `docs/design/album-editorial/album-mockup.html` and its implementatio
 The album uses the 390 dp `LibraryViewport` with a fixed reference font scale to keep the
 same composition across manufacturer display zoom settings. Roboto and Roboto Mono are
 bundled with their OFL licenses for consistent album typography. The shell bottom inset is
-converted to the scaled unit and the system status-bar inset uses the original density.
+converted to the scaled unit. The cover wash extends behind the transparent system status bar;
+only the foreground list and navigation controls are inset.
 
 - `AlbumEditorialHero` centers the 240 dp artwork, album title and tappable artist.
   `AlbumEditorialBackground` draws a cover-colour wash, while `AlbumEditorialTopBar` keeps
   Back and album overflow actions accessible and reveals the title on scroll.
 - `AlbumEditorialSignalLine` reuses `LibraryTrackSpecFormatter` and `QualityBadge`, including
   mixed-quality counts and separate resolutions within a quality class; `AlbumEditorialActions` uses the shared playback pills.
-- `AlbumEditorialTrackRow` uses disc headers only on multi-disc albums, 52 dp rows,
+- `AlbumEditorialTrackRow` uses disc headers only on multi-disc albums, 58 dp rows,
   selective file specs, a per-row derived playing state, and shared reduced-motion-aware
   equaliser bars and track overflow menus.
 - `AlbumEditorialRelatedSection` reuses the 150 dp `LibraryRecentAlbumCard` with the release
@@ -202,8 +203,11 @@ center the frame at a maximum of 448.5 system dp. Status-bar pixels are converte
 scaled density and the snackbar remains in the original density, outside the viewport.
 
 - `ArtistDescriptionHeroSection` shows the 440 dp portrait with scrim and local album mosaic
-  while the portrait is absent, unavailable or loading. Coil resolves covers at tile size.
-- `ArtistEditorialActions` emits existing play, shuffle and follow events.
+  while the portrait is absent, unavailable or loading. Coil resolves covers at tile size. The
+  title and back control choose their foreground using the minimum black/white contrast over
+  the artwork scrims, independently of the app theme.
+- `ArtistEditorialActions` emits existing play, shuffle and follow events. The action row uses
+  44 dp visual pills and a 10 dp gap. Input hit areas expand independently of their visual geometry.
   Most-played songs reuse the ranked `EditorialTrackRow` and preserve personal listening history.
 - `ArtistEditorialAlbumCarousel` reuses `EditorialAlbumCoverCard`: 150 dp releases with year
   and a consistent whole-album quality badge when available, 120 dp appearances with album artist.
@@ -292,12 +296,14 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
   No audio-path summary card: the engine toggle lives only in "Motore audio e DSP", and
   `SettingsViewModel` only observes state for the row subtitles.
 - **Viewport**: the root and every `SettingsSubPage` sit in `SettingsViewport`, which scales the
-  density by `referenceLayoutScale` (shared with the telemetry sheet: width / 411.43 dp, clamped to
-  0.8–1). Samsung / Oppo default display sizes therefore get the same proportions as the reference
-  phone; the user's font scale, pixel insets and 48 system-dp touch targets are kept and
+  density by `libraryLayoutScale` (width / 390 dp, clamped to 0.8–1.15), the same scale used by
+  the album and artist overview. Samsung / Oppo default display sizes therefore get the same proportions as the
+  Editorial mockups; the user's font scale and pixel insets are kept and
   `LocalShellBottomPadding` is converted to the scaled dp.
 - **Motore audio e DSP**: Riproduzione (Modalità audiofilo) and Effetti audio (SUE, Hi-Res
-  Remaster) as `SettingsToggleCard`s with the same events as before. SUE keeps every description
+  Remaster) as `SettingsToggleCard`s with the same events as before. Switch tracks occupy
+  52 × 32 Editorial dp and descriptions start 6 dp below that row, with the input hit area
+  expanded independently of the visible track. SUE keeps every description
   state and shows codec / profile / failure pills; Hi-Res Remaster shows a pill while
   `SueStatus.isHiResRemasterActive`. `DspInfoDialog` opens from each effect card's link. The
   mockup's SoX VHQ toggle is not shown: no SoX preference or use case exists.

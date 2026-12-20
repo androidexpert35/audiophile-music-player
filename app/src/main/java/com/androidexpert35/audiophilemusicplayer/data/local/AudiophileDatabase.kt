@@ -66,6 +66,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
  *   `library_index_state`, via [MIGRATION_13_14]. Track IDs, liked songs, history, the queue and
  *   playlists are untouched; only the completion row is cleared so the next launch rebuilds the
  *   catalogue from the same granted folders and reconciles every existing ID.
+ * - Version 15: adds encoded bitrate and invalidates the scan completion marker.
  */
 @Database(
     entities = [
@@ -79,7 +80,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
         LyricsCacheEntity::class,
         ImportedPlaylistEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 @TypeConverters(LongListTypeConverter::class, StringListTypeConverter::class)
@@ -377,6 +378,13 @@ abstract class AudiophileDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE library_index_state ADD COLUMN audioPermissionGranted INTEGER NOT NULL DEFAULT 0"
                 )
+                db.execSQL("DELETE FROM library_index_state")
+            }
+        }
+        /** Preserve the catalogue and user data while scheduling a bitrate metadata refresh. */
+        val MIGRATION_14_15: Migration = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tracks ADD COLUMN bitrateKbps INTEGER")
                 db.execSQL("DELETE FROM library_index_state")
             }
         }

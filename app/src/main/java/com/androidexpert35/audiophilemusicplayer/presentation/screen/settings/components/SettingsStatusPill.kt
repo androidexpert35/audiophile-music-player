@@ -17,11 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRobotoMono
 
 /**
  * Live status pill of a [SettingsToggleCard]: a dark capsule with a 6 dp dot and monospace
@@ -57,8 +57,9 @@ internal fun SettingsStatusPill(
         )
         Text(
             text = text,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = EditorialRobotoMono,
             fontSize = SettingsEditorialTokens.StatusPillTextSize,
+            lineHeight = SettingsEditorialTokens.StatusPillLineHeight,
             color = textColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
         )
     }

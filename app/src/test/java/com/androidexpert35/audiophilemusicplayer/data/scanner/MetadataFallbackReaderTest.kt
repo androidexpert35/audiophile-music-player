@@ -24,6 +24,14 @@ class MetadataFallbackReaderTest {
         assertFalse(reader.needsFallback(file))
     }
 
+    @Test
+    fun `given an MP3 without indexed bitrate then fallback is requested`() {
+        val file = sampleFile(year = 2024).copy(mimeType = "audio/mpeg")
+        assertTrue(reader.needsFallback(file))
+        assertFalse(reader.needsFallback(file.copy(bitrateKbps = 192)))
+        assertFalse(reader.needsFallback(file.copy(bitrateKbps = 0)))
+    }
+
     private fun sampleFile(year: Int) = ScannedAudioFile(
         id = 1L,
         title = "Track",

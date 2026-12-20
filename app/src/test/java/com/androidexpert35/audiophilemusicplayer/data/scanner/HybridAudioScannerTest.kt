@@ -118,6 +118,30 @@ class HybridAudioScannerTest {
         }
 
     @Test
+    fun `given a legacy MP3 without bitrate then tags are refreshed even when unchanged`() = runTest {
+        val document = document("a.mp3").copy(mimeType = "audio/mpeg")
+        val previous = entity(document).copy(mimeType = "audio/mpeg", isLossless = false)
+        every { metadataReader.readDocumentTags(any(), any(), any(), any()) } returns tags().copy(bitrateKbps = 192)
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(1, result.documentReads)
+        assertEquals(192, result.files.single().bitrateKbps)
+    }
+
+    @Test
+    fun `given unchanged MP3 with indexed bitrate then the rate is reused`() = runTest {
+        val document = document("a.mp3").copy(mimeType = "audio/mpeg")
+        val previous = entity(document).copy(mimeType = "audio/mpeg", isLossless = false, bitrateKbps = 192)
+
+        val result = scanner.scan(listOf(document), listOf(MAPPED), false, listOf(previous))
+
+        assertEquals(1, result.reusedFromIndex)
+        assertEquals(192, result.files.single().bitrateKbps)
+        verify(exactly = 0) { metadataReader.readDocumentTags(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `given the file changed since indexing then it is read again`() = runTest {
         val document = document("a.flac")
         val previous = entity(document).copy(sourceLastModifiedMs = document.lastModifiedMs - 1)

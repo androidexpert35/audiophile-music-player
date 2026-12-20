@@ -46,6 +46,7 @@ internal object SettingsEditorialTokens {
     val SectionTopGap = 28.dp
     val GroupTitleGap = 12.dp
     val SectionCaptionSize = 12.sp
+    val SectionCaptionLineHeight = 14.sp
     val SectionCaptionGap = 2.dp
 
     // --- Sub-page header ---
@@ -56,6 +57,7 @@ internal object SettingsEditorialTokens {
     val SubPageTitleLineHeight = 36.sp
     val SubPageTitleLetterSpacing = (-0.8).sp
     val SubPageCaptionSize = 13.sp
+    val SubPageCaptionLineHeight = 16.sp
     val SubPageCaptionGap = 4.dp
 
     // --- Groups and rows ---
@@ -67,7 +69,9 @@ internal object SettingsEditorialTokens {
     val TileCorner = 10.dp
     val TileIconSize = 19.dp
     val RowTitleSize = 15.sp
+    val RowTitleLineHeight = 18.sp
     val RowSubtitleSize = 12.sp
+    val RowSubtitleLineHeight = 14.sp
     val RowTextGap = 2.dp
     val ChevronSize = 16.dp
 
@@ -89,6 +93,7 @@ internal object SettingsEditorialTokens {
     val StatusPillTopGap = 12.dp
     val StatusPillMinHeight = 28.dp
     val StatusPillTextSize = 11.sp
+    val StatusPillLineHeight = 14.sp
     val StatusPillDotSize = 6.dp
     val StatusPillGap = 7.dp
 
@@ -98,7 +103,8 @@ internal object SettingsEditorialTokens {
 
     /** Thumb of an unchecked switch (#BCC6D8). */
     val SwitchThumbOff = AudiophileOnSurfaceVariant
-    val SwitchSlotSize = 52.dp
+    val SwitchWidth = 52.dp
+    val SwitchHeight = 32.dp
     val SwitchProgressSize = 24.dp
     val SwitchProgressStroke = 2.5.dp
 }

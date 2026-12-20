@@ -38,8 +38,8 @@ class AlbumEditorialFormatTest {
     @Test
     fun `varying lossy bitrates cannot be presented as one common spec`() {
         val mp3 = AudioFormat(44_100, 0, 2, AudioCodec.MP3, false)
-        val first = track(1, mp3).copy(fileSizeBytes = 1_920_000L)
-        val second = track(2, mp3).copy(fileSizeBytes = 4_800_000L)
+        val first = track(1, mp3).copy(bitrateKbps = 128)
+        val second = track(2, mp3).copy(bitrateKbps = 320)
 
         assertNull(LibraryTrackSpecFormatter.uniformAlbumSpec(listOf(first, second)))
         assertEquals("MP3 128k", LibraryTrackSpecFormatter.uniformAlbumSpec(listOf(first, first)))

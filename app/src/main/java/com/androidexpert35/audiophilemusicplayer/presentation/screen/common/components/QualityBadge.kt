@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -19,6 +19,7 @@ import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerQualityTag
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
 
 /** Tag text size from the Editorial artboards (9 px). */
@@ -34,7 +35,10 @@ private val BadgeLetterSpacing = 0.8.sp
 private val BadgeCorner = 4.dp
 
 /** Horizontal inset of the label inside the outline. */
-private val BadgeHorizontalPadding = 5.dp
+private val BadgeHorizontalPadding = 6.dp
+
+/** The outline is part of the 16 dp badge height. */
+private val BadgeVerticalPadding = 1.dp
 
 /** Outline alpha for the gold Hi-Res tag. */
 private const val HiResBorderAlpha = 0.6f
@@ -64,9 +68,10 @@ internal fun QualityBadge(
     Text(
         text = label,
         style = TextStyle(
-            fontFamily = LocalTextStyle.current.fontFamily,
+            fontFamily = EditorialRoboto,
             fontSize = BadgeTextSize,
             lineHeight = BadgeLineHeight,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             fontWeight = FontWeight.Bold,
             letterSpacing = BadgeLetterSpacing,
         ),
@@ -78,7 +83,7 @@ internal fun QualityBadge(
                 color = color.copy(alpha = borderAlpha),
                 shape = RoundedCornerShape(BadgeCorner),
             )
-            .padding(horizontal = BadgeHorizontalPadding),
+            .padding(horizontal = BadgeHorizontalPadding, vertical = BadgeVerticalPadding),
     )
 }
 

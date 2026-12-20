@@ -109,7 +109,7 @@ data class LibraryUiModel(
      */
     val resumeQueue: List<Track> by lazy {
         val track = resumeTrack ?: return@lazy emptyList()
-        val album = if (track.albumId > 0L) {
+        val album = if (track.albumId != 0L) {
             tracks.filter { it.albumId == track.albumId }.sortedByAlbumOrder()
         } else {
             emptyList()

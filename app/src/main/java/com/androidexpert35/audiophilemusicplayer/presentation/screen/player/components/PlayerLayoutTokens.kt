@@ -107,8 +107,9 @@ internal object PlayerLayoutTokens {
     val TagLetterSpacing = 0.8.sp
     val TagCorner = 4.dp
     val TagBorder = 1.dp
-    val TagPaddingHorizontal = 6.dp
-    val TagPaddingVertical = 2.dp
+    // CSS padding includes an additional 1 dp for the border drawn inside Compose bounds.
+    val TagPaddingHorizontal = 7.dp
+    val TagPaddingVertical = 3.dp
     const val TagBorderAlpha = 0.6f
     val StatusDot = 5.dp
     val StatusDotGap = 5.dp

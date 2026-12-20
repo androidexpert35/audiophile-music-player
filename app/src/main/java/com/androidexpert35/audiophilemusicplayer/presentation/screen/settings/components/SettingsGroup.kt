@@ -42,6 +42,7 @@ internal fun SettingsGroup(
             Text(
                 text = it,
                 fontSize = SettingsEditorialTokens.SectionCaptionSize,
+                lineHeight = SettingsEditorialTokens.SectionCaptionLineHeight,
                 color = SettingsEditorialTokens.CaptionColor,
                 modifier = Modifier.padding(top = SettingsEditorialTokens.SectionCaptionGap),
             )

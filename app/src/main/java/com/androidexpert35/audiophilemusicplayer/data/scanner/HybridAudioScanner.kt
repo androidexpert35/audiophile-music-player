@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
 import com.androidexpert35.audiophilemusicplayer.data.mapper.toScannedAudioFile
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import java.util.concurrent.ConcurrentHashMap
@@ -111,11 +112,14 @@ class HybridAudioScanner @Inject constructor(
             if (row == null) {
                 unpaired += document
             } else {
+                val previous = previousByDocumentKey[document.documentKey]
+                val cachedBitrate = previous?.takeIf { isUnchanged(it, document) }?.bitrateKbps
                 paired += row.copy(
                     contentUri = document.documentUri,
                     documentKey = document.documentKey,
                     sourceLastModifiedMs = document.lastModifiedMs,
                     rootKey = document.folder.rootKey,
+                    bitrateKbps = cachedBitrate,
                     fileSizeBytes = row.fileSizeBytes.takeIf { it > 0L } ?: document.sizeBytes,
                 )
             }
@@ -206,11 +210,15 @@ class HybridAudioScanner @Inject constructor(
      * audio permission this read path may not have). Otherwise correctness wins over the cache.
      */
     private fun canReuse(previous: TrackEntity, document: SafDocument): Boolean =
+        isUnchanged(previous, document) &&
+            (AudioCodec.fromMimeType(previous.mimeType).isLossless || previous.bitrateKbps != null) &&
+            previous.artUri?.startsWith(MEDIA_STORE_URI_PREFIX) != true
+
+    private fun isUnchanged(previous: TrackEntity, document: SafDocument): Boolean =
         document.sizeBytes > 0L &&
             document.lastModifiedMs > 0L &&
             previous.fileSizeBytes == document.sizeBytes &&
-            previous.sourceLastModifiedMs == document.lastModifiedMs &&
-            previous.artUri?.startsWith(MEDIA_STORE_URI_PREFIX) != true
+            previous.sourceLastModifiedMs == document.lastModifiedMs
 
     /**
      * Gives document-read tracks the album ID (and artwork, when they have none) of a

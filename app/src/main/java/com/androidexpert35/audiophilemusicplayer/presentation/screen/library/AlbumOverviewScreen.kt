@@ -130,13 +130,13 @@ fun AlbumOverviewScreen(
         }
     }
 
-    // The transparent container lets the dark app background fill the status bar so
-    // the floating back-button overlay blends seamlessly with the artwork below.
+    // The cover wash extends behind the transparent system status bar.
     AppBaseScreen(
         uiState = uiState,
         onErrorDialogDismiss = viewModel::dismissErrorPopup,
         loadingType = BaseLoadingType.OVERLAY,
         statusBarColor = Color.Transparent,
+        useLightStatusIcons = true,
         containerColor = Color.Transparent,
         content = { model ->
             AlbumOverviewContent(
@@ -170,7 +170,7 @@ private fun AlbumOverviewContent(
     val shellBottomPadding = LocalShellBottomPadding.current
     LibraryViewport(
         shellBottomPadding = shellBottomPadding,
-        modifier = Modifier.fillMaxSize().background(AudiophileBlack).statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().background(AudiophileBlack),
         useSystemFontScale = false,
     ) { scaledShellBottomPadding ->
         ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
@@ -232,7 +232,7 @@ private fun AlbumOverviewContent(
                 // ── Layer 1: Main scrollable content ───────────────────────────────────
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
                     contentPadding = PaddingValues(top = 64.dp, bottom = scaledShellBottomPadding + 24.dp)
                 ) {
                     // Hero — album artwork + title + artist info row
@@ -320,7 +320,7 @@ private fun AlbumOverviewContent(
                     onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },
                     onAddToQueue = { onEvent(AlbumOverviewUiEvent.AddAlbumToQueue) },
                     onAddToPlaylist = { onEvent(AlbumOverviewUiEvent.ShowAlbumPlaylistPicker) },
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                 )
 
                 if (model.playlistPickerTracks.isNotEmpty()) {
