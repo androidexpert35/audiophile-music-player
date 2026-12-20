@@ -158,6 +158,7 @@ class AppShellViewModel @Inject constructor(
             sharedPlaybackFlow.distinctUntilChanged { old, new ->
                 old.currentTrack == new.currentTrack &&
                     old.status == new.status &&
+                    old.playbackRequested == new.playbackRequested &&
                     old.durationMs == new.durationMs
             },
             navigationManager.currentRoute,
@@ -183,17 +184,17 @@ class AppShellViewModel @Inject constructor(
     private fun togglePlayPause() {
         transportJob?.cancel()
         transportJob = viewModelScope.launch(exceptionHandler) {
-            val status = uiState.value.data?.playbackState?.status ?: return@launch
-            when (status) {
-                PlaybackStatus.PLAYING -> pausePlaybackUseCase().onError { error ->
+            val playback = uiState.value.data?.playbackState ?: return@launch
+            when {
+                playback.playbackRequested -> pausePlaybackUseCase().onError { error ->
                     val message = error?.toUserMessage() ?: PlaybackStrings.playbackCommandFailed
                     emitEffect(AppShellUiEffect.PlaybackError(message))
                 }
-                PlaybackStatus.PAUSED -> resumePlaybackUseCase().onError { error ->
+                playback.status == PlaybackStatus.PAUSED || playback.status == PlaybackStatus.BUFFERING -> resumePlaybackUseCase().onError { error ->
                     val message = error?.toUserMessage() ?: PlaybackStrings.playbackCommandFailed
                     emitEffect(AppShellUiEffect.PlaybackError(message))
                 }
-                else -> { /* Idle / Buffering / Error — no-op */ }
+                else -> { /* Idle / Error — no-op */ }
             }
         }
     }

@@ -10,13 +10,15 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  * @property positionMs Current playback position in milliseconds.
  * @property durationMs Total duration of the current track in milliseconds.
  * @property playbackSpeed Current playback speed multiplier (1.0 = normal).
+ * @property playbackRequested Whether playback is requested, including while buffering.
  */
 data class PlaybackState(
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val currentTrack: Track? = null,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
-    val playbackSpeed: Float = 1.0f
+    val playbackSpeed: Float = 1.0f,
+    val playbackRequested: Boolean = status == PlaybackStatus.PLAYING
 ) {
     companion object {
         /** Default idle state when no media is loaded. */

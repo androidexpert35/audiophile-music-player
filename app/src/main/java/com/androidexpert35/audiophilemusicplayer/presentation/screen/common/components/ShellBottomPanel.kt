@@ -143,7 +143,7 @@ internal fun ShellBottomPanel(
                                 Column {
                                     MiniPlayerBar(
                                         track = track,
-                                        playbackStatus = model.playbackState.status,
+                                        playbackRequested = model.playbackState.playbackRequested,
                                         onPlayPauseClick = onPlayPauseClick,
                                         onSkipNextClick = onSkipNextClick,
                                         onMiniPlayerClick = onMiniPlayerClick,

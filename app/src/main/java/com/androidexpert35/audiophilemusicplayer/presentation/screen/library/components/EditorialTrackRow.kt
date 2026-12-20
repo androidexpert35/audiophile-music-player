@@ -97,7 +97,10 @@ internal fun EditorialTrackRow(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(start = if (rank == null) LibraryEditorialTokens.TrackRowInset else 0.dp),
+            .padding(
+                start = LibraryEditorialTokens.TrackRowInset,
+                end = if (rank != null) LibraryEditorialTokens.TrackRowInset else 0.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.TrackRowGap),
     ) {
