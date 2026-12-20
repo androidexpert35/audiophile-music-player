@@ -149,6 +149,10 @@
     <string name="telemetry_output_direct_review_explanation">Direct output is active, but device processing may still alter the signal.</string>
     <string name="telemetry_output_android_managed_explanation">The signal passes through Android’s mixer and may be adapted to the active output.</string>
     <string name="telemetry_output_checking_explanation">Audiophile is waiting for Android to report the active output route.</string>
+    <string name="telemetry_hero_bit_perfect_pcm">Every sample reaches the DAC exactly as it is in the file: no Android mixer, no conversion by the app.</string>
+    <string name="telemetry_hero_native_dsd">The DSD stream reaches the DAC as it is in the file, without going through PCM.</string>
+    <string name="telemetry_hero_bluetooth">This is the format the engine hands to Android. The Bluetooth codec and resolution are chosen by the system and the headphones: the app does not guess them.</string>
+    <string name="telemetry_bluetooth_note">For a bit-perfect path connect a USB DAC: Bluetooth always re-encodes the signal before the headphones.</string>
     <string name="telemetry_pipeline_passthrough">Passthrough</string>
     <string name="telemetry_pipeline_native_decode">Native decode</string>
     <string name="telemetry_pipeline_dsd_transport">DSD transport</string>
