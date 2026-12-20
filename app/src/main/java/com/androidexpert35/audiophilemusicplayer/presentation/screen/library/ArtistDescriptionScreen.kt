@@ -10,16 +10,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.liquidglass.glassCapsule
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRoboto
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +141,8 @@ private fun ArtistDescriptionContent(
 ) {
     val shellBottomPadding = LocalShellBottomPadding.current
 
+    val statusTopPx = WindowInsets.statusBars.getTop(LocalDensity.current)
+
     // Explicit dark background ensures the AMOLED canvas is always visible
     // even when AppBaseScreen renders its Surface as Color.Transparent for the
     // edge-to-edge hero effect, regardless of the system window's default color.
@@ -140,22 +150,26 @@ private fun ArtistDescriptionContent(
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)) {
 
+        LibraryViewport(shellBottomPadding, Modifier.fillMaxSize(), useSystemFontScale = false) { scaledShellBottomPadding ->
+        ProvideTextStyle(TextStyle(fontFamily = EditorialRoboto)) {
+        Box(Modifier.fillMaxSize()) {
+        val statusTop = with(LocalDensity.current) { statusTopPx.toDp() }
         // ── Main scrollable body ───────────────────────────────────────────────
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = shellBottomPadding + 16.dp)
+            contentPadding = PaddingValues(bottom = scaledShellBottomPadding + 16.dp)
         ) {
             // Hero image + action row — the photograph extends beneath the status bar.
             item(key = "hero") {
-                ArtistDescriptionHeroSection(
-                    artistName = model.artistName,
-                    artistImageUrl = model.artistImageUrl,
-                    trackCount = model.allTracks.size,
-                    albumCount = model.albumCount,
-                    isFollowed = model.isFollowed,
-                    onPlayClick = { onEvent(ArtistDescriptionUiEvent.PlayArtist) },
-                    onShuffleClick = { onEvent(ArtistDescriptionUiEvent.ShuffleArtist) },
-                    onFollowClick = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) }
+                ArtistDescriptionHeroSection(model)
+            }
+            item(key = "actions") {
+                AlbumEditorialActions(
+                    isLiked = model.isFollowed,
+                    onPlay = { onEvent(ArtistDescriptionUiEvent.PlayArtist) },
+                    onShuffle = { onEvent(ArtistDescriptionUiEvent.ShuffleArtist) },
+                    onLike = { onEvent(ArtistDescriptionUiEvent.ToggleFollow) },
+                    modifier = Modifier.padding(top = 16.dp),
                 )
             }
 
@@ -231,26 +245,21 @@ private fun ArtistDescriptionContent(
         // Stays at the top-left regardless of the scroll position, matching the
         // Spotify-style approach of floating the navigation action over the hero.
         Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(8.dp)
+            modifier = Modifier.align(Alignment.TopStart)
+                .padding(start = 16.dp, top = statusTop + 12.dp)
+                .size(44.dp)
+                .glassCapsule(MaterialTheme.colorScheme.onSurface)
+                .clickable(role = Role.Button) { onEvent(ArtistDescriptionUiEvent.NavigateBack) },
+            contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                onClick = { onEvent(ArtistDescriptionUiEvent.NavigateBack) },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.artist_description_back_content_description),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.artist_description_back_content_description),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        }
+        }
         }
 
         // ── Snackbar ──────────────────────────────────────────────────────────

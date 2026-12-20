@@ -637,4 +637,6 @@
     <string name="album_editorial_unlike">Unlike album</string>
     <string name="album_editorial_more_by">More by %1$s</string>
     <string name="album_editorial_artist">Artist</string>
+    <string name="artist_editorial_overline">ARTIST</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
 </resources>

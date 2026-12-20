@@ -609,4 +609,6 @@
     <string name="album_editorial_unlike">Rimuovi album dai preferiti</string>
     <string name="album_editorial_more_by">Altro di %1$s</string>
     <string name="album_editorial_artist">Artista</string>
+    <string name="artist_editorial_overline">ARTISTA</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
 </resources>
