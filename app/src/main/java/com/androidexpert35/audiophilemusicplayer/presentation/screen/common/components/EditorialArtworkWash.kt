@@ -1,5 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 
 /**
@@ -45,14 +48,23 @@ internal fun EditorialArtworkWash(
     fallback: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val request = remember(context, artwork) {
-        ImageRequest.Builder(context).data(artwork).build()
+    val hasFallback = fallback != null
+    val request = remember(context, artwork, hasFallback) {
+        // With a fallback the cover fades in over it instead of replacing it in one frame.
+        ImageRequest.Builder(context).data(artwork).apply { if (hasFallback) crossfade(FADE_MILLIS) }.build()
     }
     var isLoaded by remember(artwork) { mutableStateOf(false) }
+    val fallbackAlpha by animateFloatAsState(
+        targetValue = if (isLoaded) 0f else 1f,
+        animationSpec = tween(FADE_MILLIS),
+        label = "EditorialArtworkWashFallback",
+    )
     Box(modifier.background(AudiophileBlack).graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
     }) {
-        if (!isLoaded) fallback?.invoke()
+        if (fallback != null && fallbackAlpha > 0f) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fallbackAlpha }) { fallback() }
+        }
         if (artwork != null) {
             AsyncImage(
                 model = request,
@@ -66,3 +78,6 @@ internal fun EditorialArtworkWash(
         Box(Modifier.fillMaxSize().background(scrim))
     }
 }
+
+/** Cross-fade between the fallback and the loaded cover. */
+private const val FADE_MILLIS = 300

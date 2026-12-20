@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -193,6 +195,7 @@ private fun OutlinedBadge(label: String, accent: Color) {
 }
 
 /** Large format numbers on one baseline, split by a short vertical hairline. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormatRow(parts: List<HeroFormatPart>) {
     val numberStyle = telemetryTextStyle(
@@ -208,7 +211,8 @@ private fun FormatRow(parts: List<HeroFormatPart>) {
         letterSpacing = 0.sp,
         color = AudiophileOnSurfaceVariant,
     )
-    Row(Modifier.testTag(TelemetryFormatRowTag), verticalAlignment = Alignment.CenterVertically) {
+    // Wraps instead of clipping when a large font makes "DSD256 | 11,3 MHz" wider than the column.
+    FlowRow(Modifier.testTag(TelemetryFormatRowTag), itemVerticalAlignment = Alignment.CenterVertically) {
         parts.forEachIndexed { index, part ->
             if (index > 0) {
                 Spacer(

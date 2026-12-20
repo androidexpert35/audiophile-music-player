@@ -64,7 +64,7 @@ internal fun TelemetrySectionHeader(title: String, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TelemetryEditorialTokens.SectionHairlineGap),
     ) {
-        SectionTitle(title, Modifier.semantics { heading() })
+        SectionTitle(title, Modifier.weight(1f, fill = false).semantics { heading() })
         SectionHairline(Modifier.weight(1f))
     }
 }
@@ -103,7 +103,9 @@ internal fun TelemetryDisclosure(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TelemetryEditorialTokens.SectionHairlineGap),
         ) {
-            SectionTitle(title)
+            // The title only takes what is left after the chevron, so large fonts wrap it
+            // instead of pushing the open/closed cue out of the row.
+            SectionTitle(title, Modifier.weight(1f, fill = false))
             SectionHairline(Modifier.weight(1f))
             Icon(
                 imageVector = Icons.Outlined.ExpandMore,

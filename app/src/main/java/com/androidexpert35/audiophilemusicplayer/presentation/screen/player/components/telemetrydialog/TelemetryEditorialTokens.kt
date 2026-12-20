@@ -56,7 +56,8 @@ internal object TelemetryEditorialTokens {
     val FallbackWarmCenterY = 80.dp
     val FallbackWarmRadius = 100.dp
 
-    /** Line heights follow CSS `normal` for Roboto (about 1.17 × the font size) where the mockup sets none. */
+    // Line heights follow CSS `normal` for Roboto (about 1.17 × the font size) where the
+    // mockup sets none.
 
     // --- Content column ---
     /** Horizontal inset of the content. */

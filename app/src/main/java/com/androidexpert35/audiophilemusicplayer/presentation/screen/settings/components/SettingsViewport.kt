@@ -20,7 +20,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRob
  * Samsung, Oppo and other skins default to a larger display size, so a dp is physically bigger and
  * fewer fit across the screen. Inside this frame the density is scaled by [AppViewport],
  * so dp and sp measurements cover the same share of the screen as on the 390 px Editorial mockup. The
- * user's own font-size setting is kept, as `TelemetryViewport` does. The shell bottom padding
+ * user's own font-size setting is kept, as the audio details sheet does. The shell bottom padding
  * (measured in system dp) is converted so it still clears the bottom bar, and the minimum touch
  * target stays 48 system dp. Insets are pixel based and need no conversion.
  *

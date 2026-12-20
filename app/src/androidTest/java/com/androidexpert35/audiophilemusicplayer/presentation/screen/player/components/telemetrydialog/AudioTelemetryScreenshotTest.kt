@@ -20,13 +20,25 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetrySta
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import java.io.File
 import java.io.FileOutputStream
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Renders the audio details sheet in several states and saves top/bottom PNGs for visual review. */
+/**
+ * Renders the audio details sheet in several states and saves top/bottom PNGs for visual review.
+ *
+ * It asserts nothing and writes files, so it only runs when asked for with the instrumentation
+ * argument `telemetryScreenshots=true` (see `docs/ai/testing.md`).
+ */
 class AudioTelemetryScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun onlyWhenRequested() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("telemetryScreenshots") == "true")
+    }
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val flac = AudioFormat(96_000, 24, 2, AudioCodec.FLAC, true)

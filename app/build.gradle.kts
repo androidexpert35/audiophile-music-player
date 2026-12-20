@@ -128,11 +128,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
-    // Liquid Glass panels of the audio-details sheet: backdrop sampling + AGSL lens
-    // refraction (minSdk 33 → full effect on every supported device). Shapes supplies the
-    // continuous-corner RoundedRectangle.
+    // Frosted shell bottom panel (AppShell / ShellBottomPanel): backdrop sampling and blur.
     implementation(libs.backdrop)
-    implementation(libs.kyant.shapes)
 
     // Hilt DI
     implementation(libs.hilt.android)

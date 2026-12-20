@@ -31,18 +31,6 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileTertiary
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
 
-/** How a [TelemetryValueRow] draws its value. */
-internal enum class TelemetryValueStyle {
-    /** 14 sp SemiBold, used by the technical details. */
-    TEXT,
-
-    /** Plain mono 12 sp, used by the DSD rows. */
-    MONO,
-
-    /** Mono 11 sp Medium inside an outline, used by the DSD rate and mode. */
-    BADGE,
-}
-
 /**
  * Label/value row of the technical details and DSD sections: 44 dp minimum height and
  * a 6 % white divider along the bottom.
@@ -106,15 +94,6 @@ internal fun TelemetryValueRow(
             )
         }
     }
-}
-
-/** Which flag a [TelemetryStatusRow] reports; it decides the active colour. */
-internal enum class TelemetryStatusKind {
-    /** Direct playback: part of the signal path, teal when active. */
-    DIRECT_PLAYBACK,
-
-    /** Bit-perfect: gold when confirmed active. */
-    BIT_PERFECT,
 }
 
 /**

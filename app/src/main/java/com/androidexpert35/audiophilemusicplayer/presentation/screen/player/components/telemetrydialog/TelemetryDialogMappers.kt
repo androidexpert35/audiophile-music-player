@@ -143,14 +143,6 @@ internal fun AudioPathStatus.toDisplayLabel(): String = when (this) {
 internal fun isBluetoothRoute(telemetry: AudioTelemetry): Boolean =
     telemetry.bitPerfectDiagnostics?.outputRouteKind == OutputRouteKind.BLUETOOTH
 
-/**
- * One number of the hero's large format row, such as `96` + `kHz` or `DSD128` alone.
- *
- * @property number Value drawn at the large size.
- * @property unit Unit drawn after a space at the small size, or `null` for none.
- */
-internal data class HeroFormatPart(val number: String, val unit: String?)
-
 /** Unit of a sample rate in the hero. */
 private const val UNIT_KHZ = "kHz"
 
@@ -196,8 +188,11 @@ private fun pcmParts(sampleRateHz: Int, bitDepth: Int, locale: Locale): List<Her
 private fun decimal(value: Double, locale: Locale): String =
     DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale)).format(value)
 
-/** Fixed one-bit label of DSD streams in the hero spec line. */
+/** Fixed one-bit label of native DSD streams in the hero spec line. */
 private const val SPEC_ONE_BIT = "1 BIT"
+
+/** Stream family label of DSD carried over PCM (DoP) in the hero spec line. */
+private const val SPEC_DSD = "DSD"
 
 /** Stream family label of PCM output in the hero spec line. */
 private const val SPEC_PCM = "PCM"
@@ -205,7 +200,7 @@ private const val SPEC_PCM = "PCM"
 /**
  * Builds the mono spec line under the hero's format row.
  *
- * Stream family (PCM, or "1 BIT" for DSD sent as DSD), channel layout, the DSD transport
+ * Stream family (PCM, "1 BIT" for native DSD, "DSD" for DoP), channel layout, the DSD transport
  * label and the active device name. Only the fixed technical tokens are uppercase:
  * localized labels and device names keep their case. On Bluetooth the line names the
  * engine output instead of a device, because the final codec format is not reported.
@@ -227,7 +222,8 @@ internal fun heroSpecLine(
     dsdModeLabel: String?,
 ): String {
     val family = when {
-        stream is OutputStreamInfo.Dsd && !stream.isResampled -> SPEC_ONE_BIT
+        stream is OutputStreamInfo.Dsd && stream.outputMode is DsdOutputMode.NativeDsd -> SPEC_ONE_BIT
+        stream is OutputStreamInfo.Dsd && stream.isDoP -> SPEC_DSD
         stream == OutputStreamInfo.Unknown -> null
         else -> SPEC_PCM
     }
@@ -237,26 +233,6 @@ internal fun heroSpecLine(
     val device = deviceName?.takeIf { it.isNotBlank() }
     return listOfNotNull(family, channels, mode, device).joinToString(" · ").ifEmpty { "—" }
 }
-
-/**
- * Colours of the hero badge, the signal-path rail and the output stage for one snapshot.
- *
- * Gold is reserved for bit-perfect evidence (badge and verdict), teal marks a confirmed
- * signal path, lavender marks Bluetooth, and everything else stays neutral.
- *
- * @property isGoldBadge Whether the badge is the gold BIT-PERFECT seal.
- * @property accent Badge outline/text and verdict sentence colour.
- * @property rail Colour of the connecting rail.
- * @property outputRing Ring colour of the output stage circle.
- * @property outputIcon Icon colour of the output stage.
- */
-internal data class TelemetryPathAccents(
-    val isGoldBadge: Boolean,
-    val accent: Color,
-    val rail: Color,
-    val outputRing: Color,
-    val outputIcon: Color,
-)
 
 /** Resolves [TelemetryPathAccents] from the route verdict, following the sheet's colour rule. */
 internal fun pathAccents(telemetry: AudioTelemetry): TelemetryPathAccents {
@@ -291,14 +267,19 @@ internal fun isResamplerPassThrough(telemetry: AudioTelemetry): Boolean =
  * [standardOutputExplanation] (the technical details then hide their own copy of it).
  *
  * Bluetooth always gets its own sentence. The bit-perfect sentences need the confirmed
- * [AudioPathStatus.DIRECT_BIT_PERFECT] verdict: native DSD gets the DSD sentence and PCM
- * the PCM one; DoP and converted DSD fall back to the generic explanation, because their
- * samples travel inside a PCM carrier.
+ * [AudioPathStatus.DIRECT_BIT_PERFECT] verdict *and* the app's own USB driver at unity
+ * software volume: that verdict also covers the Android 14 mixer path, whose HAL may still
+ * resample, and attenuated playback, which no longer keeps source-bit identity (see
+ * `docs/BIT_PERFECT_LIMITATIONS.md` §3–4a). Native DSD gets the DSD sentence and PCM the PCM
+ * one; DoP and converted DSD fall back to the generic explanation, because their samples
+ * travel inside a PCM carrier.
  */
 @StringRes
 internal fun heroSentenceRes(telemetry: AudioTelemetry): Int? {
     if (isBluetoothRoute(telemetry)) return R.string.telemetry_hero_bluetooth
     if (outputVerdict(telemetry) != AudioPathStatus.DIRECT_BIT_PERFECT) return null
+    val diagnostics = telemetry.bitPerfectDiagnostics ?: return null
+    if (!diagnostics.isDirectUsbBypass || !diagnostics.isSoftwareVolumeAtUnity) return null
     return when (val stream = telemetry.streamInfo) {
         is OutputStreamInfo.Dsd -> R.string.telemetry_hero_native_dsd.takeIf {
             stream.outputMode is DsdOutputMode.NativeDsd && !stream.isResampled

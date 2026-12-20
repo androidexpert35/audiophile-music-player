@@ -207,6 +207,24 @@ class TelemetryDialogMappersTest {
     }
 
     @Test
+    fun `attenuated or mixer bit-perfect PCM has no dedicated hero sentence`() {
+        val attenuated = usbDiagnostics.copy(isSoftwareVolumeAtUnity = false)
+        assertNull(heroSentenceRes(usbTelemetry.copy(bitPerfectDiagnostics = attenuated)))
+        val mixer = usbDiagnostics.copy(isDirectUsbBypass = false)
+        assertNull(heroSentenceRes(usbTelemetry.copy(bitPerfectDiagnostics = mixer)))
+        assertNull(heroSentenceRes(usbTelemetry.copy(streamInfo = nativeDsd, bitPerfectDiagnostics = mixer)))
+    }
+
+    @Test
+    fun `spec line of DoP names the DSD family`() {
+        val dop = OutputStreamInfo.Dsd(
+            AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.DoP(176_400),
+            OutputStreamInfo.Dsd.PcmOutput(176_400, 24),
+        )
+        assertEquals("DSD · STEREO · DoP · FiiO K7", heroSpecLine(dop, 2, "FiiO K7", false, "Engine output", "DoP"))
+    }
+
+    @Test
     fun `non bit-perfect verdicts have no dedicated hero sentence`() {
         for (path in AudioPathStatus.entries - AudioPathStatus.DIRECT_BIT_PERFECT) {
             val telemetry = usbTelemetry.copy(bitPerfectDiagnostics = BitPerfectDiagnostics(pathStatus = path))

@@ -249,11 +249,22 @@ class AudioTelemetryDialogTest {
     }
 
     @Test
-    fun bluetoothOutputStageNeverShowsAFormat() {
+    fun usbOutputStageShowsTheFormat() {
+        // Built with the production formatter so the non-breaking spaces match.
+        val format = formatPcmShape(24, 96_000)
+        val formatOnOutputStage = hasText(format, substring = true) and
+            hasAnyAncestor(hasTestTag(TelemetrySignalStageTag + 4))
+        // Positive control: the same matcher finds the format on the USB output stage.
+        show(usb)
+        compose.onAllNodes(formatOnOutputStage, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun bluetoothOutputStageHasNoFormat() {
         show(bluetooth)
         compose.onNodeWithTag(TelemetrySignalStageTag + 4, useUnmergedTree = true).assertExists()
         compose.onAllNodes(
-            hasText("96 kHz · 24 bit", substring = true) and
+            hasText(formatPcmShape(24, 96_000), substring = true) and
                 hasAnyAncestor(hasTestTag(TelemetrySignalStageTag + 4)),
             useUnmergedTree = true,
         ).assertCountEquals(0)

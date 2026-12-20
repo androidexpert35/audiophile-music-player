@@ -15,7 +15,8 @@ Real, committed tests already cover representative logic — follow their style:
 - **Use cases / repositories**: `PlaybackRepositoryImplTest`.
 - **Pure logic**: `TrackArtistParserTest`, `SeekBarStateResolverTest`,
   `PlayerSignalLineFormatterTest`, `PlayerOutputRouteTest`, `PlayerTimeFormatterTest`,
-  `TelemetryDialogMappersTest` (audio-details output verdict and display-zoom layout scale),
+  `TelemetryDialogMappersTest` (audio-details output verdict, hero format row and spec line,
+  hero sentence choice and the gold/teal/lavender colour rule),
   `MediaStoreColumnsTest` (folder-scoped scan query), `MusicFolderRegistryTest` (grant
   take/verify/release, commit failures, selection snapshot, signature),
   `MusicFolderScopeResolverTest` (opaque vs verified MediaStore coordinates),
@@ -40,6 +41,11 @@ Real, committed tests already cover representative logic — follow their style:
   `PlayerTelemetrySheetHost`. Find the signal line by content description with
   `substring = true`: its description is "Audio quality details" plus the visible format.
   Compile it with `:app:compileDebugAndroidTestKotlin`; running it needs a device.
+  `AudioTelemetryScreenshotTest` renders the sheet's USB, Bluetooth, native DSD and resampled
+  states and saves PNGs to the app's external `telemetry-shots/` dir for comparison with
+  `docs/design/audio-details-editorial/`. It has no assertions and is skipped unless run with
+  `-Pandroid.testInstrumentationRunnerArguments.telemetryScreenshots=true` (or
+  `am instrument -e telemetryScreenshots true`); repeat at 360/390/411 dp with `wm size`/`wm density`.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
   `UsbAudioSinkFactoryTest`.
