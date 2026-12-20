@@ -80,7 +80,8 @@ internal fun SearchInputBar(
             .fillMaxWidth()
             .height(SearchEditorialTokens.FieldHeight)
             .focusRequester(focusRequester)
-            .semantics { contentDescription = fieldName },
+            // A description on a filled field could be read instead of the typed text.
+            .semantics { if (query.isEmpty()) contentDescription = fieldName },
         textStyle = textStyle,
         singleLine = true,
         cursorBrush = SolidColor(primary),

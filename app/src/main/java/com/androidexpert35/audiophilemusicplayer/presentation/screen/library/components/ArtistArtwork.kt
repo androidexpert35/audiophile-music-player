@@ -68,7 +68,7 @@ internal fun ArtistArtwork(
     }
 
     val covers = coverAlbums.filter { it.id !in coverlessAlbumIds }
-    val isMosaic = artist.imageUrl.isNullOrBlank() && covers.size >= MOSAIC_COVERS
+    val isMosaic = (artist.imageUrl.isNullOrBlank() || photoFailed) && covers.size >= MOSAIC_COVERS
 
     Box(
         modifier = modifier
