@@ -1,4 +1,4 @@
-package com.androidexpert35.audiophilemusicplayer.presentation.screen.search.components
+package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
 
 /**

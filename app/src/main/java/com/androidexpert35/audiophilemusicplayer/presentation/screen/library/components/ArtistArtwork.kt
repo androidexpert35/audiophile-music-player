@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -37,6 +38,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
  * @param modifier Exact artwork bounds.
  * @param coverAlbums Albums standing in for a missing photo: four or more draw a 2 × 2 mosaic,
  *   fewer draw a single cover, none keeps the person placeholder.
+ * @param hairlineCorner Corner radius of the design hairline around a photo or single cover, which
+ *   the mosaic does not have; `null` draws no hairline.
  */
 @Composable
 internal fun ArtistArtwork(
@@ -44,7 +47,8 @@ internal fun ArtistArtwork(
     shape: Shape,
     onImageRequest: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    coverAlbums: List<Album> = emptyList()
+    coverAlbums: List<Album> = emptyList(),
+    hairlineCorner: Dp? = null
 ) {
     val context = LocalContext.current
     val imageRequest = remember(artist.imageUrl) {
@@ -54,15 +58,21 @@ internal fun ArtistArtwork(
             .build()
     }
 
-    var photoLoaded by remember(artist.imageUrl) { mutableStateOf(false) }
+    // A photo that arrives later fades in over the covers; a known photo never shows them first.
+    val startedWithoutPhoto = remember(artist.id) { artist.imageUrl.isNullOrBlank() }
+    var photoFailed by remember(artist.imageUrl) { mutableStateOf(false) }
     var coverlessAlbumIds by remember(coverAlbums) { mutableStateOf(emptySet<Long>()) }
 
     LaunchedEffect(artist.id, artist.imageUrl) {
         if (artist.imageUrl.isNullOrBlank()) onImageRequest?.invoke()
     }
 
+    val covers = coverAlbums.filter { it.id !in coverlessAlbumIds }
+    val isMosaic = artist.imageUrl.isNullOrBlank() && covers.size >= MOSAIC_COVERS
+
     Box(
         modifier = modifier
+            .then(if (hairlineCorner != null && !isMosaic) Modifier.outerHairline(hairlineCorner) else Modifier)
             .clip(shape)
             .background(MaterialTheme.colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center
@@ -72,8 +82,7 @@ internal fun ArtistArtwork(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onTertiaryContainer
         )
-        val covers = coverAlbums.filter { it.id !in coverlessAlbumIds }
-        if (!photoLoaded && covers.isNotEmpty()) {
+        if ((startedWithoutPhoto || photoFailed) && covers.isNotEmpty()) {
             ArtistAlbumMosaic(
                 albums = covers.take(if (covers.size >= MOSAIC_COVERS) MOSAIC_COVERS else 1),
                 modifier = Modifier.fillMaxSize(),
@@ -89,11 +98,11 @@ internal fun ArtistArtwork(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                onSuccess = { photoLoaded = true }
+                onError = { photoFailed = true }
             )
         }
     }
 }
 
 /** Covers needed to fill the 2 × 2 mosaic. */
-internal const val MOSAIC_COVERS = 4
+private const val MOSAIC_COVERS = 4

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +61,7 @@ internal fun SearchInputBar(
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val fieldName = stringResource(R.string.cd_search_library)
     val shape = RoundedCornerShape(SearchEditorialTokens.FieldCorner)
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
@@ -76,7 +79,8 @@ internal fun SearchInputBar(
         modifier = modifier
             .fillMaxWidth()
             .height(SearchEditorialTokens.FieldHeight)
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .semantics { contentDescription = fieldName },
         textStyle = textStyle,
         singleLine = true,
         cursorBrush = SolidColor(primary),

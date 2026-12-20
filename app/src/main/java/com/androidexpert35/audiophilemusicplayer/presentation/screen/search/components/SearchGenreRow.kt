@@ -38,6 +38,7 @@ import coil3.Image
 import coil3.toBitmap
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistAlbumArtwork
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.outerHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSurfaceContainer
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchGenreTile

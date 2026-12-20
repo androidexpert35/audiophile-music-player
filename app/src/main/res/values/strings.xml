@@ -572,7 +572,6 @@
     <string name="album_added_to_queue_success">Album added to queue: %1$s</string>
     <string name="playlist_album_added_success">“%1$s” added to “%2$s”</string>
     <string name="library_disc_label">Disc %1$d</string>
-    <string name="library_track_number_label">#%1$d</string>
 
     <!-- Library / Player Formatters -->
     <string name="format_file_size_bytes">%1$d %2$s</string>

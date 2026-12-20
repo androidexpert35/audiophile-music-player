@@ -4,12 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -17,7 +19,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
@@ -32,6 +36,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param count Number of items drawn 8 dp after the title on its baseline, or `null` for none.
  * @param countDescription What screen readers say for [count], e.g. "10 results".
  * @param isActionOnBaseline Whether the action shares the title baseline instead of being centred.
+ *   Its touch target then reaches the minimum size by growing upwards, away from the first row.
  */
 @Composable
 internal fun SectionHeader(
@@ -76,6 +81,8 @@ internal fun SectionHeader(
             )
         }
         actionLabel?.let { label ->
+            val growUp = LocalMinimumInteractiveComponentSize.current
+                .let { if (it.isSpecified) it else 48.dp } - SectionActionHeight - SectionActionGrowDown
             Text(
                 text = label,
                 fontSize = LibraryEditorialTokens.SectionActionSize,
@@ -84,11 +91,33 @@ internal fun SectionHeader(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .then(if (isActionOnBaseline) Modifier.alignByBaseline() else Modifier)
+                    .then(if (isActionOnBaseline) Modifier.growUnseen(growUp, SectionActionGrowDown) else Modifier)
                     // The click target expands independently of the 26 dp title row.
                     .clip(MaterialTheme.shapes.small)
-                    .clickable(role = Role.Button, onClick = onAction),
+                    .clickable(role = Role.Button, onClick = onAction)
+                    .then(
+                        if (isActionOnBaseline) {
+                            Modifier.padding(top = growUp, bottom = SectionActionGrowDown)
+                        } else {
+                            Modifier
+                        }
+                    ),
             )
         }
+    }
+}
+
+/** Height of the action text. */
+private val SectionActionHeight = 16.dp
+
+/** Room under the action before the first row of the section begins. */
+private val SectionActionGrowDown = 6.dp
+
+/** Reports the size without [up] and [down], so a larger touch area does not move its neighbours. */
+private fun Modifier.growUnseen(up: Dp, down: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height - up.roundToPx() - down.roundToPx()) {
+        placeable.place(0, -up.roundToPx())
     }
 }
 

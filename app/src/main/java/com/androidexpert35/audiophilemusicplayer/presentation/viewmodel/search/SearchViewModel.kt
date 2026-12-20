@@ -111,7 +111,7 @@ class SearchViewModel @Inject constructor(
     override fun handleEvent(event: SearchUiEvent) {
         when (event) {
             is SearchUiEvent.QueryChanged -> {
-                // Immediately update the displayed query so the OutlinedTextField shows
+                // Immediately update the displayed query so the text field shows
                 // typed characters without waiting for the debounce pipeline to complete.
                 // The queryFlow drives the debounced filter-only work.
                 patchModel { copy(query = event.query) }

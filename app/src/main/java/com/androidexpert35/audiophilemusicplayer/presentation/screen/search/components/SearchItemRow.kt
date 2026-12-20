@@ -27,8 +27,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistAlbumArtwork
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistArtwork
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEditorialTokens
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.MOSAIC_COVERS
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.TrackAlbumArtwork
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.outerHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchRecentItem
 
 /**
@@ -97,19 +97,16 @@ internal fun SearchRecentRow(
     }
 }
 
-/** Round artwork; the design outlines photos and single covers, not the mosaic. */
+/** Round artwork with the design hairline. */
 @Composable
 private fun SearchArtistArtwork(artist: Artist, coverAlbums: List<Album>, onImageRequest: () -> Unit) {
-    val isMosaic = artist.imageUrl.isNullOrBlank() && coverAlbums.size >= MOSAIC_COVERS
-    val size = LibraryEditorialTokens.TrackCoverSize
     ArtistArtwork(
         artist = artist,
         shape = CircleShape,
         onImageRequest = onImageRequest,
-        modifier = Modifier
-            .size(size)
-            .then(if (isMosaic) Modifier else Modifier.outerHairline(size / 2)),
+        modifier = Modifier.size(LibraryEditorialTokens.TrackCoverSize),
         coverAlbums = coverAlbums,
+        hairlineCorner = LibraryEditorialTokens.TrackCoverSize / 2,
     )
 }
 
