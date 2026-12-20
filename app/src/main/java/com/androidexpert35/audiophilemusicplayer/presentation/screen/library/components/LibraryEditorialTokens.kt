@@ -64,6 +64,11 @@ internal object LibraryEditorialTokens {
 
     // --- Pills ---
     val PillHeight = 44.dp
+    val LargePillHeight = 52.dp
+    val LargePillTextSize = 15.sp
+    val LargePillIconSize = 19.dp
+    val LargeOutlinedPillIconSize = 18.dp
+    val LargePillIconGap = 9.dp
     val PillTextSize = 14.sp
     val PillIconSize = 18.dp
     val PillIconGap = 8.dp

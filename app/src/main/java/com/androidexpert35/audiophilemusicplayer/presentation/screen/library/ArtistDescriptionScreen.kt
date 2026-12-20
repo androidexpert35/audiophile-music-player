@@ -193,7 +193,9 @@ private fun ArtistDescriptionContent(
                                     rank = index + 1,
                                     isCurrentlyPlaying = isPlaying,
                                     onClick = { onEvent(ArtistDescriptionUiEvent.PlayTrack(track)) },
-                                    modifier = Modifier.padding(horizontal = LibraryEditorialTokens.PagePadding),
+                                    modifier = Modifier.padding(
+                                        horizontal = LibraryEditorialTokens.PagePadding - LibraryEditorialTokens.TrackRowInset,
+                                    ),
                                 )
                             }
                         }

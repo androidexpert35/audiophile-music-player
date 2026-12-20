@@ -24,6 +24,10 @@ internal object SettingsLineIcons {
     val Folder: ImageVector by lazy {
         lineIcon("Folder", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", 1.9f)
     }
+    val Plus by lazy { lineIcon("Plus", "M12 5v14M5 12h14", 1.9f) }
+    val Bolt by lazy { lineIcon("Bolt", "M13 3L5 14h6l-1 7 8-11h-6z", 1.9f) }
+    val Note by lazy { lineIcon("Note", "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z", 1.9f) }
+    val Retry by lazy { lineIcon("Retry", "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7", 2f) }
     val Sections: ImageVector by lazy { lineIcon("Sections", "M4 6h16M4 12h10M4 18h13", 1.9f) }
     val Queue: ImageVector by lazy { lineIcon("Queue", "M4 6h13M4 11h13M4 16h7M15 14.5v6l5-3z", 1.9f) }
     val Info: ImageVector by lazy {

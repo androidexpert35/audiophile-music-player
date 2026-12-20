@@ -37,7 +37,6 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryTrackSpecFormatter
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerQualityTag
@@ -52,7 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
  * Shows the loaded track and transport controls inside the Editorial floating panel.
  *
  * @param track Indexed track displayed in the row.
- * @param playbackStatus Discrete playback status driving the transport icon.
+ * @param playbackRequested Whether playback is requested, including while buffering.
  * @param onPlayPauseClick Toggles playback.
  * @param onSkipNextClick Advances to the next track.
  * @param onMiniPlayerClick Opens the full player.
@@ -61,7 +60,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
 @Composable
 fun MiniPlayerBar(
     track: Track,
-    playbackStatus: PlaybackStatus,
+    playbackRequested: Boolean,
     onPlayPauseClick: () -> Unit,
     onSkipNextClick: () -> Unit,
     onMiniPlayerClick: () -> Unit,
@@ -126,15 +125,14 @@ fun MiniPlayerBar(
                 }
             }
         }
-        val playing = playbackStatus == PlaybackStatus.PLAYING
         Box(
             Modifier.size(tokens.TransportSize).background(AudiophilePrimary, CircleShape)
                 .clickable(role = Role.Button, onClick = rememberThrottledClick(onClick = onPlayPauseClick)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(if (playing) R.drawable.ic_mini_pause else R.drawable.ic_mini_play),
-                stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
+                painterResource(if (playbackRequested) R.drawable.ic_mini_pause else R.drawable.ic_mini_play),
+                stringResource(if (playbackRequested) R.string.cd_pause else R.string.cd_play),
                 Modifier.size(tokens.PlayIcon), tint = tokens.PlayInk,
             )
         }

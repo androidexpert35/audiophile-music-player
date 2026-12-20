@@ -14,6 +14,7 @@ import com.tony.coreui.presentation.error.UiErrorMapper
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -70,7 +71,10 @@ class OnboardingViewModel @Inject constructor(
 
     private var hasInitialized: Boolean = false
     private val onboardingErrorMapper = uiErrorMapper
-    private var currentFailure: LibraryResourceError? = null
+    private var pendingFolderId: String? = null
+    private var addingFolder = false
+    private var reportInFlight = false
+    private var failureGeneration = 0
 
     init {
         setSuccessState(OnboardingUiModel())
@@ -86,14 +90,19 @@ class OnboardingViewModel @Inject constructor(
             OnboardingUiEvent.RequestPermissionTapped -> emitEffect(OnboardingUiEffect.RequestPermission)
             is OnboardingUiEvent.PermissionResult ->
                 updateDetails { it.copy(audioPermissionGranted = event.granted) }
-            OnboardingUiEvent.AddMusicFolderTapped -> emitEffect(OnboardingUiEffect.PickMusicFolder)
+            OnboardingUiEvent.AddMusicFolderTapped -> {
+                if (!addingFolder && !isIndexingOrReady()) emitEffect(OnboardingUiEffect.PickMusicFolder)
+            }
             is OnboardingUiEvent.MusicFolderPicked -> handleMusicFolderPicked(event.folderId)
             // Not recoverable by retrying the tap, so no retry action is offered and the
             // chooser is never relaunched in a loop; the current step stays as it is.
             OnboardingUiEvent.MusicFolderPickerUnavailable ->
-                showFailure(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE) { }
+                if (!addingFolder && !isIndexingOrReady()) {
+                    showFailure(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE, preserveScan = true)
+                }
             OnboardingUiEvent.ContinueWithSelectedFolders -> continueWithSelectedFolders()
             OnboardingUiEvent.RetryIndexing -> startIndexing()
+            OnboardingUiEvent.RetryFolder -> pendingFolderId?.let(::handleMusicFolderPicked)
             OnboardingUiEvent.ReportBug -> reportBug()
         }
     }
@@ -116,7 +125,7 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch(exceptionHandler) {
             when {
                 !hasMusicFoldersUseCase() -> setStep(OnboardingState.RequiresMusicFolder())
-                isMediaLibraryIndexedUseCase() -> completeOnboarding()
+                isMediaLibraryIndexedUseCase() -> emitEffect(OnboardingUiEffect.NavigateToHome)
                 else -> startIndexing()
             }
         }
@@ -129,36 +138,43 @@ class OnboardingViewModel @Inject constructor(
      * @param folderId Chosen folder identifier, or `null` when the chooser was dismissed.
      */
     private fun handleMusicFolderPicked(folderId: String?) {
+        if (addingFolder || isIndexingOrReady()) return
         if (folderId.isNullOrBlank()) {
-            if (uiState.value.data?.state is OnboardingState.IndexingFailed) return
+            val current = uiState.value.data?.state
+            if (current is OnboardingState.IndexingFailed ||
+                (current is OnboardingState.RequiresMusicFolder && current.failure != null)
+            ) return
             // A dismissed second pick is not a failure: the folders already chosen stay.
             val hasSelection = uiState.value.data?.selectedFolders?.isNotEmpty() == true
             setStep(OnboardingState.RequiresMusicFolder(hasFailedAttempt = !hasSelection))
             return
         }
 
+        addingFolder = true
         viewModelScope.launch(exceptionHandler) {
-            when (val result = addMusicFolderUseCase(folderId)) {
-                is Resource.Success -> setStep(OnboardingState.RequiresMusicFolder())
+            try {
+                when (val result = addMusicFolderUseCase(folderId)) {
+                    is Resource.Success -> setStep(OnboardingState.RequiresMusicFolder())
 
-                is Resource.Error -> {
-                    val failure = result.data as? LibraryResourceError ?: LibraryResourceError.FOLDER_FAILED
-                    setStep(
-                        OnboardingState.RequiresMusicFolder(
-                            hasFailedAttempt = true,
-                            errorMessage = onboardingErrorMapper.mapResourceError(failure).message
-                        )
-                    )
-                    showFailure(failure) { handleMusicFolderPicked(folderId) }
+                    is Resource.Error -> {
+                        val failure = result.data as? LibraryResourceError ?: LibraryResourceError.FOLDER_FAILED
+                        pendingFolderId = folderId.takeIf { failure.isRecoverable }
+                        showFailure(failure)
+                    }
                 }
+            } finally {
+                addingFolder = false
             }
         }
     }
 
     /** Starts the scan once at least one folder is selected. */
     private fun continueWithSelectedFolders() {
+        if (addingFolder || isIndexingOrReady()) return
         viewModelScope.launch(exceptionHandler) {
-            if (hasMusicFoldersUseCase()) {
+            val hasFolders = hasMusicFoldersUseCase()
+            if (addingFolder || isIndexingOrReady()) return@launch
+            if (hasFolders) {
                 startIndexing()
             } else {
                 setStep(OnboardingState.RequiresMusicFolder(hasFailedAttempt = true))
@@ -170,9 +186,8 @@ class OnboardingViewModel @Inject constructor(
      * Starts indexing the local library and publishes progress as immutable UI state.
      */
     private fun startIndexing() {
-        val currentState = uiState.value.data?.state
-        if (currentState is OnboardingState.Scanning) return
-        currentFailure = null
+        if (addingFolder || isIndexingOrReady()) return
+        pendingFolderId = null
 
         setStep(OnboardingState.Scanning(progress = 0f, currentFile = ""))
 
@@ -194,15 +209,7 @@ class OnboardingViewModel @Inject constructor(
                     is Resource.Error -> {
                         indexingFailed = true
                         val failure = resource.data as? LibraryResourceError ?: LibraryResourceError.SCAN_FAILED
-                        // Preserve the reason in the screen itself, including after a dialog
-                        // dismissal. A storage or database failure does not require a new grant.
-                        setStep(
-                            OnboardingState.IndexingFailed(
-                                onboardingErrorMapper.mapResourceError(failure).message,
-                                canRetry = failure.isRecoverable
-                            )
-                        )
-                        showFailure(failure, ::startIndexing)
+                        showFailure(failure, scan = true)
                     }
                 }
             }
@@ -213,36 +220,61 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    private fun showFailure(failure: LibraryResourceError, retry: () -> Unit) {
-        currentFailure = failure
-        // CoreUI preserves the current model and shows the dialog only without a state callback.
-        handleError(
-            errorObject = failure,
-            retryAction = retry.takeIf { failure.isRecoverable }
-        )
+    private fun isIndexingOrReady(): Boolean {
+        val current = uiState.value.data?.state
+        return current is OnboardingState.Scanning || current == OnboardingState.Completed
+    }
+
+    private fun showFailure(
+        error: LibraryResourceError,
+        scan: Boolean = false,
+        preserveScan: Boolean = false,
+    ) {
+        val failure = OnboardingFailure(error, onboardingErrorMapper.mapResourceError(error).message)
+        val current = uiState.value.data?.state
+        if (error == LibraryResourceError.FOLDER_PICKER_UNAVAILABLE) pendingFolderId = null
+        val step = when {
+            scan -> OnboardingState.IndexingFailed(failure)
+            preserveScan && current is OnboardingState.IndexingFailed -> current.copy(failure = failure)
+            else -> OnboardingState.RequiresMusicFolder(true, failure)
+        }
+        failureGeneration++
+        updateModel { it.copy(state = step, reportFailure = null, preparingReport = reportInFlight) }
     }
 
     private fun reportBug() {
-        val failure = currentFailure ?: return
         val model = uiState.value.data ?: return
-        if (model.preparingReport) return
+        val failure = when (val step = model.state) {
+            is OnboardingState.RequiresMusicFolder -> step.failure
+            is OnboardingState.IndexingFailed -> step.failure
+            else -> null
+        } ?: return
+        if (reportInFlight) return
+        reportInFlight = true
+        val generation = failureGeneration
         updateUiData(model.copy(preparingReport = true, reportFailure = null))
         viewModelScope.launch(exceptionHandler) {
-            val result = reportBugUseCase(failure)
-            uiState.value.data?.let {
-                updateUiData(it.copy(
-                    preparingReport = false,
-                    reportFailure = (result as? Resource.Error)?.let { error ->
-                        onboardingErrorMapper.mapResourceError(error.data).message
-                    }
-                ))
+            try {
+                val result = reportBugUseCase(failure.error)
+                updateDetails {
+                    it.copy(reportFailure = if (generation == failureGeneration) {
+                        (result as? Resource.Error)?.let { error ->
+                            onboardingErrorMapper.mapResourceError(error.data).message
+                        }
+                    } else null)
+                }
+            } finally {
+                reportInFlight = false
+                updateDetails { it.copy(preparingReport = false) }
             }
         }
     }
 
     /** Replaces the current step while keeping the folder list and permission flag. */
     private fun setStep(state: OnboardingState) {
-        updateModel { it.copy(state = state) }
+        failureGeneration++
+        pendingFolderId = null
+        updateModel { it.copy(state = state, reportFailure = null, preparingReport = reportInFlight) }
     }
 
     private fun updateModel(transform: (OnboardingUiModel) -> OnboardingUiModel) {
@@ -259,8 +291,12 @@ class OnboardingViewModel @Inject constructor(
     }
 
     /** Marks the flow as completed and asks the host to navigate into the main app graph. */
-    private fun completeOnboarding() {
+    private suspend fun completeOnboarding() {
         setStep(OnboardingState.Completed)
+        delay(READY_PAUSE_MS)
         emitEffect(OnboardingUiEffect.NavigateToHome)
+    }
+    private companion object {
+        const val READY_PAUSE_MS = 1_200L
     }
 }

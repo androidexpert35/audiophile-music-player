@@ -245,7 +245,8 @@ class PlaybackController @Inject constructor(
                 currentTrack = track,
                 positionMs = 0L,
                 durationMs = track.durationMs,
-                playbackSpeed = ctrl.playbackParameters.speed
+                playbackSpeed = ctrl.playbackParameters.speed,
+                playbackRequested = true
             )
             ctrl.prepare()
             ctrl.play()
@@ -678,7 +679,8 @@ class PlaybackController @Inject constructor(
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             stopPositionTicker()
             _playbackState.value = _playbackState.value.copy(
-                status = PlaybackStatus.ERROR
+                status = PlaybackStatus.ERROR,
+                playbackRequested = false
             )
             Log.e(TAG, "Player error: ${error.message}")
         }
@@ -703,7 +705,9 @@ class PlaybackController @Inject constructor(
             currentTrack = currentTrack,
             positionMs = ctrl.currentPosition.coerceAtLeast(0),
             durationMs = resolveDurationMs(ctrl, currentTrack),
-            playbackSpeed = ctrl.playbackParameters.speed
+            playbackSpeed = ctrl.playbackParameters.speed,
+            playbackRequested = ctrl.playWhenReady && resolvedStatus != PlaybackStatus.IDLE &&
+                ctrl.playerError == null
         )
     }
 

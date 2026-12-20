@@ -5,7 +5,7 @@
     <string name="bug_report_no_email">Nessuna app email compatibile trovata. Installa o abilita un’app email, poi premi di nuovo Segnala bug. Puoi anche inviare il codice di errore a developer@antoniocirielli.it.</string>
     <string name="bug_report_failed">Non è stato possibile preparare il report o aprire l’app email. Premi Segnala bug per riprovare, oppure invia il codice di errore a developer@antoniocirielli.it.</string>
     <string name="bug_report_email_body">Ciao, ho riscontrato l’errore %1$d durante la configurazione della libreria musicale.\n\nCosa stavo facendo:\n\n\nL’allegato contiene il codice di errore, le versioni dell’app e del dispositivo e la diagnostica recente della libreria di questa app. Controlla questa email e premi Invia per inviare la segnalazione.</string>
-    <string name="library_error_title">Errore: %1$d</string>
+    <string name="library_error_title">Errore %1$d</string>
     <string name="library_error_unsupported_folder">Questa posizione non può essere scansionata. Scegli una cartella musicale nella memoria interna o su una scheda SD dal selettore di cartelle di sistema.</string>
     <string name="library_error_folder_permission">L’accesso a questa cartella non è stato concesso. Selezionala di nuovo e autorizza l’accesso quando richiesto.</string>
     <string name="library_error_folder_save">Non è stato possibile salvare la cartella selezionata. Verifica che il telefono abbia spazio libero, poi riprova.</string>
@@ -19,8 +19,7 @@
     <string name="library_error_folder_picker_unavailable">Non è stato possibile aprire il selettore di cartelle di sistema. Verifica che l’app di sistema File sia attiva, poi riprova.</string>
     <string name="bug_report_action">Segnala bug</string>
     <string name="error_retry_action">Riprova</string>
-    <string name="onboarding_scan_failed_title">Scansione della libreria interrotta</string>
-    <string name="onboarding_scan_failed_message">Riprova la scansione delle cartelle salvate. Se la musica è su una scheda SD o unità USB, verifica che sia collegata e accessibile. Puoi anche scegliere un’altra cartella musicale.</string>
+    <string name="onboarding_scan_failed_title">Scansione\ninterrotta</string>
     <string name="app_name">Audiophile Music Player</string>
 
     <!-- Common -->
@@ -54,26 +53,22 @@
     <string name="action_close">Chiudi</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_optional_message">Facoltativo: consentire l’accesso a musica e audio permette alle scansioni della memoria interna e delle schede SD di riutilizzare i tag di Android, ed è più veloce. Libreria e riproduzione funzionano anche senza.</string>
-    <string name="onboarding_permission_optional_action">Consenti scansione più veloce</string>
-    <string name="onboarding_folder_picker_hint">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music. Puoi aggiungere altre cartelle.</string>
-    <plurals name="onboarding_selected_folders_count">
-        <item quantity="one">%1$d cartella selezionata</item>
-        <item quantity="other">%1$d cartelle selezionate</item>
-    </plurals>
-    <string name="onboarding_continue_action">Continua con le cartelle selezionate</string>
+    <string name="onboarding_permission_optional_message">Se consenti l’accesso a musica e audio, la scansione riutilizza i tag già letti da Android. Libreria e riproduzione funzionano anche senza.</string>
+    <string name="onboarding_permission_optional_action">Consenti accesso</string>
+    <string name="onboarding_folder_picker_hint">Se «Usa questa cartella» è disattivato, apri una sottocartella come Music.</string>
+    <string name="onboarding_continue_action">Continua</string>
     <string name="onboarding_add_another_folder_action">Aggiungi un’altra cartella</string>
-    <string name="onboarding_folder_title">Indica ad Audiophile dove si trova la tua musica</string>
-    <string name="onboarding_folder_message">Scegli la cartella che contiene i tuoi album. Audiophile indicizza solo ciò che selezioni, così note vocali e suoni delle app restano fuori dalla libreria — e i file DSD (.dsf / .dff) diventano leggibili, cosa che Android non consente in nessun altro modo.</string>
+    <string name="onboarding_folder_title">La tua musica\nparte da qui</string>
+    <string name="onboarding_folder_message">Scegli la cartella con i tuoi album. Audiophile indicizza solo ciò che selezioni: note vocali e suoni delle app restano fuori, e i file DSD diventano leggibili.</string>
     <string name="onboarding_folder_action">Scegli cartella musicale</string>
     <string name="onboarding_folder_required">Audiophile ha bisogno di almeno una cartella per costruire la libreria. Puoi aggiungerne altre in seguito dalle Impostazioni.</string>
-    <string name="onboarding_scanning_title">Indicizzazione della tua libreria ad alta risoluzione…</string>
-    <string name="onboarding_scanning_message">Stiamo analizzando l’audio locale e memorizzando album, artisti e brani per offrirti una navigazione più rapida.</string>
+    <string name="onboarding_scanning_title">Indicizzazione\nin corso</string>
+    <string name="onboarding_scanning_message">Leggiamo album, artisti e brani dalle cartelle che hai scelto.</string>
     <string name="onboarding_scanning_progress">%1$d%% completato</string>
     <string name="onboarding_scanning_preparing">Stiamo preparando il tuo catalogo locale…</string>
-    <string name="onboarding_completed_title">Libreria pronta</string>
-    <string name="onboarding_completed_message">La tua raccolta è stata indicizzata ed è pronta per l’esperienza di ascolto principale.</string>
-    <string name="onboarding_retry_action">Riprova l’indicizzazione</string>
+    <string name="onboarding_completed_title">Libreria\npronta</string>
+    <string name="onboarding_completed_message">La tua raccolta è indicizzata. Si apre tra un istante.</string>
+    <string name="onboarding_retry_action">Riprova</string>
 
     <!-- Search -->
     <string name="search_placeholder">Artisti, album, brani…</string>
@@ -618,4 +613,10 @@
     <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
     <string name="artist_editorial_follow">Aggiungi artista ai preferiti</string>
     <string name="artist_editorial_unfollow">Rimuovi artista dai preferiti</string>
+    <string name="onboarding_selected_folders_title">Le tue cartelle</string>
+    <string name="onboarding_selected_folders_message">Nella libreria entra solo la musica che si trova qui.</string>
+    <string name="onboarding_permission_section">Scansione più veloce</string>
+    <string name="onboarding_permission_optional_prefix">Facoltativa.</string>
+    <string name="onboarding_folder_failed_title">Cartella\nnon aggiunta</string>
+    <string name="onboarding_choose_another_folder">Scegli un’altra cartella</string>
 </resources>
