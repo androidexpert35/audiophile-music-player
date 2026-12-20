@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Motore audio e DSP — Editorial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+  <div style="position: relative; box-sizing: border-box; padding: 52px 16px 0; display: flex; flex-direction: column">
+
+    <a href="Settings.dc.html" aria-label="Indietro" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #F4F7FF; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 14px 0 0; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.8px">Motore audio e DSP</h1>
+    <span style="margin-top: 4px; font-size: 13px; color: #BCC6D8">Come il segnale arriva alle tue cuffie</span>
+
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column">
+        <h2 style="margin: 28px 0 0; font-size: 21px; line-height: 26px; font-weight: 800; letter-spacing: -0.4px">{{s.title}}</h2>
+        <span style="margin-top: 2px; font-size: 12px; color: #9EA7B8">{{s.caption}}</span>
+        <sc-for list="{{s.cards}}" as="c" hint-placeholder-count="2">
+          <div style="margin-top: 12px; border-radius: 20px; padding: 16px; background: rgba(30,36,48,0.55); border: 1px solid {{c.border}}; display: flex; flex-direction: column">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="flex: 1; font-size: 16px; line-height: 22px; font-weight: 700">{{c.title}}</span>
+              <button role="switch" aria-checked="{{c.on}}" aria-label="{{c.title}}" onClick="{{c.toggle}}" style="width: 52px; height: 32px; border-radius: 16px; position: relative; flex: 0 0 52px; background: {{c.trackColor}}">
+                <span aria-hidden="true" style="position: absolute; top: 4px; width: 24px; height: 24px; border-radius: 12px; background: {{c.thumbColor}}; {{c.thumbPos}}"></span>
+              </button>
+            </div>
+            <p style="margin: 6px 0 0; font-size: 13px; line-height: 19px; color: #BCC6D8">{{c.desc}}</p>
+            <sc-if value="{{c.status}}" hint-placeholder-val="{{ true }}">
+              <span style="margin-top: 12px; align-self: flex-start; min-height: 28px; padding: 0 10px; border-radius: 14px; display: flex; align-items: center; gap: 7px; background: rgba(9,11,16,0.6); font-family: 'Roboto Mono', monospace; font-size: 11px; color: #F4F7FF">
+                <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #6AE7D4"></span>{{c.status}}
+              </span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 180px; background: linear-gradient(180deg, rgba(9,11,16,0) 0%, rgba(9,11,16,0.85) 55%, #090B10 100%)"></div>
+
+  <!-- Liquid Glass shell, Settings tab active -->
+  <div style="position: absolute; left: 10px; right: 10px; bottom: 14px; padding: 6px; border-radius: 30px; background: rgba(30,36,48,0.62); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 16px 40px rgba(0,0,0,0.5); backdrop-filter: blur(24px); display: flex; flex-direction: column; gap: 4px">
+    <div style="height: 56px; padding: 0 6px; display: flex; align-items: center; gap: 12px">
+      <div role="img" aria-label="Copertina di Night Sessions" style="width: 44px; height: 44px; border-radius: 10px; overflow: hidden; position: relative; background: #17284A">
+        <div style="position: absolute; right: -10px; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: #D3A04A"></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nocturne in Blue</span>
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #BCC6D8"><span style="color: #F0C96C; font-weight: 700; letter-spacing: 0.6px; font-size: 9px">HI-RES</span>Aria Lenz · 24/96</span>
+      </div>
+      <button aria-label="Pausa" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: #6AE7D4; color: #06231F">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"></rect><rect x="14" y="5" width="4" height="14" rx="1.2"></rect></svg>
+      </button>
+      <button aria-label="Brano successivo" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.8a.8.8 0 0 0 0-1.4L6.7 5.5a.8.8 0 0 0-1.2.7z"></path><rect x="16.8" y="5.5" width="2.2" height="13" rx="1.1"></rect></svg>
+      </button>
+    </div>
+    <nav aria-label="Navigazione principale" style="height: 52px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center">
+      <a href="Editorial.dc.html" aria-label="Libreria" style="width: 88px; height: 46px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14.5"></path></svg>
+      </a>
+      <a href="#" aria-label="Cerca" style="width: 88px; height: 46px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      </a>
+      <a href="Settings.dc.html" aria-current="page" aria-label="Impostazioni" style="width: 88px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; background: rgba(244,247,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); color: #6AE7D4">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>
+      </a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { audiophile: true, sox: true, sue: false, remaster: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const card = (key, title, onDesc, offDesc, status) => {
+      const on = !!s[key];
+      return {
+        title, on,
+        desc: on ? onDesc : offDesc,
+        status: on ? status : '',
+        border: on ? 'rgba(106,231,212,0.28)' : 'rgba(255,255,255,0.08)',
+        trackColor: on ? '#6AE7D4' : '#303848',
+        thumbColor: on ? '#06231F' : '#BCC6D8',
+        thumbPos: on ? 'left: 24px' : 'left: 4px',
+        toggle: () => this.setState({ [key]: !on })
+      };
+    };
+    return {
+      sections: [
+        { title: 'Riproduzione', caption: 'Il percorso del segnale dal file al DAC', cards: [
+          card('audiophile', 'Modalità audiofilo',
+            'Il motore interno di Audiophile sostituisce quello di Android. Con un DAC USB, Android viene bypassato e il segnale bit-perfect arriva diretto al DAC.',
+            'Pipeline standard ExoPlayer. Meno CPU e più autonomia; il routing bit-perfect è disattivato.',
+            'Bit-perfect · USB DAC diretto'),
+          card('sox', 'Resampler SoX VHQ',
+            'Ricampionamento software di alta qualità alla frequenza nativa del DAC. Viene bypassato quando le frequenze coincidono già.',
+            'Il resampling software è disattivato: i campioni passano alla loro frequenza originale.',
+            '44,1 kHz → 96 kHz · VHQ')
+        ] },
+        { title: 'Effetti audio', caption: 'Modificano il segnale: attivali solo se ti servono', cards: [
+          card('sue', 'Lossy Audio Restoration',
+            'Ricostruisce le armoniche e la spazialità perse durante la compressione lossy. I file lossless restano intatti.',
+            'Disabilitato. Attivalo per ricostruire armoniche e spazialità perse nella compressione lossy.',
+            'Attivo solo sui file lossy'),
+          card('remaster', 'Hi-Res Dynamic Remaster',
+            'Espande delicatamente la dinamica e sovracampiona le sorgenti lossless fino a 96 kHz; le tracce già hi-res restano intatte.',
+            'Disabilitato. Espande la dinamica e porta le sorgenti lossless fino a 96 kHz.',
+            'Lossless → 96 kHz')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

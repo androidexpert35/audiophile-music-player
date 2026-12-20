@@ -1,0 +1,27 @@
+<!-- Sleeve and record of the empty Search, from search-empty-mockup.html. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="132dp"
+    android:height="92dp"
+    android:viewportWidth="132"
+    android:viewportHeight="92">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF3B4558"
+        android:strokeWidth="1.5"
+        android:pathData="M44,46a40,40 0 1,0 80,0a40,40 0 1,0 -80,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2A3242"
+        android:strokeWidth="1.5"
+        android:pathData="M55,46a29,29 0 1,0 58,0a29,29 0 1,0 -58,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF3B4558"
+        android:strokeWidth="1.5"
+        android:pathData="M72,46a12,12 0 1,0 24,0a12,12 0 1,0 -24,0" />
+    <path
+        android:fillColor="#FF12161F"
+        android:strokeColor="#FF3B4558"
+        android:strokeWidth="1.5"
+        android:pathData="M13,3h62a12,12 0 0,1 12,12v62a12,12 0 0,1 -12,12h-62a12,12 0 0,1 -12,-12v-62a12,12 0 0,1 12,-12z" />
+</vector>

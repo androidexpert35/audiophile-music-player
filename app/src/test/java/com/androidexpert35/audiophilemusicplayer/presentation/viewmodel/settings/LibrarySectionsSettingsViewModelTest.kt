@@ -37,7 +37,7 @@ class LibrarySectionsSettingsViewModelTest {
     private val navigationManager = FakeNavigationManager()
 
     private val preferencesFlow = MutableStateFlow(LibraryDisplayPreferences())
-    private val orderFlow = MutableStateFlow(LibraryContentType.entries.map { it.name })
+    private val orderFlow = MutableStateFlow(LibraryContentType.orderableEntries.map { it.name })
 
     @Test
     fun `given default preferences when observed then every section is listed visible in saved order`() = runTest {
@@ -47,10 +47,10 @@ class LibrarySectionsSettingsViewModelTest {
 
         val rows = viewModel.uiState.value.data?.rows
         assertEquals(
-            LibraryContentType.entries.toList(),
+            LibraryContentType.orderableEntries.toList(),
             rows?.map { it.section }
         )
-        assertEquals(List(LibraryContentType.entries.size) { true }, rows?.map { it.isVisible })
+        assertEquals(List(LibraryContentType.orderableEntries.size) { true }, rows?.map { it.isVisible })
     }
 
     @Test

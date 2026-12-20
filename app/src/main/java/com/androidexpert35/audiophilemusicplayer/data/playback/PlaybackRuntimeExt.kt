@@ -2,6 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.data.playback
 
 import android.os.Handler
 import android.os.Looper
+import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelinePathReport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -36,6 +37,21 @@ internal const val AUDIPHILE_PATH_TAG = "AudiophilePath"
  * has a single definition and cannot drift between the two consumers.
  */
 internal const val USB_CLASS_AUDIO_SENTINEL = 1
+
+/**
+ * Tells whether this report comes from the custom libusb sink that drives the USB DAC
+ * directly, bypassing AudioFlinger — the product's definition of bit-perfect output.
+ *
+ * Shared by [AudioPathValidator] and [AudioTelemetryCollector] so the route verdict and
+ * the telemetry flag can never disagree about what counts as direct USB bypass.
+ *
+ * @return `true` for a FLAG_DIRECT report with no AudioTrack session routed to the
+ *   [USB_CLASS_AUDIO_SENTINEL] device type.
+ */
+internal fun PipelinePathReport.isCustomUsbSinkReport(): Boolean =
+    usedDirectFlag &&
+        audioSessionId == 0 &&
+        routedDeviceType == USB_CLASS_AUDIO_SENTINEL
 
 // ── Shared timing constants ──────────────────────────────────────────────────
 

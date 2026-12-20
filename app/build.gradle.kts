@@ -26,9 +26,12 @@ android {
     namespace = "com.androidexpert35.audiophilemusicplayer"
     // CI uses an NDK already installed on the hosted runner. Local builds keep the AGP default.
     providers.gradleProperty("ciNdkVersion").orNull?.let { ndkVersion = it }
+    // Compose 1.13.1 (BOM 2026.12) and the Liquid Glass backdrop library used by the
+    // audio-details sheet declare minCompileSdk 37.2 in their AAR metadata. Only the
+    // compile SDK moves: targetSdk/minSdk — and runtime behaviour — are unchanged.
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        version = release(37) {
+            minorApiLevel = 2
         }
     }
 
@@ -39,11 +42,11 @@ android {
 
         // ── Versioning (single source of truth) ──
         // Bump these three values for each release; versionCode is derived automatically.
-        val major = 1
-        val minor = 5
-        val patch = 1
+        val major = 2
+        val minor = 0
+        val patch = 0
         versionCode = major * 10000 + minor * 100 + patch   // e.g. 1.2.3 → 10203
-        versionName = "$major.$minor.$patch"
+        versionName = "$major.$minor.$patch-RC"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -125,6 +128,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
+    // Frosted shell bottom panel (AppShell / ShellBottomPanel): backdrop sampling and blur.
+    implementation(libs.backdrop)
+
     // Hilt DI
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -180,4 +186,18 @@ dependencies {
     // Debug
     implementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Hilt 2.59 bundles kotlin-metadata-jvm 2.3.x, which cannot read the Kotlin 2.4 class
+// metadata of kotlin-stdlib 2.4.21 (pulled in by the Liquid Glass backdrop library):
+// "maximum supported version is 2.3.0". Align it for every processor classpath (KSP and
+// Hilt's own aggregation/Java compile steps). Drop this once Kotlin and Hilt move past it.
+val pinnedKotlinMetadataJvm = libs.versions.kotlinMetadataJvm.get()
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(pinnedKotlinMetadataJvm)
+            because("Hilt's bundled kotlin-metadata-jvm cannot read Kotlin 2.4 metadata")
+        }
+    }
 }

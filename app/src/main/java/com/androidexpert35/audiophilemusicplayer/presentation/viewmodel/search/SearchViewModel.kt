@@ -2,32 +2,47 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search
 
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.di.DefaultDispatcher
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
-import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.RecentSearch
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.RecentSearchKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Artist
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.isUnknownArtistName
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearRecentSearchesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetAlbumsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetArtistImageUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetArtistsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetTracksUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObservePlaybackStateUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveRecentSearchesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTrackUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentSearchUseCase
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.overlay.PlayerOverlayManager
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.common.PlaybackStrings
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
 import com.tony.coreui.data.strings.StringResolver
 import com.tony.coreui.domain.resource.Resource
 import com.tony.coreui.domain.resource.fold
+import com.tony.coreui.domain.resource.getOrNull
 import com.tony.coreui.presentation.error.UiErrorMapper
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 
@@ -44,6 +59,11 @@ import javax.inject.Inject
  * @property getArtistsUseCase Retrieves all indexed artists.
  * @property getArtistImageUseCase Resolves and caches images for visible artist results.
  * @property playTrackUseCase Starts playback of a selected track within a queue.
+ * @property observePlaybackStateUseCase Live playback snapshots used to highlight the active row.
+ * @property observeRecentSearchesUseCase Streams the items opened from Search, latest first.
+ * @property recordRecentSearchUseCase Remembers an item opened from Search.
+ * @property clearRecentSearchesUseCase Empties the recent searches.
+ * @property defaultDispatcher Dispatcher that indexes the catalogue off the main thread.
  * @constructor Creates the ViewModel with required domain use cases and navigation manager.
  */
 @HiltViewModel
@@ -53,6 +73,11 @@ class SearchViewModel @Inject constructor(
     private val getArtistsUseCase: GetArtistsUseCase,
     private val getArtistImageUseCase: GetArtistImageUseCase,
     private val playTrackUseCase: PlayTrackUseCase,
+    private val observePlaybackStateUseCase: ObservePlaybackStateUseCase,
+    private val observeRecentSearchesUseCase: ObserveRecentSearchesUseCase,
+    private val recordRecentSearchUseCase: RecordRecentSearchUseCase,
+    private val clearRecentSearchesUseCase: ClearRecentSearchesUseCase,
+    @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
     uiErrorMapper: UiErrorMapper,
@@ -64,9 +89,10 @@ class SearchViewModel @Inject constructor(
 ) {
 
     // Full catalogue cached after the initial DB load; never exposed to the UI directly.
-    private var allTracks: List<Track> = emptyList()
-    private var allAlbums: List<Album> = emptyList()
-    private var allArtists: List<Artist> = emptyList()
+    private var catalogue = SearchCatalogue.EMPTY
+
+    // Stored history, kept apart from the model because it can arrive before the catalogue.
+    private var recentSearches: List<RecentSearch> = emptyList()
 
     private val pendingArtistImageRequests = mutableSetOf<String>()
 
@@ -78,33 +104,46 @@ class SearchViewModel @Inject constructor(
         updateUiData(SearchUiModel())
         loadLibraryData()
         observeQuery()
+        observePlaybackState()
+        observeRecentSearches()
     }
 
     override fun handleEvent(event: SearchUiEvent) {
         when (event) {
             is SearchUiEvent.QueryChanged -> {
-                // Immediately update the displayed query so the OutlinedTextField shows
+                // Immediately update the displayed query so the text field shows
                 // typed characters without waiting for the debounce pipeline to complete.
                 // The queryFlow drives the debounced filter-only work.
-                setSuccessState(currentModel().copy(query = event.query))
+                patchModel { copy(query = event.query) }
                 queryFlow.value = event.query
             }
             is SearchUiEvent.ClearSearch -> clearSearch()
             is SearchUiEvent.LoadArtistImage -> loadArtistImage(event.artist)
-            is SearchUiEvent.PlayTrack -> playTrack(event.track)
-            is SearchUiEvent.OpenAlbumOverview -> navigateToRoute(
-                AppRoutes.albumOverviewRoute(event.album.id)
+            is SearchUiEvent.PlayTrack -> {
+                playTrack(event.track)
+                recordRecent(RecentSearchKind.TRACK, event.track.id.toString())
+            }
+            is SearchUiEvent.OpenAlbumOverview -> {
+                navigateToRoute(AppRoutes.albumOverviewRoute(event.album.id))
+                recordRecent(RecentSearchKind.ALBUM, event.album.id.toString())
+            }
+            is SearchUiEvent.OpenArtistDescription -> {
+                navigateToRoute(AppRoutes.artistDescriptionRoute(event.artist.name))
+                recordRecent(RecentSearchKind.ARTIST, event.artist.name)
+            }
+            is SearchUiEvent.OpenGenre -> navigateToRoute(
+                AppRoutes.libraryFacetTracksRoute(
+                    LibraryFacetFilter(section = LibraryContentType.GENRES, name = event.name)
+                )
             )
-            is SearchUiEvent.OpenArtistDescription -> navigateToRoute(
-                AppRoutes.artistDescriptionRoute(event.artist.name)
-            )
+            is SearchUiEvent.ClearRecentSearches -> clearRecentSearches()
         }
     }
 
     /**
-     * Resolves artwork for one visible artist result and refreshes the active filter.
+     * Resolves artwork for one visible artist and shows it in every row of that artist.
      *
-     * @param artist Search result currently showing the profile placeholder.
+     * @param artist Artist currently shown without a photo.
      */
     private fun loadArtistImage(artist: Artist) {
         if (!artist.imageUrl.isNullOrBlank() || artist.name.isUnknownArtistName()) return
@@ -116,14 +155,8 @@ class SearchViewModel @Inject constructor(
             try {
                 val result = getArtistImageUseCase(artist.name)
                 if (result is Resource.Success) {
-                    allArtists = allArtists.map { candidate ->
-                        if (candidate.id == artist.id) {
-                            candidate.copy(imageUrl = result.data)
-                        } else {
-                            candidate
-                        }
-                    }
-                    setSuccessState(applyFilter(currentModel(), queryFlow.value))
+                    catalogue = catalogue.withArtistImage(artist.id, result.data)
+                    patchModel { withArtistImage(artist.id, result.data) }
                 }
             } finally {
                 pendingArtistImageRequests.remove(requestKey)
@@ -140,24 +173,29 @@ class SearchViewModel @Inject constructor(
      */
     private fun loadLibraryData() {
         viewModelScope.launch(exceptionHandler) {
-            coroutineScope {
+            catalogue = coroutineScope {
                 val tracksDeferred = async { getTracksUseCase() }
                 val albumsDeferred = async { getAlbumsUseCase() }
                 val artistsDeferred = async { getArtistsUseCase() }
+                val tracks = tracksDeferred.await().getOrNull().orEmpty()
+                val albums = albumsDeferred.await().getOrNull().orEmpty()
+                val artists = artistsDeferred.await().getOrNull().orEmpty()
 
-                val tracksResult = tracksDeferred.await()
-                val albumsResult = albumsDeferred.await()
-                val artistsResult = artistsDeferred.await()
-
-                if (tracksResult is Resource.Success) allTracks = tracksResult.data
-                if (albumsResult is Resource.Success) allAlbums = albumsResult.data
-                if (artistsResult is Resource.Success) allArtists = artistsResult.data
+                withContext(defaultDispatcher) { SearchCatalogue.from(tracks, albums, artists) }
             }
 
             // Apply any query that was typed while the library was still loading.
-            val pendingQuery = queryFlow.value
-            val readyModel = currentModel().copy(isLibraryReady = true)
-            setSuccessState(applyFilter(readyModel, pendingQuery))
+            setSuccessState(
+                applyFilter(
+                    currentModel().copy(
+                        isLibraryReady = true,
+                        genreTiles = catalogue.genreTiles,
+                        artistCovers = catalogue.artistCovers,
+                        recentItems = catalogue.resolveRecents(recentSearches, MAX_RECENT_ITEMS),
+                    ),
+                    queryFlow.value
+                )
+            )
         }
     }
 
@@ -179,10 +217,43 @@ class SearchViewModel @Inject constructor(
                 .collect { query ->
                     // Skip filtering until the library is in memory.
                     if (currentModel().isLibraryReady) {
-                        setSuccessState(applyFilter(currentModel(), query))
+                        patchModel { applyFilter(this, query) }
                     }
                 }
         }
+    }
+
+    /** Tracks only the playing ID: position updates must never reach this screen. */
+    private fun observePlaybackState() {
+        observePlaybackStateUseCase()
+            .map { playbackState -> playbackState.currentTrack?.id }
+            .distinctUntilChanged()
+            .onEach { playingTrackId -> patchModel { copy(currentPlayingTrackId = playingTrackId) } }
+            .launchIn(viewModelScope)
+    }
+
+    /** Keeps the visible recents in step with the stored history. */
+    private fun observeRecentSearches() {
+        observeRecentSearchesUseCase()
+            .onEach { history ->
+                recentSearches = history
+                patchModel {
+                    copy(recentItems = catalogue.resolveRecents(history, MAX_RECENT_ITEMS))
+                }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    /** Stores an opened item; a storage failure only costs the shortcut, so it stays silent. */
+    private fun recordRecent(kind: RecentSearchKind, itemKey: String) {
+        viewModelScope.launch { recordRecentSearchUseCase(RecentSearch(kind, itemKey)) }
+    }
+
+    /** Empties the section at once, then the stored history behind it. */
+    private fun clearRecentSearches() {
+        recentSearches = emptyList()
+        patchModel { copy(recentItems = emptyList()) }
+        viewModelScope.launch { clearRecentSearchesUseCase() }
     }
 
     /**
@@ -190,15 +261,7 @@ class SearchViewModel @Inject constructor(
      */
     private fun clearSearch() {
         queryFlow.value = ""
-        setSuccessState(
-            currentModel().copy(
-                query = "",
-                artistResults = emptyList(),
-                albumResults = emptyList(),
-                trackResults = emptyList(),
-                isSearchActive = false
-            )
-        )
+        patchModel { applyFilter(copy(query = ""), "") }
     }
 
     /**
@@ -206,6 +269,7 @@ class SearchViewModel @Inject constructor(
      *
      * A blank [query] clears all result lists and deactivates search mode.
      * Matching is case-insensitive and substring-based across all relevant fields.
+     * The text in the field belongs to the keystrokes: a debounced pass never rewrites it.
      *
      * @param model Current UI model to base the copy on.
      * @param query Free-text search string from the user.
@@ -214,7 +278,7 @@ class SearchViewModel @Inject constructor(
     private fun applyFilter(model: SearchUiModel, query: String): SearchUiModel {
         if (query.isBlank()) {
             return model.copy(
-                query = "",
+                query = if (model.query.isBlank()) "" else model.query,
                 artistResults = emptyList(),
                 albumResults = emptyList(),
                 trackResults = emptyList(),
@@ -225,15 +289,14 @@ class SearchViewModel @Inject constructor(
         val lowerQuery = query.lowercase(Locale.getDefault())
 
         return model.copy(
-            query = query,
-            artistResults = allArtists.filter { artist ->
+            artistResults = catalogue.artists.filter { artist ->
                 artist.name.lowercase(Locale.getDefault()).contains(lowerQuery)
             },
-            albumResults = allAlbums.filter { album ->
+            albumResults = catalogue.albums.filter { album ->
                 album.title.lowercase(Locale.getDefault()).contains(lowerQuery) ||
                     album.artistName.lowercase(Locale.getDefault()).contains(lowerQuery)
             },
-            trackResults = allTracks.filter { track ->
+            trackResults = catalogue.tracks.filter { track ->
                 track.title.lowercase(Locale.getDefault()).contains(lowerQuery) ||
                     track.artistName.lowercase(Locale.getDefault()).contains(lowerQuery) ||
                     track.albumTitle.lowercase(Locale.getDefault()).contains(lowerQuery)
@@ -257,7 +320,7 @@ class SearchViewModel @Inject constructor(
         val queue = if (model.isSearchActive && model.trackResults.isNotEmpty()) {
             model.trackResults
         } else {
-            allTracks
+            catalogue.tracks
         }
 
         if (queue.isEmpty()) {
@@ -288,6 +351,33 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Applies [patch] to the latest model, so independent updates never drop each other's fields.
+     *
+     * Always called on the main thread with no suspension between read and write. Only the data
+     * changes, so a background update cannot dismiss an error dialog.
+     */
+    private fun patchModel(patch: SearchUiModel.() -> SearchUiModel) {
+        updateUiData(currentModel().patch())
+    }
+
     /** Returns the current [SearchUiModel] snapshot or a default if none is set. */
     private fun currentModel(): SearchUiModel = uiState.value.data ?: SearchUiModel()
+
+    private companion object {
+        /** Recent rows shown above the genres. */
+        const val MAX_RECENT_ITEMS = 3
+    }
 }
+
+/** Shows a resolved photo wherever the artist is already on screen, without filtering again. */
+private fun SearchUiModel.withArtistImage(artistId: Long, imageUrl: String?): SearchUiModel = copy(
+    artistResults = artistResults.map { if (it.id == artistId) it.copy(imageUrl = imageUrl) else it },
+    recentItems = recentItems.map { item ->
+        if (item is SearchRecentItem.ArtistItem && item.artist.id == artistId) {
+            SearchRecentItem.ArtistItem(item.artist.copy(imageUrl = imageUrl))
+        } else {
+            item
+        }
+    }
+)

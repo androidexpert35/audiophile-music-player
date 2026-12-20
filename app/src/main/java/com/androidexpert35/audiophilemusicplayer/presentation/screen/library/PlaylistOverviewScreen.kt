@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.PlaylistKind
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.DeletePlaylistDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
@@ -91,14 +92,16 @@ fun PlaylistOverviewScreen(
         }
     }
 
-    AppBaseScreen(
-        uiState = uiState,
-        onErrorDialogDismiss = viewModel::dismissErrorPopup,
-        loadingType = BaseLoadingType.OVERLAY,
-        statusBarColor = Color.Transparent,
-        containerColor = Color.Transparent
-    ) { model ->
-        PlaylistOverviewContent(model, snackbarHostState, viewModel::onEvent)
+    AppViewport(Modifier.fillMaxSize()) {
+        AppBaseScreen(
+            uiState = uiState,
+            onErrorDialogDismiss = viewModel::dismissErrorPopup,
+            loadingType = BaseLoadingType.OVERLAY,
+            statusBarColor = Color.Transparent,
+            containerColor = Color.Transparent
+        ) { model ->
+            PlaylistOverviewContent(model, snackbarHostState, viewModel::onEvent)
+        }
     }
 }
 
@@ -227,6 +230,7 @@ private fun PlaylistOverviewContent(
         if (model.isDeletePlaylistDialogVisible) {
             DeletePlaylistDialog(
                 playlistName = model.playlistName,
+                albumArtUris = model.albumArtUris, count = model.trackCount, duration = model.tracks.sumOf { it.durationMs },
                 onDismiss = { onEvent(PlaylistOverviewUiEvent.DismissDeletePlaylistDialog) },
                 onConfirm = { onEvent(PlaylistOverviewUiEvent.ConfirmDeletePlaylist) }
             )

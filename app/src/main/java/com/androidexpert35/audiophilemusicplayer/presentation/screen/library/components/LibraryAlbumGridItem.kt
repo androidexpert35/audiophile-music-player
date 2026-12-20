@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -64,7 +65,7 @@ internal fun LibraryAlbumGridItem(
 
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner))
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -75,7 +76,7 @@ internal fun LibraryAlbumGridItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner))
                 .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -98,7 +99,7 @@ internal fun LibraryAlbumGridItem(
 
         Text(
             text = album.title,
-            style = MaterialTheme.typography.titleSmall,
+            fontSize = LibraryEditorialTokens.CarouselTitleSize,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -108,7 +109,7 @@ internal fun LibraryAlbumGridItem(
         )
         Text(
             text = album.artistName,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = LibraryEditorialTokens.TrackSubtitleSize,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

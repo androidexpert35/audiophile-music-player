@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +49,7 @@ internal fun LibraryArtistGridItem(
     ) {
         ArtistArtwork(
             artist = artist,
-            shape = MaterialTheme.shapes.medium,
+            shape = RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner),
             onImageRequest = onImageRequest,
             modifier = Modifier
                 .fillMaxWidth()
@@ -56,7 +57,7 @@ internal fun LibraryArtistGridItem(
         )
         Text(
             text = artist.name,
-            style = MaterialTheme.typography.titleSmall,
+            fontSize = LibraryEditorialTokens.CarouselTitleSize,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -66,7 +67,7 @@ internal fun LibraryArtistGridItem(
         )
         Text(
             text = collectionSummary,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = LibraryEditorialTokens.TrackSubtitleSize,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

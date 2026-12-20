@@ -45,7 +45,7 @@ import javax.inject.Singleton
  * @property audioPathValidator Authoritative path-status validator combining
  *   USB bit-perfect router events, engine path reports, and live device routing.
  * @property usbVolumeController Supplies the live software-volume unity state
- *   required for honest direct-USB PCM bit-perfect telemetry.
+ *   for informational diagnostics.
  * @property appScope           Long-lived scope used to drive the `combine` collector.
  */
 @Singleton
@@ -167,15 +167,13 @@ class AudioTelemetryCollector @Inject constructor(
             else -> format.sourceBitDepth
         }
 
-        val isDirectUsbPcmAttenuated =
-            report?.usedDirectFlag == true &&
-                report.audioSessionId == 0 &&
-                report.routedDeviceType == USB_CLASS_AUDIO_SENTINEL &&
-                report.dsdPipelineInfo == null &&
-                usbVolumePct < USB_VOLUME_UNITY_PCT
+        // Product definition: bit-perfect means the app bypasses Android and drives
+        // the USB DAC itself. On that route the verdict is ACTIVE regardless of
+        // app-owned DSP or software volume, which have their own telemetry rows.
+        val isDirectUsbBypass = report?.isCustomUsbSinkReport() == true
         val isBitPerfect = when {
+            isDirectUsbBypass -> TelemetryStatus.ACTIVE
             isAppOwnedProcessingActive -> TelemetryStatus.INACTIVE
-            isDirectUsbPcmAttenuated -> TelemetryStatus.INACTIVE
             else -> when (pathState.pathStatus) {
                 // Keep this exhaustive so a future path tier forces an explicit
                 // telemetry decision at compile time.
@@ -245,15 +243,7 @@ class AudioTelemetryCollector @Inject constructor(
         report: PipelinePathReport?,
         usbVolumePct: Int,
     ): BitPerfectDiagnostics {
-        val isDirectUsbBypass = report?.let {
-            // ✅ CHANGED: raw literal `== 1` replaced with the shared
-            //   USB_CLASS_AUDIO_SENTINEL constant from PlaybackRuntimeExt so
-            //   both AudioPathValidator and this collector stay in sync if
-            //   the sentinel ever needs to change.
-            it.usedDirectFlag &&
-                it.audioSessionId == 0 &&
-                it.routedDeviceType == USB_CLASS_AUDIO_SENTINEL
-        } == true
+        val isDirectUsbBypass = report?.isCustomUsbSinkReport() == true
 
         return BitPerfectDiagnostics(
             pathStatus = pathState.pathStatus,

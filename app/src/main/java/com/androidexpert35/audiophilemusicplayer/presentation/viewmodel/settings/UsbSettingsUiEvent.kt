@@ -9,4 +9,7 @@ sealed interface UsbSettingsUiEvent {
 
     /** Ask Android to show the USB DAC permission prompt. */
     data object RequestUsbAudioPermission : UsbSettingsUiEvent
+
+    /** Returns to the Settings root from the page's Back button. */
+    data object NavigateBack : UsbSettingsUiEvent
 }

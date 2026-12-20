@@ -621,7 +621,8 @@ class DsdFileScanner @Inject constructor(
 
         /** Display fallbacks matching the sentinel clean-up applied to MediaStore rows. */
         private const val UNKNOWN_ARTIST = "Unknown Artist"
-        private const val UNKNOWN_ALBUM = "Unknown Album"
+        /** Shared with the other scanners: cover sharing keys on this exact title. */
+        private const val UNKNOWN_ALBUM = DocumentAudioFileFactory.UNKNOWN_ALBUM
 
         /** Sub-directory name inside [Context.getCacheDir] used for cached DSD artwork. */
         private const val DSD_ART_CACHE_DIR = "dsd_art"

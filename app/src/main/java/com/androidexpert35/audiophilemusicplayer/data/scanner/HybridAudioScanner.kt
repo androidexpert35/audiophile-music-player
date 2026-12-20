@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
 import com.androidexpert35.audiophilemusicplayer.data.mapper.toScannedAudioFile
 import com.androidexpert35.audiophilemusicplayer.di.IoDispatcher
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import java.util.concurrent.ConcurrentHashMap
@@ -111,11 +112,14 @@ class HybridAudioScanner @Inject constructor(
             if (row == null) {
                 unpaired += document
             } else {
+                val previous = previousByDocumentKey[document.documentKey]
+                val cachedBitrate = previous?.takeIf { isUnchanged(it, document) }?.bitrateKbps
                 paired += row.copy(
                     contentUri = document.documentUri,
                     documentKey = document.documentKey,
                     sourceLastModifiedMs = document.lastModifiedMs,
                     rootKey = document.folder.rootKey,
+                    bitrateKbps = cachedBitrate,
                     fileSizeBytes = row.fileSizeBytes.takeIf { it > 0L } ?: document.sizeBytes,
                 )
             }
@@ -132,11 +136,21 @@ class HybridAudioScanner @Inject constructor(
         // ── 3. Read or reuse the documents MediaStore did not describe ────────
         // Reads run DOCUMENT_READ_PARALLELISM at a time; results come back in walk order and the
         // counters are tallied afterwards, so the catalogue is identical to a sequential pass.
-        // Whichever track of an album claims it first extracts the shared cover.
-        val artAttemptedAlbums: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+        // Each track tries to extract its album's cover until one of them finds a picture; a
+        // first track without one must not stop its siblings from being tried. Concurrent tries
+        // for one album take turns in the reader, which reuses the file once it is written.
+        val artFoundAlbums: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+        // Siblings share one cover file: stat each stored URI once per scan.
+        val liveArt = ConcurrentHashMap<String, Boolean>()
         val outcomes = unpaired.mapBounded { document ->
             val previous = previousByDocumentKey[document.documentKey]
-            val outcome = if (previous != null && canReuse(previous, document)) {
+            val outcome = if (previous != null && canReuse(previous, document, liveArt)) {
+                // A reused live cover means the album needs no further extraction.
+                if (previous.artUri != null && previous.albumId != 0L &&
+                    previous.albumTitle != DocumentAudioFileFactory.UNKNOWN_ALBUM
+                ) {
+                    artFoundAlbums += previous.albumId
+                }
                 DocumentResult.Reused(
                     previous.toScannedAudioFile().copy(
                         contentUri = document.documentUri,
@@ -152,10 +166,19 @@ class HybridAudioScanner @Inject constructor(
             } else {
                 // The cover is extracted in the same open of the file as the tags.
                 val tags = metadataReader.readDocumentTags(document.documentUri, document.displayName, document.mimeType) { read ->
+                    // Untagged files share one synthetic album id across unrelated folders and
+                    // would reuse each other's cached `album_<id>.jpg`: never extract for them.
                     (DocumentAudioFileFactory.create(document, read) as? DocumentAudioOutcome.Included)
-                        ?.file?.albumId?.takeIf(artAttemptedAlbums::add)
+                        ?.file
+                        ?.takeUnless { it.albumTitle == DocumentAudioFileFactory.UNKNOWN_ALBUM }
+                        ?.albumId
+                        ?.takeUnless(artFoundAlbums::contains)
                 }
-                DocumentResult.Read(DocumentAudioFileFactory.create(document, tags), tags?.embeddedArtUri)
+                val read = DocumentAudioFileFactory.create(document, tags)
+                if (tags?.embeddedArtUri != null && read is DocumentAudioOutcome.Included) {
+                    artFoundAlbums += read.file.albumId
+                }
+                DocumentResult.Read(read, tags?.embeddedArtUri)
             }
             step(document.displayPath)
             outcome
@@ -187,7 +210,9 @@ class HybridAudioScanner @Inject constructor(
         }
 
         HybridAudioScanResult(
-            files = repaired + documentFiles.withSharedAlbums(repaired),
+            // Only the tracks that found the album's cover carry it; spread it to the others
+            // (a reused track's dead cached cover is never spread).
+            files = (repaired + documentFiles.withSharedAlbums(repaired)).withAlbumCoverOnEveryTrack(),
             mediaStoreMode = mode,
             mediaStoreFailureClass = failureClass,
             mediaStoreMatched = paired.size,
@@ -203,14 +228,23 @@ class HybridAudioScanner @Inject constructor(
     /**
      * Stored tags can stand in for a fresh read only when size and modification time are both
      * known and unchanged, and the stored artwork does not depend on MediaStore (which needs the
-     * audio permission this read path may not have). Otherwise correctness wins over the cache.
+     * audio permission this read path may not have) nor points at an extracted cover the OS has
+     * since evicted from the cache directory (reading the file again extracts it anew).
+     * Otherwise correctness wins over the cache.
      */
-    private fun canReuse(previous: TrackEntity, document: SafDocument): Boolean =
+    private fun canReuse(previous: TrackEntity, document: SafDocument, liveArt: MutableMap<String, Boolean>): Boolean {
+        val art = previous.artUri
+        return isUnchanged(previous, document) &&
+            (AudioCodec.fromMimeType(previous.mimeType).isLossless || previous.bitrateKbps != null) &&
+            art?.startsWith(MEDIA_STORE_URI_PREFIX) != true &&
+            (art == null || liveArt.getOrPut(art) { art.isLiveArtUri() })
+    }
+
+    private fun isUnchanged(previous: TrackEntity, document: SafDocument): Boolean =
         document.sizeBytes > 0L &&
             document.lastModifiedMs > 0L &&
             previous.fileSizeBytes == document.sizeBytes &&
-            previous.sourceLastModifiedMs == document.lastModifiedMs &&
-            previous.artUri?.startsWith(MEDIA_STORE_URI_PREFIX) != true
+            previous.sourceLastModifiedMs == document.lastModifiedMs
 
     /**
      * Gives document-read tracks the album ID (and artwork, when they have none) of a

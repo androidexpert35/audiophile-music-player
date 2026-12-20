@@ -47,16 +47,7 @@ internal fun TrackAlbumArtwork(
     fallbackIconSize: Dp = 48.dp,
 ) {
     val context = LocalContext.current
-    val albumArtData = remember(track.artUri, track.albumId) {
-        when {
-            !track.artUri.isNullOrBlank() -> track.artUri
-            track.albumId > 0L -> ContentUris.withAppendedId(
-                MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                track.albumId
-            )
-            else -> null
-        }
-    }
+    val albumArtData = rememberTrackArtworkData(track)
 
     Box(
         modifier = modifier
@@ -84,3 +75,25 @@ internal fun TrackAlbumArtwork(
         }
     }
 }
+
+/**
+ * Picks the image source for a track's album artwork, shared by every artwork surface.
+ *
+ * Prefers the embedded or cached [Track.artUri], then the MediaStore album artwork for a
+ * MediaStore album id (positive), and returns `null` when neither exists.
+ *
+ * @param track Track whose artwork source is resolved.
+ * @return A Coil-compatible data object (URI string or [android.net.Uri]), or `null`.
+ */
+@Composable
+internal fun rememberTrackArtworkData(track: Track): Any? =
+    remember(track.artUri, track.albumId) {
+        when {
+            !track.artUri.isNullOrBlank() -> track.artUri
+            track.albumId > 0L -> ContentUris.withAppendedId(
+                MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                track.albumId
+            )
+            else -> null
+        }
+    }

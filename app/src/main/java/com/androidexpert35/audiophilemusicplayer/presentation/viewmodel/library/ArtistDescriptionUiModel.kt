@@ -7,16 +7,16 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 /**
  * Immutable UI state for the artist description screen.
  *
- * Presents a Spotify-style artist profile with a hero image, popular tracks,
+ * Presents an Editorial artist profile with a portrait or album mosaic, popular tracks,
  * primary discography, and featured-appearance albums. All list data originates
- * from the local MediaStore index, enriched with a remote artist image when
+ * from the local library index, enriched with a remote artist image when
  * available via the Deezer integration.
  *
  * @property artistName Display name of the artist whose profile is shown.
  * @property artistImageUrl HTTPS URL for the Deezer artist photo, or `null` when
  *   the remote lookup has not yet completed or returned no match.
  * @property popularTracks Personally most-played tracks in descending play-count
- *   order, used as the "Popular Songs" horizontal row. Empty until the user has
+ *   order, used as the ranked "Most played" rows. Empty until the user has
  *   listened to at least one track by this artist.
  * @property allTracks Full ordered track list for this artist, used as the playback
  *   queue when playing the artist or a specific track.

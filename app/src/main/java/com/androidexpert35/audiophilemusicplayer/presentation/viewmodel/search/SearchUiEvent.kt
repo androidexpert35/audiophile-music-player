@@ -27,23 +27,33 @@ sealed interface SearchUiEvent {
     data class LoadArtistImage(val artist: Artist) : SearchUiEvent
 
     /**
-     * The user tapped a track result to begin playback.
+     * The user tapped a track result or recent item to begin playback.
      *
      * @property track Track that should start playing immediately.
      */
     data class PlayTrack(val track: Track) : SearchUiEvent
 
     /**
-     * The user tapped an album result to open its detail overview.
+     * The user tapped an album result or recent item to open its detail overview.
      *
      * @property album Album whose detail screen should be opened.
      */
     data class OpenAlbumOverview(val album: Album) : SearchUiEvent
 
     /**
-     * The user tapped an artist result to open the Spotify-style artist profile.
+     * The user tapped an artist result or recent item to open the artist profile.
      *
      * @property artist Artist whose profile screen should be opened.
      */
     data class OpenArtistDescription(val artist: Artist) : SearchUiEvent
+
+    /**
+     * The user tapped a genre tile to browse its tracks.
+     *
+     * @property name Genre shown on the tile.
+     */
+    data class OpenGenre(val name: String) : SearchUiEvent
+
+    /** The user emptied the recent searches. */
+    data object ClearRecentSearches : SearchUiEvent
 }

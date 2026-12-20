@@ -20,6 +20,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
  * @property bitDepth Bits per sample, `0` when not measurable.
  * @property mimeType MIME type detected by the platform, `null` when unknown.
  * @property embeddedArtUri Cached cover extracted in the same read, `null` when not requested or absent.
+ * @property bitrateKbps Encoded bitrate in kilobits per second; null before probing, 0 when unknown.
  */
 data class DocumentAudioTags(
     val title: String? = null,
@@ -36,4 +37,5 @@ data class DocumentAudioTags(
     val bitDepth: Int = 0,
     val mimeType: String? = null,
     val embeddedArtUri: String? = null,
+    val bitrateKbps: Int? = null,
 )

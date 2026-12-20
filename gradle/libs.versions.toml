@@ -8,7 +8,7 @@ lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.13.0"
 navigationCompose = "2.9.7"
 kotlin = "2.3.20"
-composeBom = "2026.03.01"
+composeBom = "2026.12.00"
 hilt = "2.59.2"
 ksp = "2.3.6"
 media3 = "1.10.0"
@@ -22,6 +22,10 @@ retrofit = "2.11.0"
 okhttp = "4.12.0"
 gson = "2.11.0"
 coreUi = "1.0.5"
+backdrop = "2.0.2"
+# Hilt's bundled kotlin-metadata-jvm must read the newest Kotlin metadata on the classpath:
+# backdrop 2.0.2 brings kotlin-stdlib 2.4.21. Drop with a Kotlin/Hilt upgrade.
+kotlinMetadataJvm = "2.4.21"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -87,6 +91,9 @@ gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 
 # Shared presentation primitives
 coreui = { group = "com.tony.coreui", name = "coreui", version.ref = "coreUi" }
+
+# Liquid Glass (Kyant0/AndroidLiquidGlass) — backdrop sampling, blur, lens refraction.
+backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
 
 # Unit Testing
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }

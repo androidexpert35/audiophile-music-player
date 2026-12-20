@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,13 +49,7 @@ fun MusicFolderRow(
     onRetry: () -> Unit = {},
     onSelectAgain: () -> Unit = {},
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp,
-        shadowElevation = 4.dp,
-    ) {
+    Box(modifier = modifier.fillMaxWidth().settingsCardSurface()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

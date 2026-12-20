@@ -199,7 +199,7 @@ class AudioTelemetryCollectorTest {
     }
 
     @Test
-    fun `given direct USB PCM below unity when volume changes then bit perfect becomes inactive`() = runTest {
+    fun `given direct USB PCM when volume changes then bit perfect remains active`() = runTest {
         val currentFormat = MutableStateFlow<AudioFormatInfo?>(
             AudioFormatInfo(
                 sampleRateHz = 44_100,
@@ -262,7 +262,7 @@ class AudioTelemetryCollectorTest {
         volumePct.value = 50
         runCurrent()
 
-        assertEquals(TelemetryStatus.INACTIVE, collector.telemetry.value.isBitPerfect)
+        assertEquals(TelemetryStatus.ACTIVE, collector.telemetry.value.isBitPerfect)
         assertEquals(
             false,
             collector.telemetry.value.bitPerfectDiagnostics?.isSoftwareVolumeAtUnity,
@@ -334,7 +334,7 @@ class AudioTelemetryCollectorTest {
     }
 
     @Test
-    fun `given enhanced libusb path when telemetry is built then direct remains active but bit perfect is inactive`() = runTest {
+    fun `given enhanced libusb path when telemetry is built then bit perfect stays active and DSP stays visible`() = runTest {
         val currentFormat = MutableStateFlow<AudioFormatInfo?>(null)
         val pathReport = MutableStateFlow<PipelinePathReport?>(null)
         val state = MutableStateFlow(EnginePlaybackState.IDLE)
@@ -351,7 +351,7 @@ class AudioTelemetryCollectorTest {
             engine = engine,
             audioPathValidator = mockValidator(
                 pathState = MutableStateFlow(
-                    AudioPathState(pathStatus = AudioPathStatus.DIRECT_SUPPORTED)
+                    AudioPathState(pathStatus = AudioPathStatus.DIRECT_BIT_PERFECT)
                 )
             ),
             usbVolumeController = mockVolumeController(),
@@ -399,7 +399,10 @@ class AudioTelemetryCollectorTest {
 
         val snapshot = collector.telemetry.value
         assertEquals(TelemetryStatus.ACTIVE, snapshot.isDirectPlayback)
-        assertEquals(TelemetryStatus.INACTIVE, snapshot.isBitPerfect)
+        // Direct USB bypass is bit-perfect by product definition; the DSP stage
+        // remains reported through sueStatus.
+        assertEquals(TelemetryStatus.ACTIVE, snapshot.isBitPerfect)
+        assertEquals(true, snapshot.sueStatus?.isActive)
         assertEquals(24, (snapshot.streamInfo as OutputStreamInfo.Pcm).bitDepth)
 
         pathReport.value = pathReport.value?.copy(usbPcmValidBitDepth = 32)
@@ -409,6 +412,72 @@ class AudioTelemetryCollectorTest {
             32,
             (collector.telemetry.value.streamInfo as OutputStreamInfo.Pcm).bitDepth,
         )
+    }
+
+    @Test
+    fun `given non USB route with app DSP when mixer is bit perfect then bit perfect is inactive`() = runTest {
+        val currentFormat = MutableStateFlow<AudioFormatInfo?>(null)
+        val pathReport = MutableStateFlow<PipelinePathReport?>(null)
+        val state = MutableStateFlow(EnginePlaybackState.IDLE)
+        val engine = mockk<AudioEngineManager>()
+
+        every { engine.currentFormat } returns currentFormat
+        every { engine.pathReport } returns pathReport
+        every { engine.state } returns state
+        every { engine.activeEngineType } returns MutableStateFlow(EngineType.AUDIOPHILE)
+        every { engine.currentUri } returns MutableStateFlow(null)
+
+        // Only direct USB bypass is bit-perfect regardless of processing; an AudioTrack
+        // route that carries app DSP must not claim bit-perfect even on the mixer tier.
+        val collector = AudioTelemetryCollector(
+            engine = engine,
+            audioPathValidator = mockValidator(
+                pathState = MutableStateFlow(
+                    AudioPathState(pathStatus = AudioPathStatus.DIRECT_BIT_PERFECT)
+                )
+            ),
+            usbVolumeController = mockVolumeController(),
+            appScope = CoroutineScope(
+                backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
+            ),
+        )
+
+        currentFormat.value = AudioFormatInfo(
+            sampleRateHz = 48_000,
+            channelCount = 2,
+            sourceBitDepth = 16,
+            androidPcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT,
+            bytesPerSample = 2,
+            durationMs = 0L,
+            bitrateKbps = 256,
+            codec = AudioCodec.AAC,
+        )
+        pathReport.value = PipelinePathReport(
+            usedDirectFlag = true,
+            usedFloatFallback = false,
+            encoding = android.media.AudioFormat.ENCODING_PCM_FLOAT,
+            sampleRateHz = 48_000,
+            channelMask = 2,
+            bufferFrames = 0,
+            nativeOutputSampleRateHz = 48_000,
+            framesPerBuffer = 8,
+            routedDeviceType = android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            routedDeviceName = "Headphones",
+            audioSessionId = 42,
+            sueInfo = SueInfo(
+                enabled = true,
+                isActive = true,
+                isLossy = true,
+                isProvisioned = true,
+                intensityProfile = "MODERATE",
+                codecDisplayName = "AAC",
+            ),
+        )
+        state.value = EnginePlaybackState.PLAYING
+
+        runCurrent()
+
+        assertEquals(TelemetryStatus.INACTIVE, collector.telemetry.value.isBitPerfect)
     }
 
     @Test

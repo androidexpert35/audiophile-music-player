@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Dettagli audio — USB bit-perfect, percorso teal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1070px; position: relative; overflow: hidden; background: #05070A; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+
+  <!-- Sheet -->
+  <div style="position: absolute; left: 0; right: 0; top: 28px; bottom: 0; border-radius: 28px 28px 0 0; overflow: hidden; background: #090B10; box-shadow: 0 0 0 1px rgba(255,255,255,0.06)">
+
+    <!-- Cover-colour wash, as on the album page -->
+    <div aria-hidden="true" style="position: absolute; left: -80px; right: -80px; top: -120px; height: 460px; filter: blur(80px); opacity: 0.6">
+      <div style="position: absolute; left: 30px; top: 60px; width: 340px; height: 300px; background: #1C2C52"></div>
+      <div style="position: absolute; left: 320px; top: 100px; width: 200px; height: 200px; border-radius: 50%; background: #8A6A2A"></div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 460px; background: linear-gradient(180deg, rgba(9,11,16,0.25) 0%, rgba(9,11,16,0.6) 55%, #090B10 100%)"></div>
+
+    <div style="position: relative; box-sizing: border-box; padding: 0 20px 32px; display: flex; flex-direction: column">
+
+      <!-- Handle -->
+      <div aria-hidden="true" style="height: 28px; display: flex; align-items: center; justify-content: center">
+        <span style="width: 36px; height: 4px; border-radius: 2px; background: rgba(244,247,255,0.22)"></span>
+      </div>
+
+      <!-- Header -->
+      <div style="margin-top: 6px; display: flex; align-items: center; gap: 12px">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <h1 style="margin: 0; font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.9px">Dettagli audio</h1>
+        </div>
+        <button aria-label="Chiudi" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+
+      <!-- Verdict hero: flat, no glass card -->
+      <div style="margin-top: 24px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="padding: 3px 8px; border-radius: 4px; background: linear-gradient(135deg, #F8E1A0 0%, #F0C96C 45%, #C99A3A 100%); color: #2A1E05; box-shadow: 0 0 18px rgba(240,201,108,0.28); font-size: 10px; font-weight: 800; letter-spacing: 1px">BIT-PERFECT</span>
+          <span style="font-size: 13px; font-weight: 600; color: #F0C96C">Confermato sull'uscita USB</span>
+        </div>
+        <div style="margin-top: 12px; display: flex; align-items: baseline">
+          <span style="font-size: 36px; line-height: 42px; font-weight: 600; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">96<span style="font-size: 16px; font-weight: 500; letter-spacing: 0; color: #BCC6D8"> kHz</span></span>
+          <span aria-hidden="true" style="width: 1px; height: 24px; margin: 0 14px; align-self: center; background: rgba(255,255,255,0.16)"></span>
+          <span style="font-size: 36px; line-height: 42px; font-weight: 600; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">24<span style="font-size: 16px; font-weight: 500; letter-spacing: 0; color: #BCC6D8"> bit</span></span>
+        </div>
+        <span style="margin-top: 6px; font-family: 'Roboto Mono', monospace; font-size: 12px; letter-spacing: 0.4px; color: #BCC6D8">PCM · STEREO · FiiO K7</span>
+        <p style="margin: 12px 0 0; font-size: 14px; line-height: 20px; color: #BCC6D8">Ogni campione arriva al DAC esattamente com'è nel file: nessun mixer di Android, nessuna conversione.</p>
+      </div>
+
+      <!-- Section: signal path -->
+      <div style="margin-top: 26px; height: 30px; display: flex; align-items: center; gap: 12px">
+        <h2 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Percorso del segnale</h2>
+        <span aria-hidden="true" style="flex: 1; height: 1px; background: rgba(255,255,255,0.08)"></span>
+      </div>
+
+      <ol style="margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+        <sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+          <li style="min-height: 62px; display: flex; align-items: stretch; gap: 14px">
+            <!-- rail -->
+            <div aria-hidden="true" style="width: 28px; position: relative; display: flex; align-items: center; justify-content: center">
+              <span style="position: absolute; left: 13px; width: 2px; {{s.railStyle}}"></span>
+              <span style="position: relative; width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #090B10; border: 1px solid {{s.ring}}; color: {{s.iconColor}}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.icon}}"></path></svg>
+              </span>
+            </div>
+            <div style="flex: 1; min-width: 0; padding: 10px 0; display: flex; align-items: center; gap: 10px; {{s.divider}}">
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600">{{s.title}}
+                  <sc-if value="{{s.hires}}" hint-placeholder-val="{{ false }}">
+                    <span style="padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(240,201,108,0.6); color: #F0C96C; font-size: 9px; font-weight: 700; letter-spacing: 0.8px">HI-RES</span>
+                  </sc-if>
+                </span>
+                <span style="font-size: 12px; color: #BCC6D8">{{s.sub}}</span>
+              </div>
+              <span style="font-family: 'Roboto Mono', monospace; font-size: 12px; text-align: right; color: {{s.valueColor}}">{{s.value}}</span>
+            </div>
+          </li>
+        </sc-for>
+      </ol>
+
+      <!-- Section: technical details (disclosure, flat) -->
+      <button aria-expanded="{{open}}" onClick="{{toggle}}" style="margin-top: 19px; min-height: 44px; display: flex; align-items: center; gap: 12px; text-align: left">
+        <span style="font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Dettagli tecnici</span>
+        <span aria-hidden="true" style="flex: 1; height: 1px; background: rgba(255,255,255,0.08)"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BCC6D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{chevron}}"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+
+      <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top: 6px; display: flex; flex-direction: column">
+          <p style="margin: 0 0 6px; font-size: 13px; line-height: 19px; color: #BCC6D8">Il flusso è inviato al DAC tramite il driver USB dell'app, aggirando il mixer di sistema. Il formato resta quello del file.</p>
+          <sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+            <div style="min-height: 44px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.06)">
+              <span style="flex: 1; font-size: 14px; color: #BCC6D8">{{f.label}}</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: {{f.color}}">
+                <sc-if value="{{f.dot}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: {{f.color}}"></span></sc-if>
+                {{f.value}}
+              </span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1070}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: true }; }
+  renderVals() {
+    const ICON = {
+      source: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+      engine: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+      dsp: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+      resampler: 'M3 12c2.5-5 4.5-5 7 0s4.5 5 7 0 3-3 4-2',
+      usb: 'M12 3v14M9 6l3-3 3 3M7 10v3l5 3M17 9v3l-5 3M12 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
+    };
+    const teal = '#6AE7D4'; // path accent: app teal
+    const gold = '#F0C96C'; // bit-perfect only
+    const raw = [
+      { title: 'Sorgente', sub: 'FLAC · Lossless · Stereo', value: '24/96', icon: ICON.source, hires: true, ok: true },
+      { title: 'Motore', sub: 'Motore audiophile', value: 'PCM 24/96', icon: ICON.engine, ok: true },
+      { title: 'DSP', sub: 'Nessun effetto attivo', value: 'BYPASS', icon: ICON.dsp, pass: true },
+      { title: 'Resampler', sub: 'Driver USB nativo', value: 'BYPASS', icon: ICON.resampler, pass: true },
+      { title: 'Uscita USB', sub: 'FiiO K7 · inviato al DAC', value: '24/96', icon: ICON.usb, ok: true }
+    ];
+    const n = raw.length;
+    const stages = raw.map((s, i) => ({
+      ...s,
+      hires: !!s.hires,
+      ring: i === n - 1 ? teal : 'rgba(255,255,255,0.18)',
+      iconColor: i === n - 1 ? teal : '#F4F7FF',
+      valueColor: s.pass ? teal : '#F4F7FF',
+      railStyle: 'background: ' + teal + '; top: ' + (i === 0 ? '50%' : '0') + '; bottom: ' + (i === n - 1 ? '50%' : '0') + ';',
+      divider: i === n - 1 ? '' : 'border-bottom: 1px solid rgba(255,255,255,0.06);'
+    }));
+    const facts = [
+      { label: 'Livello di routing', value: 'USB diretto · bit-perfect', color: '#F4F7FF' },
+      { label: 'Dispositivo di uscita', value: 'FiiO K7', color: '#F4F7FF' },
+      { label: 'Riproduzione diretta', value: 'Attiva', color: teal, dot: true },
+      { label: 'Bit-perfect', value: 'Attivo', color: gold, dot: true }
+    ].map((f) => ({ ...f, dot: !!f.dot }));
+    return {
+      stages, facts,
+      open: this.state.open,
+      toggle: () => this.setState({ open: !this.state.open }),
+      chevron: this.state.open ? 'transform: rotate(180deg)' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

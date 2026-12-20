@@ -47,6 +47,7 @@ class PlaybackBehaviorSettingsViewModel @Inject constructor(
 
     override fun handleEvent(event: PlaybackBehaviorSettingsUiEvent) {
         when (event) {
+            PlaybackBehaviorSettingsUiEvent.NavigateBack -> navigateUp()
             is PlaybackBehaviorSettingsUiEvent.SetClearQueueOnExit ->
                 handleSetClearQueueOnExit(event.enabled)
         }

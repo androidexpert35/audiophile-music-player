@@ -1,13 +1,19 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,29 +23,45 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialSliderThumb
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialSliderTrack
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.editorialSliderBounds
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import kotlinx.coroutines.delay
 
 /**
- * Seek bar with elapsed / remaining time labels placed above the M3 [Slider].
+ * Seek bar with the elapsed and remaining time labels below a slim custom-drawn track.
  *
- * While the user is dragging, the slider shows the local drag value;
- * once released, it emits a [PlayerUiEvent.SeekTo] with the target
- * position. This prevents the slider from "jumping" on every state update.
+ * While the user is dragging, the slider shows the local drag value; once released, it
+ * emits a [PlayerUiEvent.SeekTo] with the target position and keeps the thumb on that
+ * target until playback catches up ([SeekBarStateResolver]). This prevents the slider
+ * from "jumping" on every state update.
  *
  * Both [positionMs] and [durationMs] are lambdas so that the caller can pass
  * references to a Compose `State` object read without subscribing the parent
  * composable. Position ticks therefore recompose only this leaf, not the
  * surrounding player layout.
  *
- * Time labels sit above the track for a cleaner, less bottom-heavy look.
+ * Visuals: a 4 dp track (`onSurfaceVariant` 22 % / `primary`) and a 12 dp `primary`
+ * thumb with a 4 dp halo that grows while the thumb is held. The M3 [Slider] keeps its
+ * accessibility semantics and its 48 dp touch height, but only reports a 16 dp layout
+ * height so the visual spacing matches the design. Times use tabular digits; the right
+ * label is the remaining time (`−7:48`).
  *
  * @param positionMs Lambda returning the current playback position in milliseconds.
  * @param durationMs Lambda returning the total track duration in milliseconds.
  * @param onEvent Callback to emit [PlayerUiEvent]s (specifically [PlayerUiEvent.SeekTo]).
  * @param modifier Optional [Modifier] for the root container.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SeekBar(
     positionMs: () -> Long,
@@ -87,13 +109,6 @@ internal fun SeekBar(
         }
     }
 
-    // Capture the token before entering the remember lambda — MaterialTheme.colorScheme
-    // is @Composable and cannot be accessed inside a non-composable lambda.
-    val outlineColor = MaterialTheme.colorScheme.outline
-    // Pre-compute the inactive track color once per theme change so that copy(alpha)
-    // does not allocate a new Color object on every position-tick recomposition.
-    val inactiveTrackColor = remember(outlineColor) { outlineColor.copy(alpha = 0.35f) }
-
     val displayedPositionMs = SeekBarStateResolver.resolveDisplayedPositionMs(
         externalPositionMs = externalPositionMs,
         externalDurationMs = externalDurationMs,
@@ -110,33 +125,41 @@ internal fun SeekBar(
         0f
     }
 
-    val elapsedText = formatDuration(displayedPositionMs)
-    val totalText = formatDuration(externalDurationMs)
+    val elapsedText = PlayerTimeFormatter.formatElapsed(displayedPositionMs)
+    val remainingText = PlayerTimeFormatter.formatRemaining(displayedPositionMs, externalDurationMs)
+    val totalText = PlayerTimeFormatter.formatElapsed(externalDurationMs)
+    val seekDescription = stringResource(R.string.cd_player_seek)
+    val seekState = stringResource(R.string.player_seek_state, elapsedText, totalText)
+
+    val activeColor = MaterialTheme.colorScheme.primary
+    val variantColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val inactiveTrackColor = remember(variantColor) {
+        variantColor.copy(alpha = PlayerLayoutTokens.SeekInactiveAlpha)
+    }
+    val haloColor = remember(activeColor) { activeColor.copy(alpha = PlayerLayoutTokens.SeekHaloAlpha) }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isThumbDragged by interactionSource.collectIsDraggedAsState()
+    val isThumbPressed by interactionSource.collectIsPressedAsState()
+    val haloWidth by animateDpAsState(
+        targetValue = if (isThumbDragged || isThumbPressed) {
+            PlayerLayoutTokens.SeekHaloDragging
+        } else {
+            PlayerLayoutTokens.SeekHalo
+        },
+        animationSpec = tween(MotionTokens.DurationShort, easing = MotionTokens.EasingStandard),
+        label = "seek_halo"
+    )
 
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
-        // Time labels above the slider for a cleaner visual hierarchy
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = elapsedText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = totalText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
+        // State-based overload: the only one with custom thumb / track slots. The
+        // state mirrors the resolved position each composition, as Slider(value) does.
+        val sliderState = remember { SliderState(value = sliderValue) }
+        sliderState.value = sliderValue
         Slider(
-            value = sliderValue,
+            state = sliderState,
             onValueChange = { isDragging = it },
             onValueChangeFinished = {
                 if (!isDragging.isNaN()) {
@@ -147,28 +170,57 @@ internal fun SeekBar(
                     isDragging = Float.NaN
                 }
             },
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = inactiveTrackColor
-            ),
-            modifier = Modifier.fillMaxWidth()
+            interactionSource = interactionSource,
+            thumb = {
+                EditorialSliderThumb(
+                    color = activeColor,
+                    haloColor = haloColor,
+                    haloWidth = haloWidth,
+                    thumbSize = PlayerLayoutTokens.SeekThumb,
+                    maxHaloWidth = PlayerLayoutTokens.SeekHaloDragging,
+                )
+            },
+            track = { sliderState ->
+                EditorialSliderTrack(
+                    sliderState = sliderState,
+                    activeColor = activeColor,
+                    inactiveColor = inactiveTrackColor,
+                    trackHeight = PlayerLayoutTokens.SeekTrackHeight,
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .editorialSliderBounds(PlayerLayoutTokens.SeekBarHeight, PlayerLayoutTokens.SeekThumbInset)
+                .semantics {
+                    contentDescription = seekDescription
+                    stateDescription = seekState
+                }
         )
+
+        val timeStyle = MaterialTheme.typography.bodySmall.copy(
+            fontSize = PlayerLayoutTokens.TimesSize,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = 0.sp,
+            fontFeatureSettings = "tnum"
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = PlayerLayoutTokens.TimesTop),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = elapsedText,
+                style = timeStyle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = remainingText,
+                style = timeStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
-/**
- * Converts milliseconds to a `mm:ss` formatted string.
- *
- * @param ms Duration in milliseconds.
- * @return Formatted time string (e.g., "03:25").
- */
-private fun formatDuration(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%02d:%02d".format(minutes, seconds)
-}
-
 private const val PENDING_SEEK_TIMEOUT_MS = 2_000L
-

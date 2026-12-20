@@ -9,6 +9,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.repository.MusicReposito
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackPersistenceRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaylistRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentSearchRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentlyPlayedRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RemoteImageRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.SettingsRepository
@@ -19,6 +20,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddTracksToPlayl
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddTracksToQueueUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearPlaybackStateUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearQueueUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearRecentSearchesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.CreatePlaylistUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.DeletePlaylistUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetAlbumArtUseCase
@@ -44,6 +46,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFold
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObservePlaybackStateUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObservePlaylistsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveQueueStateUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveRecentSearchesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveRecentlyPlayedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveSueEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveUsbAudioStatusUseCase
@@ -51,6 +54,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PausePlaybackUse
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayNextUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTrackUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTracksNextUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentSearchUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentlyPlayedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RefreshUsbAudioDevicesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReleaseUsbAudioUseCase
@@ -523,6 +527,30 @@ object UseCaseModule {
     fun provideObserveMostPlayedTracksUseCase(
         recentlyPlayedRepository: RecentlyPlayedRepository
     ): ObserveMostPlayedTracksUseCase = ObserveMostPlayedTracksUseCase(recentlyPlayedRepository)
+
+    /**
+     * Provides [ObserveRecentSearchesUseCase] backed by [RecentSearchRepository].
+     */
+    @Provides
+    fun provideObserveRecentSearchesUseCase(
+        recentSearchRepository: RecentSearchRepository
+    ): ObserveRecentSearchesUseCase = ObserveRecentSearchesUseCase(recentSearchRepository)
+
+    /**
+     * Provides [RecordRecentSearchUseCase] backed by [RecentSearchRepository].
+     */
+    @Provides
+    fun provideRecordRecentSearchUseCase(
+        recentSearchRepository: RecentSearchRepository
+    ): RecordRecentSearchUseCase = RecordRecentSearchUseCase(recentSearchRepository)
+
+    /**
+     * Provides [ClearRecentSearchesUseCase] backed by [RecentSearchRepository].
+     */
+    @Provides
+    fun provideClearRecentSearchesUseCase(
+        recentSearchRepository: RecentSearchRepository
+    ): ClearRecentSearchesUseCase = ClearRecentSearchesUseCase(recentSearchRepository)
 
     /**
      * Provides [ObserveAudiophileEngineEnabledUseCase] backed by [SettingsRepository].

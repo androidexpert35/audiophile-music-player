@@ -45,7 +45,7 @@ class SettingsViewModelTest {
     private val clearQueueOnExitFlow = MutableStateFlow(false)
 
     /** Derived so adding a catalogue section never silently stales these expectations. */
-    private val sectionCount = LibraryContentType.entries.size
+    private val sectionCount = LibraryContentType.orderableEntries.size
 
     @Test
     fun `given every source flow when combined then hub model reflects all category subtitles`() = runTest {

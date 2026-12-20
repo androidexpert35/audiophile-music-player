@@ -43,6 +43,7 @@ fun ScannedAudioFile.toTrackEntity(): TrackEntity {
         composer = composer,
         documentKey = documentKey,
         sourceLastModifiedMs = sourceLastModifiedMs,
+        bitrateKbps = bitrateKbps,
     )
 }
 
@@ -78,6 +79,7 @@ fun TrackEntity.toScannedAudioFile(): ScannedAudioFile = ScannedAudioFile(
     composer = composer,
     documentKey = documentKey,
     sourceLastModifiedMs = sourceLastModifiedMs,
+    bitrateKbps = bitrateKbps,
 )
 
 /**
@@ -174,6 +176,7 @@ fun TrackEntity.toDomainTrack(): Track {
         year = year,
         genre = genre,
         composer = composer,
+        bitrateKbps = bitrateKbps,
     )
 }
 

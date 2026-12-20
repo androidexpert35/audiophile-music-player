@@ -124,6 +124,7 @@ class LibraryViewModel @Inject constructor(
 
     /** Latest file-backed collection used to rebuild artwork after a library re-index. */
     private var playlistEntries: List<Playlist> = emptyList()
+    private var playlistWriteInFlight = false
 
     /** Prevents duplicate visible-row requests while one lookup is already running. */
     private val pendingArtistImageRequests = mutableSetOf<String>()
@@ -156,7 +157,7 @@ class LibraryViewModel @Inject constructor(
             is LibraryUiEvent.DismissCreatePlaylistDialog -> updatePlaylistDialogVisibility(false)
             is LibraryUiEvent.CreatePlaylist -> createPlaylist(event.name)
             is LibraryUiEvent.ShowPlaylistPicker -> showPlaylistPicker(event.track)
-            is LibraryUiEvent.DismissPlaylistPicker -> dismissPlaylistPicker()
+            is LibraryUiEvent.DismissPlaylistPicker -> if (!playlistWriteInFlight) dismissPlaylistPicker()
             is LibraryUiEvent.AddTrackToPlaylist -> addTrackToPlaylist(event.playlistId)
             is LibraryUiEvent.PlayNext -> playNext(event.track)
             is LibraryUiEvent.AddToQueue -> addToQueue(event.track)
@@ -164,6 +165,11 @@ class LibraryViewModel @Inject constructor(
                 AppRoutes.libraryFacetTracksRoute(event.filter)
             )
             is LibraryUiEvent.SetFacetTrackFilter -> setFacetTrackFilter(event.filter)
+            is LibraryUiEvent.SetQualityFilter -> setQualityFilter(event.filter)
+            is LibraryUiEvent.PlayAllTracks -> playAllTracks(shuffle = false)
+            is LibraryUiEvent.ShuffleTracks -> playAllTracks(shuffle = true)
+            is LibraryUiEvent.ResumeListening -> resumeListening()
+            is LibraryUiEvent.ShowRecentlyAddedSongs -> showRecentlyAddedSongs()
             is LibraryUiEvent.ToggleViewMode -> toggleViewMode()
             is LibraryUiEvent.SetSortOrder -> setSortOrder(event.sortOrder)
             is LibraryUiEvent.ToggleLikeSong -> toggleLike(event.track.id)
@@ -191,12 +197,14 @@ class LibraryViewModel @Inject constructor(
 
     /** Keeps the creation dialog state in the screen's immutable UDF model. */
     private fun updatePlaylistDialogVisibility(isVisible: Boolean) {
+        if (playlistWriteInFlight) return
         val current = uiState.value.data ?: LibraryUiModel()
         setSuccessState(current.copy(isCreatePlaylistDialogVisible = isVisible))
     }
 
     /** Opens the shared playlist selector for the supplied track. */
     private fun showPlaylistPicker(track: Track) {
+        if (playlistWriteInFlight) return
         val current = uiState.value.data ?: LibraryUiModel()
         setSuccessState(current.copy(playlistPickerTrack = track))
     }
@@ -204,53 +212,71 @@ class LibraryViewModel @Inject constructor(
     /** Discards the pending track and closes the shared playlist selector. */
     private fun dismissPlaylistPicker() {
         val current = uiState.value.data ?: return
-        setSuccessState(current.copy(playlistPickerTrack = null))
+        setSuccessState(current.copy(playlistPickerTrack = null, isCreatePlaylistDialogVisible = false))
     }
 
-    /** Creates an empty M3U playlist and leaves the collection observer to refresh the list. */
+    /** Creates a destination and, when selected from the picker, adds its pending track. */
     private fun createPlaylist(name: String) {
+        if (playlistWriteInFlight) return
+        val pendingTrack = uiState.value.data?.playlistPickerTrack
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            createPlaylistUseCase(name).fold(
-                onSuccess = { playlist ->
-                    val current = uiState.value.data ?: LibraryUiModel()
-                    setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
-                    emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
-                },
-                onError = { error ->
-                    emitEffect(
-                        LibraryUiEffect.PlaybackError(
-                            error?.toUserMessage() ?: "Unable to create the playlist."
-                        )
-                    )
-                }
-            )
+            try {
+                createPlaylistUseCase(name).fold(
+                    onSuccess = { playlist ->
+                        val current = uiState.value.data ?: LibraryUiModel()
+                        if (pendingTrack != null) {
+                            if (playlistEntries.none { it.id == playlist.id }) {
+                                playlistEntries = playlistEntries + playlist
+                                setSuccessState(current.copy(playlists = playlistEntries.toUiModels(current.tracks)))
+                            }
+                            appendTrackToPlaylist(playlist.id, pendingTrack, playlist.name)
+                        } else {
+                            setSuccessState(current.copy(isCreatePlaylistDialogVisible = false))
+                            emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlist.name))
+                        }
+                    },
+                    onError = { error ->
+                        uiState.value.data?.let { current ->
+                            setSuccessState(current.copy(createPlaylistRetry = current.createPlaylistRetry + 1))
+                        }
+                        emitEffect(LibraryUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to create the playlist."))
+                    },
+                )
+            } finally {
+                playlistWriteInFlight = false
+            }
         }
     }
 
     /** Appends the pending track to the selected M3U playlist. */
     private fun addTrackToPlaylist(playlistId: String) {
+        if (playlistWriteInFlight) return
         val track = uiState.value.data?.playlistPickerTrack ?: return
+        playlistWriteInFlight = true
         viewModelScope.launch(exceptionHandler) {
-            addTrackToPlaylistUseCase(playlistId, track).fold(
-                onSuccess = {
-                    val playlistName = playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
-                    dismissPlaylistPicker()
-                    emitEffect(
-                        LibraryUiEffect.PlaylistSuccess(
-                            playlistName = playlistName,
-                            trackTitle = track.title
-                        )
-                    )
-                },
-                onError = { error ->
-                    emitEffect(
-                        LibraryUiEffect.PlaybackError(
-                            error?.toUserMessage() ?: "Unable to update the playlist."
-                        )
-                    )
-                }
-            )
+            try {
+                appendTrackToPlaylist(playlistId, track)
+            } finally {
+                playlistWriteInFlight = false
+            }
         }
+    }
+
+    private suspend fun appendTrackToPlaylist(playlistId: String, track: Track, createdName: String? = null) {
+        addTrackToPlaylistUseCase(playlistId, track).fold(
+            onSuccess = {
+                val playlistName = createdName ?: playlistEntries.firstOrNull { it.id == playlistId }?.name.orEmpty()
+                dismissPlaylistPicker()
+                emitEffect(LibraryUiEffect.PlaylistSuccess(playlistName = playlistName, trackTitle = track.title))
+            },
+            onError = { error ->
+                uiState.value.data?.let {
+                    setSuccessState(it.copy(playlistPickerRetry = it.playlistPickerRetry + 1, isCreatePlaylistDialogVisible = false))
+                }
+                emitEffect(LibraryUiEffect.PlaybackError(error?.toUserMessage() ?: "Unable to update the playlist."))
+            },
+        )
     }
 
     /** Inserts the selected track directly after the active playback item. */
@@ -317,6 +343,53 @@ class LibraryViewModel @Inject constructor(
         )
     }
 
+    /**
+     * Applies a Songs quality pill. The filtered list is derived in [LibraryUiModel.visibleTracks],
+     * so the rows, the letter groups and the playback queue all follow the same selection.
+     */
+    private fun setQualityFilter(filter: LibraryQualityFilter) {
+        val current = uiState.value.data ?: return
+        if (current.qualityFilter == filter) return
+        setSuccessState(current.copy(qualityFilter = filter))
+    }
+
+    /**
+     * Starts the visible Songs list from the top ("Riproduci") or in a random order
+     * ("Casuale"). The shuffled list becomes the queue itself, like the album shuffle, so
+     * skip next / previous walk the same random order the user just started.
+     */
+    private fun playAllTracks(shuffle: Boolean) {
+        val visibleTracks = uiState.value.data?.visibleTracks.orEmpty()
+        val queue = if (shuffle) visibleTracks.shuffled() else visibleTracks
+        val firstTrack = queue.firstOrNull()
+        if (firstTrack == null) {
+            emitEffect(LibraryUiEffect.PlaybackError(resolveString(R.string.library_playback_empty_queue)))
+            return
+        }
+        playTrack(track = firstTrack, queue = queue)
+    }
+
+    /** Plays the Panoramica hero's track inside its album queue. */
+    private fun resumeListening() {
+        val model = uiState.value.data ?: return
+        val track = model.resumeTrack ?: return
+        playTrack(track = track, queue = model.resumeQueue)
+    }
+
+    /** Switches to the unfiltered Songs list, newest first, and keeps that sort for Songs. */
+    private fun showRecentlyAddedSongs() {
+        val current = uiState.value.data ?: return
+        setSuccessState(
+            current.copy(
+                selectedContentType = LibraryContentType.TRACKS,
+                facetTrackFilter = null,
+                qualityFilter = LibraryQualityFilter.ALL,
+                sortOrders = current.sortOrders + (LibraryContentType.TRACKS to LibrarySortOrder.RECENTLY_ADDED),
+            ).withSortApplied()
+        )
+        persistLibraryDisplayPreferences()
+    }
+
     /** Flips the visible section between its retained list and two-column grid views. */
     private fun toggleViewMode() {
         val current = uiState.value.data ?: return
@@ -373,7 +446,7 @@ class LibraryViewModel @Inject constructor(
      * Keeps [LibraryUiModel.visibleOrderedSections] live so a section hidden or
      * reordered from the Library Sections settings screen applies immediately, without
      * requiring this screen to be recreated. Falls back the active selection to the
-     * first remaining visible section if it was just hidden.
+     * pinned Panoramica section if it was just hidden.
      */
     private fun observeVisibleOrderedSections() {
         combine(
@@ -382,10 +455,11 @@ class LibraryViewModel @Inject constructor(
         ) { preferences, order ->
             latestLibraryDisplayPreferences = preferences
             val orderedTypes = order.mapNotNull { name ->
-                LibraryContentType.entries.firstOrNull { it.name == name }
+                LibraryContentType.orderableEntries.firstOrNull { it.name == name }
             }
-            val missingTypes = LibraryContentType.entries.filterNot { it in orderedTypes }
-            (orderedTypes + missingTypes).filter { contentType ->
+            val missingTypes = LibraryContentType.orderableEntries.filterNot { it in orderedTypes }
+            // Panoramica is pinned first and always visible, whatever the saved order says.
+            listOf(LibraryContentType.OVERVIEW) + (orderedTypes + missingTypes).filter { contentType ->
                 preferences.preferenceFor(contentType.name).isVisible
             }
         }
@@ -397,10 +471,13 @@ class LibraryViewModel @Inject constructor(
                 // survive: the later catalogue load copies this snapshot forward, and
                 // SharedPreferences never re-emits an unchanged value to correct it.
                 val current = uiState.value.data ?: LibraryUiModel()
-                val selectedContentType = if (current.selectedContentType in visibleOrderedSections) {
+                // The facet screen forces Songs whatever the tab settings say; never move it away.
+                val selectedContentType = if (
+                    current.facetTrackFilter != null || current.selectedContentType in visibleOrderedSections
+                ) {
                     current.selectedContentType
                 } else {
-                    visibleOrderedSections.firstOrNull() ?: LibraryContentType.TRACKS
+                    LibraryContentType.OVERVIEW
                 }
                 // Patches data only — the initial catalogue load owns the loading status
                 // and must keep showing its spinner until the tracks actually arrive.
@@ -818,24 +895,24 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    /** Converts file-backed playlists into the precise summaries consumed by Compose. */
-    private fun List<Playlist>.toUiModels(tracks: List<Track>): List<PlaylistUiModel> {
-        val tracksByUri = tracks.associateBy(Track::uri)
-        return map { playlist ->
-            PlaylistUiModel(
-                id = playlist.id,
-                name = playlist.name,
-                trackCount = playlist.trackUris.size,
-                albumArtUris = playlist.trackUris
-                    .asReversed()
-                    .take(MAX_PLAYLIST_ARTWORKS)
-                    .mapNotNull { uri -> tracksByUri[uri]?.artUri },
-                kind = playlist.kind
-            )
-        }
-    }
+}
 
-    private companion object {
-        const val MAX_PLAYLIST_ARTWORKS = 4
+/** Converts file-backed playlists into the precise summaries consumed by Compose. */
+internal fun List<Playlist>.toUiModels(tracks: List<Track>): List<PlaylistUiModel> {
+    val tracksByUri = tracks.associateBy(Track::uri)
+    return map { playlist ->
+        PlaylistUiModel(
+            id = playlist.id,
+            name = playlist.name,
+            trackCount = playlist.trackUris.size,
+            albumArtUris = playlist.trackUris
+                .asReversed()
+                .take(MAX_PLAYLIST_ARTWORKS)
+                .mapNotNull { uri -> tracksByUri[uri]?.artUri },
+            kind = playlist.kind,
+            totalDurationMs = playlist.trackUris.sumOf { uri -> tracksByUri[uri]?.durationMs ?: 0L },
+        )
     }
 }
+
+private const val MAX_PLAYLIST_ARTWORKS = 4

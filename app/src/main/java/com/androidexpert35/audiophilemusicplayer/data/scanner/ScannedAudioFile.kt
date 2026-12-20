@@ -39,6 +39,7 @@ package com.androidexpert35.audiophilemusicplayer.data.scanner
  * @property sourceLastModifiedMs Provider modification time in epoch milliseconds, `0` when
  *   unknown; with the size it lets an unchanged document reuse its stored tags.
  * @property rootKey Identity of the granted folder holding the file, `null` when unknown.
+ * @property bitrateKbps Encoded bitrate in kilobits per second; null before probing, 0 when unknown.
  */
 data class ScannedAudioFile(
     val id: Long,
@@ -66,5 +67,6 @@ data class ScannedAudioFile(
     val mediaStoreKey: MediaStoreFileKey? = null,
     val sourceLastModifiedMs: Long = 0L,
     val rootKey: String? = null,
+    val bitrateKbps: Int? = null,
 )
 

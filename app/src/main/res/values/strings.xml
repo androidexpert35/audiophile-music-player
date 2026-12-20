@@ -5,7 +5,7 @@
     <string name="bug_report_no_email">No compatible email app was found. Install or enable an email app, then tap Report bug again. You can also email the error code to developer@antoniocirielli.it.</string>
     <string name="bug_report_failed">The report could not be prepared or the email app could not be opened. Tap Report bug to try again, or email the error code to developer@antoniocirielli.it.</string>
     <string name="bug_report_email_body">Hello, I encountered error %1$d while setting up my music library.\n\nWhat I was doing:\n\n\nThe attachment includes the error code, app and device versions, and recent library diagnostics from this app. Please review this email and press Send to submit the report.</string>
-    <string name="library_error_title">Error: %1$d</string>
+    <string name="library_error_title">Error %1$d</string>
     <string name="library_error_unsupported_folder">This location cannot be scanned. Choose a music folder on internal storage or an SD card from the system folder picker.</string>
     <string name="library_error_folder_permission">Access to this folder was not granted. Choose the folder again and allow access when asked.</string>
     <string name="library_error_folder_save">Your folder selection could not be saved. Check that your phone has free space, then try again.</string>
@@ -52,43 +52,43 @@
     <string name="action_close">Close</string>
 
     <!-- Onboarding / Media Indexing -->
-    <string name="onboarding_permission_optional_message">Optional: allowing access to music and audio lets scans of internal storage and SD cards reuse Android’s tags, which is faster. Your library and playback work without it.</string>
-    <string name="onboarding_permission_optional_action">Allow faster scanning</string>
-    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music. You can add more folders.</string>
-    <plurals name="onboarding_selected_folders_count">
-        <item quantity="one">%1$d folder selected</item>
-        <item quantity="other">%1$d folders selected</item>
-    </plurals>
-    <string name="onboarding_continue_action">Continue with selected folders</string>
+    <string name="onboarding_permission_optional_message">If you allow access to music and audio, scans reuse the tags Android has already read. Library and playback work without it too.</string>
+    <string name="onboarding_permission_optional_action">Allow access</string>
+    <string name="onboarding_folder_picker_hint">If «Use this folder» is disabled, open a subfolder like Music.</string>
+    <string name="onboarding_continue_action">Continue</string>
     <string name="onboarding_add_another_folder_action">Add another folder</string>
-    <string name="onboarding_folder_title">Show Audiophile where your music lives</string>
-    <string name="onboarding_folder_message">Pick the folder that holds your albums. Audiophile indexes only what you choose, so voice notes and app sounds stay out of your library — and DSD files (.dsf / .dff) become readable, which Android does not allow any other way.</string>
+    <string name="onboarding_folder_title">Your music\nstarts here</string>
+    <string name="onboarding_folder_message">Choose the folder with your albums. Audiophile indexes only what you select: voice notes and app sounds stay out, and DSD files become readable.</string>
     <string name="onboarding_folder_action">Choose music folder</string>
     <string name="onboarding_folder_required">Audiophile needs at least one folder before it can build your library. You can add more later in Settings.</string>
-    <string name="onboarding_scanning_title">Indexing your high-res library…</string>
-    <string name="onboarding_scanning_message">We’re scanning local audio and caching albums, artists, and tracks for a faster browsing experience.</string>
+    <string name="onboarding_scanning_title">Indexing\nyour music</string>
+    <string name="onboarding_scanning_message">We’re reading albums, artists and songs from the folders you chose.</string>
     <string name="onboarding_scanning_progress">%1$d%% complete</string>
     <string name="onboarding_scanning_preparing">Preparing your local catalogue…</string>
-    <string name="onboarding_completed_title">Library ready</string>
-    <string name="onboarding_completed_message">Your collection is indexed and ready for the main listening experience.</string>
-    <string name="onboarding_retry_action">Retry indexing</string>
-    <string name="onboarding_scan_failed_title">Library scan interrupted</string>
-    <string name="onboarding_scan_failed_message">Try scanning the saved folders again. If your music is on an SD card or USB drive, check that it is connected and accessible. You can also choose another music folder.</string>
+    <string name="onboarding_completed_title">Library\nready</string>
+    <string name="onboarding_completed_message">Your collection is indexed. It opens in a moment.</string>
+    <string name="onboarding_retry_action">Retry</string>
+    <string name="onboarding_scan_failed_title">Scan\ninterrupted</string>
 
     <!-- Search -->
     <string name="search_placeholder">Artists, albums, songs…</string>
     <string name="search_clear_content_description">Clear search</string>
-    <string name="search_idle_title">Find your music</string>
-    <string name="search_idle_message">Search across every artist, album, and song in your local library.</string>
+    <string name="search_recent_title">Recent searches</string>
+    <string name="search_recent_clear">Clear</string>
+    <string name="search_recent_artist">Artist</string>
+    <string name="search_recent_album">Album · %1$s</string>
+    <string name="search_recent_track">Song · %1$s</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
     <string name="search_no_results_title">No results</string>
     <string name="search_no_results_message">Try a different title, artist name, or album.</string>
     <string name="search_songs_section_label">Songs</string>
-    <string name="search_section_count_badge">(%1$d)</string>
     <string name="search_playback_empty_queue">No playable tracks match your search.</string>
 
     <!-- Player Screen — Content Descriptions -->
     <string name="cd_album_art">Album art for %1$s</string>
-    <string name="cd_toggle_favorite">Toggle favorite</string>
     <string name="cd_share_track">Share track</string>
     <string name="cd_more_options">More options</string>
     <string name="cd_player_output_menu">Playback output actions</string>
@@ -100,7 +100,6 @@
     <string name="cd_repeat">Repeat</string>
     <string name="cd_audio_info">Audio quality details</string>
     <string name="cd_open_playback_queue">Open playback queue</string>
-    <string name="cd_open_track_destinations">Open album and artist destinations</string>
     <string name="cd_open_lossy_restorer_info">Open Lossy Restorer information</string>
     <string name="cd_remove_music_folder">Remove music folder</string>
     <string name="cd_open_hires_remaster_info">Open Hi-Res Remaster information</string>
@@ -137,7 +136,6 @@
     <string name="telemetry_pipeline_sent_to_dac">Sent directly to the DAC</string>
     <string name="telemetry_bluetooth_audio">Bluetooth audio</string>
     <string name="telemetry_system_managed">System managed</string>
-    <string name="telemetry_bluetooth_summary">Audiophile sends %1$s to Android. The system may adapt the signal for the active Bluetooth connection.</string>
     <string name="telemetry_output_device_fallback">Audio output</string>
     <string name="telemetry_current_output">Current output</string>
     <string name="telemetry_output_bit_perfect_confirmed">Bit-perfect confirmed</string>
@@ -145,11 +143,17 @@
     <string name="telemetry_output_direct_review">Direct, not guaranteed</string>
     <string name="telemetry_output_android_managed">Android managed</string>
     <string name="telemetry_output_checking">Checking route</string>
-    <string name="telemetry_output_bit_perfect_explanation">The signal reaches the output without conversion by the app or Android mixer.</string>
+    <string name="telemetry_output_bit_perfect_explanation">The signal reaches the DAC directly, bypassing the Android mixer. Any processing you enabled is shown in its own row.</string>
     <string name="telemetry_output_direct_explanation">The device accepted the native format directly, but bit-perfect playback is not confirmed.</string>
     <string name="telemetry_output_direct_review_explanation">Direct output is active, but device processing may still alter the signal.</string>
     <string name="telemetry_output_android_managed_explanation">The signal passes through Android’s mixer and may be adapted to the active output.</string>
     <string name="telemetry_output_checking_explanation">Audiophile is waiting for Android to report the active output route.</string>
+    <string name="telemetry_hero_bit_perfect_pcm">Every sample reaches the DAC exactly as it is in the file: no Android mixer, no conversion by the app.</string>
+    <string name="telemetry_hero_native_dsd">The DSD stream reaches the DAC as it is in the file, without going through PCM.</string>
+    <string name="telemetry_hero_bluetooth">This is the format the engine hands to Android. The Bluetooth codec and resolution are chosen by the system and the headphones: the app does not guess them.</string>
+    <string name="telemetry_bluetooth_note">For a bit-perfect path connect a USB DAC: Bluetooth always re-encodes the signal before the headphones.</string>
+    <string name="telemetry_details_expanded">Expanded</string>
+    <string name="telemetry_details_collapsed">Collapsed</string>
     <string name="telemetry_pipeline_passthrough">Passthrough</string>
     <string name="telemetry_pipeline_native_decode">Native decode</string>
     <string name="telemetry_pipeline_dsd_transport">DSD transport</string>
@@ -178,7 +182,7 @@
     <string name="telemetry_dsd_rate">DSD Rate</string>
     <string name="telemetry_dsd_output_mode">DSD Output</string>
     <string name="telemetry_dsd_effective_rate">Effective Rate</string>
-    <string name="telemetry_dop_pcm_rate">DoP PCM Rate</string>
+    <string name="telemetry_dop_pcm_rate">DoP carrier</string>
     <string name="telemetry_bitrate">Bitrate</string>
     <string name="telemetry_offload">HW Offload</string>
     <string name="telemetry_direct_playback">Direct Path</string>
@@ -193,8 +197,8 @@
     <string name="telemetry_active_unconfirmed">Active (unconfirmed)</string>
     <string name="telemetry_inactive">Inactive</string>
     <string name="telemetry_unavailable">—</string>
-    <string name="telemetry_dop_carrier">DSD —> PCM</string>
-    <string name="telemetry_resampled_dsd_note">DSD source was decoded to 88.2 kHz / 32-bit PCM because no bit-perfect DSD/DoP transport was available on the active output.</string>
+    <string name="telemetry_dop_carrier">DSD → PCM</string>
+    <string name="telemetry_resampled_dsd_note">The engine converted the DSD signal to PCM for this output.</string>
     <string name="telemetry_advanced_title">Advanced diagnostics</string>
     <string name="telemetry_advanced_supporting">Inspect the checkpoints used to evaluate bit-perfect playback.</string>
     <string name="telemetry_advanced_summary_confirmed">Confirmed</string>
@@ -274,16 +278,13 @@
     <string name="settings_sue_unavailable_description">Enabled, but unavailable — this build could not initialize the native SUE pipeline.</string>
     <string name="settings_sue_status_codec">Source codec: %1$s</string>
     <string name="settings_sue_status_profile">Profile: %1$s</string>
-    <string name="dialog_lossy_restorer_title">How it works: Lossy Restorer</string>
-    <string name="dialog_lossy_restorer_body">Lossy compression (MP3, AAC, Opus…) permanently deletes high-frequency detail and can narrow the stereo image to save space. This engine does not use "AI magic" — it is purely mathematical DSP that scales its intensity to how much damage the source codec and bitrate actually did:\n\n• Synthesizes the missing high-frequency harmonics.\n• Widens the stereo field on the most heavily compressed sources, where it has collapsed the most.\n• Smooths intermodulation artifacts with a gentle low-pass, then closes with a true-peak limiter so every added stage stays clipping-free.\n\nClean, high-bitrate lossy files may need little or no processing and are automatically bypassed — as are lossless files, to preserve bit-perfect playback.</string>
+    <string name="dialog_lossy_restorer_body">Lossy compression (MP3, AAC, Opus…) permanently deletes high-frequency detail and can narrow the stereo image to save space.\n\nThis engine does not use "AI magic" — it is purely mathematical DSP that scales its intensity to how much damage the source codec and bitrate actually did.\n\n• Synthesizes the missing high-frequency harmonics.\n• Widens the stereo field on the most heavily compressed sources, where it has collapsed the most.\n• Smooths intermodulation artifacts with a gentle low-pass, then closes with a true-peak limiter so every added stage stays clipping-free.\n\nClean, high-bitrate lossy files may need little or no processing and are automatically bypassed — as are lossless files, to preserve bit-perfect playback.</string>
 
     <!-- Hi-Res Dynamic Remaster — Lossless Engine -->
     <string name="settings_hires_remaster_title">Hi-Res Dynamic Remaster</string>
     <string name="settings_hires_remaster_enabled_description">Gently expands dynamics and oversamples lossless sources up to 96kHz; already-hi-res tracks are left untouched.</string>
     <string name="settings_hires_remaster_disabled_description">Hi-Res Dynamic Remaster is disabled.</string>
-    <string name="dialog_hires_remaster_title">How it works: Hi-Res Remaster</string>
-    <string name="dialog_hires_remaster_body">Modern music is often over-compressed in the studio to sound louder (the Loudness War), sacrificing dynamic punch. This engine works only on lossless sources (FLAC, ALAC, WAV…) that aren\'t already native hi-res — those are left completely untouched. On eligible tracks it acts as a mastering chain:\n\n• Applies a gentle upward expansion to transients — never compression — so drum hits and peaks regain up to ~2.5dB of the punch flattened by loudness-war mastering, while quiet passages stay untouched.\n• Oversamples the source (44.1→88.2kHz or 48→96kHz) so the expansion and limiting stages have clean headroom to work in.\n• Closes with a true-peak limiter so the added dynamics and the oversampling never clip, with the initial gain automatically tucked in based on the track\'s own peak level.\n\nLossy files are unaffected by this engine — they go through the Restorer instead.</string>
-    <string name="dialog_btn_understood">Got it</string>
+    <string name="dialog_hires_remaster_body">Modern music is often over-compressed in the studio to sound louder (the Loudness War), sacrificing dynamic punch.\n\nThis engine works only on lossless sources (FLAC, ALAC, WAV…) that aren\'t already native hi-res — those are left completely untouched. On eligible tracks it acts as a mastering chain.\n\n• Applies a gentle upward expansion to transients — never compression — so drum hits and peaks regain up to ~2.5dB of the punch flattened by loudness-war mastering, while quiet passages stay untouched.\n• Oversamples the source (44.1→88.2kHz or 48→96kHz) so the expansion and limiting stages have clean headroom to work in.\n• Closes with a true-peak limiter so the added dynamics and the oversampling never clip, with the initial gain automatically tucked in based on the track\'s own peak level.\n\nLossy files are unaffected by this engine — they go through the Restorer instead.</string>
 
     <string name="settings_usb_device_title">USB DAC</string>
     <string name="settings_usb_device_none">No compatible USB DAC connected</string>
@@ -309,13 +310,11 @@
 
     <!-- Open Source -->
     <string name="settings_open_source_title">View source code</string>
-    <string name="settings_open_source_description">Audiophile Music Player is open source. Browse the code, report issues, or contribute on GitHub.</string>
 
     <!-- About -->
     <string name="settings_about_intro">Audiophile Music Player is free, ad-free, and has no paid features. I built it with love and passion, by an audiophile for fellow audiophiles: the player I wanted to use every day, free and transparent about what it does to your sound.</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_donation_title">Buy me a coffee</string>
-    <string name="settings_donation_description">The app will stay free and uncompromising. If you enjoy it, a coffee helps me keep making it better.</string>
 
     <!-- Settings Hub -->
     <string name="settings_category_audio_engine_title">Audio Engine &amp; DSP</string>
@@ -333,6 +332,20 @@
     <string name="settings_category_playback_behavior_subtitle_off">Queue kept on exit</string>
     <string name="settings_category_about_title">About</string>
     <string name="settings_category_about_subtitle">Source code and licenses</string>
+    <!-- Settings Editorial: root screen -->
+    <string name="settings_group_audio">Audio</string>
+    <string name="settings_group_library">Library</string>
+    <string name="settings_group_playback">Playback</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_row_source_subtitle">Open source on GitHub</string>
+    <string name="settings_row_donation_subtitle">The app stays free and ad-free</string>
+    <!-- Settings Editorial: Audio Engine & DSP page -->
+    <string name="settings_audio_engine_caption">How the signal reaches your headphones</string>
+    <string name="settings_audio_engine_playback_title">Playback</string>
+    <string name="settings_audio_engine_playback_caption">The signal path from the file to the DAC</string>
+    <string name="settings_audio_engine_effects_caption">They change the signal: turn them on only if you need them</string>
+    <string name="settings_dsp_how_it_works">How it works</string>
+    <string name="settings_hires_remaster_status_active">Active on the current track</string>
 
     <plurals name="settings_category_library_folders_subtitle">
         <item quantity="one">%1$d folder selected</item>
@@ -358,14 +371,8 @@
     <string name="player_queue_position">Queue %1$d of %2$d</string>
     <string name="player_queue_unknown">Queue ready</string>
     <string name="player_playback_panel_title">Playback controls</string>
-    <string name="player_queue_action">Queue</string>
-    <string name="player_go_to_action">Go to</string>
     <string name="player_queue_dialog_title">Playback queue</string>
     <string name="player_queue_empty_message">No queued tracks are available right now.</string>
-    <string name="player_go_to_dialog_title">Go to</string>
-    <string name="player_go_to_dialog_message">Choose a destination for %1$s.</string>
-    <string name="player_go_to_album_title">Album</string>
-    <string name="player_go_to_artist_title">Artist</string>
     <string name="player_empty_title">No music is playing yet</string>
     <string name="player_empty_message">Start a track from your library to see artwork, queue details, and expressive playback controls here.</string>
     <string name="player_queue_sheet_title">Up Next</string>
@@ -399,6 +406,36 @@
     <string name="library_genres_section_label">Genres</string>
     <string name="library_years_section_label">Years</string>
     <string name="library_composers_section_label">Composers</string>
+    <string name="library_overview_section_label">Overview</string>
+    <string name="cd_new_playlist">New playlist</string>
+    <string name="library_play_all">Play</string>
+    <string name="library_shuffle">Shuffle</string>
+    <string name="library_quality_filter_all">All</string>
+    <string name="library_quality_filter_hires">Hi-Res</string>
+    <string name="library_quality_filter_dsd">DSD</string>
+    <string name="library_quality_filter_lossless">Lossless</string>
+    <string name="library_quality_filter_lossy">Lossy</string>
+    <string name="cd_library_quality_filter">Filter by quality</string>
+    <string name="library_sort_title_a_z">Title A–Z</string>
+    <string name="cd_library_sort">Sort and view: %1$s</string>
+    <string name="cd_now_playing">Now playing</string>
+    <string name="library_quality_filter_empty_title">No songs in this quality</string>
+    <string name="library_quality_filter_empty_message">Pick another filter to see the rest of your library.</string>
+    <string name="library_resume_listening">RESUME LISTENING</string>
+    <string name="cd_resume_album">Resume %1$s</string>
+    <string name="library_new_in_folder">New in your folders</string>
+    <string name="library_see_all">See all</string>
+    <string name="library_your_playlists">Your playlists</string>
+    <string name="library_see_all_playlists">See all</string>
+    <string name="library_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="library_duration_minutes">%1$d min</string>
+    <string name="library_playlist_summary">%1$s · %2$s</string>
+    <string name="cd_open_album">Open album</string>
+    <string name="track_like_action">Add to liked songs</string>
+    <string name="track_unlike_action">Remove from liked songs</string>
+    <string name="library_track_position">track %1$d of %2$d</string>
+    <string name="library_view_as_grid">Show as grid</string>
+    <string name="library_view_as_list">Show as list</string>
     <string name="library_favorites_title">Liked Songs</string>
     <string name="cd_like_track">Like track</string>
     <string name="cd_unlike_track">Unlike track</string>
@@ -421,7 +458,6 @@
     <string name="playlist_create_description">Give your playlist a name</string>
     <string name="playlist_name_label">Playlist name</string>
     <string name="playlist_picker_title">Add to playlist</string>
-    <string name="playlist_picker_description">Choose where to save this track</string>
     <string name="playlist_picker_empty">Create a playlist before adding tracks to it.</string>
     <string name="cd_close_playlist_picker">Close playlist selector</string>
     <string name="playlist_add_track_action">Add to playlist</string>
@@ -511,7 +547,7 @@
     <string name="artist_overview_fact_formats">Formats</string>
     <string name="artist_overview_fact_quality">Best quality</string>
     <string name="artist_overview_fact_lossless">Lossless</string>
-    <string name="artist_description_popular_tracks_title">Popular Songs</string>
+    <string name="artist_description_popular_tracks_title">Most played</string>
     <string name="artist_description_albums_title">Albums</string>
     <string name="artist_description_appears_on_title">Appears On</string>
     <string name="artist_description_play_label">Play</string>
@@ -532,7 +568,6 @@
     <string name="album_added_to_queue_success">Album added to queue: %1$s</string>
     <string name="playlist_album_added_success">“%1$s” added to “%2$s”</string>
     <string name="library_disc_label">Disc %1$d</string>
-    <string name="library_track_number_label">#%1$d</string>
 
     <!-- Library / Player Formatters -->
     <string name="format_file_size_bytes">%1$d %2$s</string>
@@ -570,8 +605,23 @@
     <string name="player_dac_release_failed">The DAC could not be released. Try again.</string>
 
     <!-- Lyrics -->
-    <string name="player_lyrics_action">Lyrics</string>
     <string name="cd_open_lyrics">Open lyrics</string>
+    <!-- Now-playing redesign (Variant B) -->
+    <string name="cd_close_player">Close player</string>
+    <string name="player_from_the_album">From the album</string>
+    <string name="cd_player_more_actions">More actions: go to album or artist</string>
+    <string name="player_hires_tag">HI-RES</string>
+    <string name="cd_player_seek">Track position</string>
+    <string name="player_seek_state">%1$s of %2$s</string>
+    <string name="player_state_on">On</string>
+    <string name="player_state_off">Off</string>
+    <string name="player_repeat_state_all">Repeat all</string>
+    <string name="player_repeat_state_one">Repeat one</string>
+    <string name="player_output_usb_dac">USB DAC</string>
+    <string name="player_output_bluetooth">Bluetooth</string>
+    <string name="player_output_wired">Wired headphones</string>
+    <string name="player_output_speaker">Phone speaker</string>
+    <string name="cd_player_output">Audio output: %1$s. Open audio details</string>
     <string name="lyrics_loading">Loading lyrics…</string>
     <string name="lyrics_not_found">Lyrics not available for this track.</string>
     <string name="lyrics_instrumental">This track is instrumental.</string>
@@ -580,4 +630,42 @@
     <string name="lyrics_plain_text_label">Plain lyrics</string>
     <!-- Shown in place of a blank synced lyric line (instrumental passage marker). -->
     <string name="lyrics_music_placeholder">♪</string>
+    <string name="album_editorial_overline">ALBUM</string>
+    <string name="album_editorial_year">ALBUM · %1$d</string>
+    <string name="album_editorial_mixed">Mixed · %1$s</string>
+    <string name="album_editorial_cd">CD</string>
+    <string name="album_editorial_like">Like album</string>
+    <string name="album_editorial_unlike">Unlike album</string>
+    <string name="album_editorial_more_by">More by %1$s</string>
+    <string name="album_editorial_artist">Artist</string>
+    <string name="artist_editorial_overline">ARTIST</string>
+    <string name="artist_editorial_hi_res">%1$d%% Hi-Res</string>
+    <string name="artist_editorial_follow">Add artist to favorites</string>
+    <string name="artist_editorial_unfollow">Remove artist from favorites</string>
+    <string name="onboarding_selected_folders_title">Your folders</string>
+    <string name="onboarding_selected_folders_message">Only the music in here goes into your library.</string>
+    <string name="onboarding_permission_section">Faster scanning</string>
+    <string name="onboarding_permission_optional_prefix">Optional.</string>
+    <string name="onboarding_folder_failed_title">Folder\nnot added</string>
+    <string name="onboarding_choose_another_folder">Choose another folder</string>
+    <string name="editorial_sort">Sort</string>
+    <string name="editorial_sort_by">Sort by</string>
+    <string name="editorial_view">View</string>
+    <string name="editorial_list">List</string>
+    <string name="editorial_grid">Grid</string>
+    <string name="editorial_play_next">Play next</string>
+    <string name="editorial_queue">Queue</string>
+    <string name="editorial_playlist">Playlist</string>
+    <string name="editorial_create">Create</string>
+    <string name="editorial_queue_title">Queue</string>
+    <string name="editorial_dsp_what">What it does</string>
+    <string name="editorial_dsp_when">When it stays off</string>
+    <string name="editorial_lossy_restorer">Lossy Restorer</string>
+    <string name="editorial_hires_remaster">Hi-Res Remaster</string>
+    <string name="volume_overlay_label_usb">USB volume</string>
+    <string name="volume_overlay_label_system">Volume</string>
+    <string name="volume_overlay_mute">Mute</string>
+    <string name="volume_overlay_dsd_text">Adjust the volume on your DAC</string>
+    <string name="volume_overlay_state_usb">%1$d%%, %2$s</string>
+    <string name="volume_overlay_state_system">%1$d%%</string>
 </resources>

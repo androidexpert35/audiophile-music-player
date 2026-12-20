@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library
 
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.CreatePlaylistDialog
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -7,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -24,9 +26,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppTopBar
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryGridContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEffect
@@ -105,10 +109,12 @@ private fun LibraryFacetTracksContent(
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = model.facetTrackFilter?.name.orEmpty(),
-                onNavigateBack = { onEvent(LibraryUiEvent.NavigateBack) },
-            )
+            AppViewport(Modifier.fillMaxWidth()) {
+                AppTopBar(
+                    title = model.facetTrackFilter?.name.orEmpty(),
+                    onNavigateBack = { onEvent(LibraryUiEvent.NavigateBack) },
+                )
+            }
         },
         snackbarHost = {
             SnackbarHost(
@@ -117,12 +123,17 @@ private fun LibraryFacetTracksContent(
             )
         },
     ) { innerPadding ->
-        AnimatedContent(
-            targetState = model.isGridView,
-            label = "FacetTracksViewModeTransition",
+        // Same 390 dp artboard frame as the root Library, so the rows match on zoomed displays.
+        LibraryViewport(
+            shellBottomPadding = shellBottomPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
+        ) { scaledShellBottomPadding ->
+        AnimatedContent(
+            targetState = model.isGridView,
+            label = "FacetTracksViewModeTransition",
+            modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
                     fadeOut(tween(MotionTokens.DurationShort))
@@ -132,20 +143,31 @@ private fun LibraryFacetTracksContent(
                 LibraryGridContent(
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
-                    shellBottomPadding = shellBottomPadding,
+                    shellBottomPadding = scaledShellBottomPadding,
                     onEvent = onEvent,
                 )
             } else {
                 LibraryListContent(
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
-                    shellBottomPadding = shellBottomPadding,
+                    shellBottomPadding = scaledShellBottomPadding,
                     onEvent = onEvent,
                 )
             }
         }
-        model.playlistPickerTrack?.let {
+        }
+        if (model.isCreatePlaylistDialogVisible) {
+            CreatePlaylistDialog(
+                    retry = model.createPlaylistRetry,
+                onDismiss = { onEvent(LibraryUiEvent.DismissCreatePlaylistDialog) },
+                onConfirm = { onEvent(LibraryUiEvent.CreatePlaylist(it)) },
+            )
+        }
+        model.playlistPickerTrack?.takeUnless { model.isCreatePlaylistDialogVisible }?.let {
             PlaylistPickerDialog(
+                    retry = model.playlistPickerRetry,
+                    track = it,
+                    onCreate = { onEvent(LibraryUiEvent.ShowCreatePlaylistDialog) },
                 playlists = model.playlists,
                 onDismiss = { onEvent(LibraryUiEvent.DismissPlaylistPicker) },
                 onPlaylistSelected = { playlistId ->

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
  * contentPadding = PaddingValues(bottom = shellPadding)
  * ```
  *
+ * The shell publishes system dp; AppViewport converts it into reference dp once.
  * The value is updated automatically by [AppShell] whenever the panel height
  * changes (e.g. when the mini-player slides in or out). The default is 0.dp,
  * which is used before the first layout pass completes.

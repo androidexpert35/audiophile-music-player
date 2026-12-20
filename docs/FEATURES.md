@@ -90,8 +90,8 @@ for hot-plug/hot-unplug — then hands the negotiated format down to native code
 owns the actual audio.
 
 Volume on this path is software-applied with one **quadratic taper**. At 100% the
-native gain is exact unity; below 100% telemetry reports high-precision attenuation,
-not source-bit identity.
+native gain is exact unity. Below 100%, high-precision attenuation is applied.
+The telemetry bit-perfect verdict describes the output path independently of volume.
 
 ### The result
 

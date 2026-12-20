@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Player — attuale, riferimento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+  <div aria-hidden="true" style="position: absolute; inset: -80px; filter: blur(70px); opacity: 0.9">
+    <div style="position: absolute; left: 40px; top: 60px; width: 420px; height: 420px; background: #1C2C52"></div>
+    <div style="position: absolute; left: 260px; top: 140px; width: 220px; height: 220px; border-radius: 50%; background: #B98A33"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9,16,25,0.40) 0%, rgba(9,16,25,0.60) 40%, rgba(9,16,25,0.85) 70%, rgba(0,0,0,0.94) 100%)"></div>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 44px 8px 20px; display: flex; flex-direction: column; align-items: center">
+    <div aria-hidden="true" style="width: 36px; height: 4px; border-radius: 2px; background: rgba(244,247,255,0.35); margin-top: 8px"></div>
+
+    <!-- Context chips -->
+    <div style="margin-top: 16px; width: 100%; box-sizing: border-box; padding: 0 8px; display: flex; justify-content: space-between">
+      <button style="height: 40px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 8px; background: rgba(30,36,48,0.6); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 14px rgba(0,0,0,0.35); font-size: 12px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h13M4 11h13M4 16h7"/><path d="M15 14.5v6l5-3z" fill="currentColor"/></svg>Coda
+      </button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 8px; background: rgba(30,36,48,0.6); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 14px rgba(0,0,0,0.35); font-size: 12px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>Testi
+      </button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 22px; display: flex; align-items: center; gap: 8px; background: rgba(30,36,48,0.6); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 14px rgba(0,0,0,0.35); font-size: 12px; font-weight: 500">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>Vai a
+      </button>
+    </div>
+
+    <!-- Artwork -->
+    <div role="img" aria-label="Copertina dell'album Night Sessions" style="margin-top: 12px; width: 358px; height: 358px; border-radius: 28px; overflow: hidden; position: relative; background: #17284A">
+      <div style="position: absolute; right: -66px; top: 48px; width: 252px; height: 252px; border-radius: 50%; background: #D3A04A"></div>
+      <div style="position: absolute; left: 30px; top: 0; bottom: 0; width: 1px; background: rgba(244,247,255,0.35)"></div>
+      <div style="position: absolute; left: 30px; right: 0; top: 236px; height: 1px; background: rgba(244,247,255,0.35)"></div>
+      <div style="position: absolute; left: 48px; bottom: 28px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 11px; letter-spacing: 3px; color: rgba(244,247,255,0.85)">ARIA LENZ</span>
+        <span style="font-size: 24px; font-weight: 300; letter-spacing: 1px">Night Sessions</span>
+      </div>
+    </div>
+
+    <!-- Controls card -->
+    <div style="margin-top: 16px; width: 100%; box-sizing: border-box; border-radius: 28px; background: rgba(30,36,48,0.45); border: 1px solid rgba(255,255,255,0.12); padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 17px; font-weight: 700; line-height: 22px">Nocturne in Blue</span>
+          <span style="font-size: 13px; line-height: 18px; color: #BCC6D8">Aria Lenz • Night Sessions</span>
+        </div>
+        <button aria-label="Preferito" style="width: 44px; height: 44px; border-radius: 22px; background: rgba(48,56,72,0.5); display: flex; align-items: center; justify-content: center; color: #6AE7D4">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        </button>
+      </div>
+      <div style="align-self: center; height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; gap: 6px; background: rgba(16,20,29,0.58); border: 1px solid rgba(240,201,108,0.35); color: #F0C96C; font-size: 10px; font-weight: 600; letter-spacing: 0.5px">
+        FLAC • 24-bit • 96 kHz • 4608 kbps
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      </div>
+      <div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 6px; font-size: 11px; color: #BCC6D8"><span style="color: #F4F7FF">1:37</span><span>9:25</span></div>
+        <div style="position: relative; height: 20px; display: flex; align-items: center">
+          <div style="position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(70,80,98,0.35)"></div>
+          <div style="position: absolute; left: 0; width: 17%; height: 4px; border-radius: 2px; background: #6AE7D4"></div>
+          <div style="position: absolute; left: calc(17% - 10px); width: 20px; height: 20px; border-radius: 10px; background: #6AE7D4"></div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+        <span style="width: 44px; height: 44px; border-radius: 22px; background: rgba(48,56,72,0.6); display: flex; align-items: center; justify-content: center; color: #BCC6D8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></span>
+        <span style="width: 52px; height: 52px; border-radius: 26px; background: rgba(48,56,72,0.65); display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.5 6v12L9 12z"/><rect x="5" y="6" width="2.2" height="12"/></svg></span>
+        <span style="width: 72px; height: 72px; border-radius: 36px; background: #6AE7D4; color: #06231F; display: flex; align-items: center; justify-content: center"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></span>
+        <span style="width: 52px; height: 52px; border-radius: 26px; background: rgba(48,56,72,0.65); display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5 6v12L15 12z"/><rect x="16.8" y="6" width="2.2" height="12"/></svg></span>
+        <span style="width: 44px; height: 44px; border-radius: 22px; background: #183E3A; display: flex; align-items: center; justify-content: center; color: #6AE7D4"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

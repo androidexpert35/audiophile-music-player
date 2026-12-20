@@ -22,10 +22,11 @@ package com.androidexpert35.audiophilemusicplayer.domain.model.audio
  *   DSP for decoding, bypassing the Android software audio pipeline entirely.
  * @property isDirectPlayback Whether the stream bypasses the Android mixer
  *   (direct mode).
- * @property isBitPerfect Whether the Android 14+ (API 34+) bit-perfect mixer
- *   behaviour is active. When `true`, the audio framework's internal resampler
- *   and software mixer are bypassed, delivering decoded PCM samples to the DAC
- *   exactly as the decoder produced them.
+ * @property isBitPerfect Whether the output route is bit-perfect: the app drives the
+ *   USB DAC directly through libusb, or the Android 14+ (API 34+) bit-perfect mixer
+ *   is confirmed. On direct USB it stays active even with user-enabled processing
+ *   (SUE, Hi-Res Remaster, SoXR, software volume), reported by [sueStatus] and
+ *   [bitPerfectDiagnostics].
  * @property bitPerfectDiagnostics Detailed breakdown of the current bit-perfect
  *   evaluation, shown only inside the telemetry dialog's expandable advanced
  *   section.
