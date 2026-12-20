@@ -2,7 +2,13 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -204,5 +210,86 @@ class AudioTelemetryDialogTest {
         label(R.string.telemetry_system_managed).assertIsDisplayed()
         label(R.string.telemetry_output_bit_perfect_confirmed).assertDoesNotExist()
         label(R.string.telemetry_output_details).assertDoesNotExist()
+    }
+
+    private val resampled = usb.copy(
+        isBitPerfect = TelemetryStatus.INACTIVE,
+        isDirectPlayback = TelemetryStatus.INACTIVE,
+        bitPerfectDiagnostics = BitPerfectDiagnostics(
+            pathStatus = AudioPathStatus.RESAMPLED,
+            activeDeviceName = "USB DAC",
+            outputRouteKind = OutputRouteKind.USB,
+        ),
+    )
+    private val bluetooth = usb.copy(
+        bitPerfectDiagnostics = BitPerfectDiagnostics(outputRouteKind = OutputRouteKind.BLUETOOTH),
+    )
+
+    @Test
+    fun goldBadgeOnlyOnConfirmedBitPerfect() {
+        show(usb)
+        compose.onNodeWithTag(TelemetryGoldBadgeTag, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TelemetryOutlinedBadgeTag, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun resampledShowsOutlinedBadge() {
+        show(resampled)
+        compose.onNodeWithTag(TelemetryGoldBadgeTag, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(TelemetryOutlinedBadgeTag, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun bluetoothShowsOutlinedBadgeNoteAndNoDisclosure() {
+        show(bluetooth)
+        compose.onNodeWithTag(TelemetryGoldBadgeTag, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(TelemetryOutlinedBadgeTag, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TelemetryBluetoothNoteTag, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TelemetryDisclosureTag, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun bluetoothOutputStageNeverShowsAFormat() {
+        show(bluetooth)
+        compose.onNodeWithTag(TelemetrySignalStageTag + 4, useUnmergedTree = true).assertExists()
+        compose.onAllNodes(
+            hasText("96 kHz · 24 bit", substring = true) and
+                hasAnyAncestor(hasTestTag(TelemetrySignalStageTag + 4)),
+            useUnmergedTree = true,
+        ).assertCountEquals(0)
+    }
+
+    @Test
+    fun disclosureTogglesTechnicalDetails() {
+        show(usb)
+        label(R.string.telemetry_bit_perfect).assertDoesNotExist()
+        compose.onNodeWithTag(TelemetryDisclosureTag, useUnmergedTree = true).performScrollTo().performClick()
+        compose.waitForIdle()
+        label(R.string.telemetry_bit_perfect).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun dsdSectionHeaderOnlyForDsdStreams() {
+        val native = OutputStreamInfo.Dsd(
+            AudioCodec.DSD_64, "DSF", DsdRate.DSD64, DsdOutputMode.NativeDsd(DsdRate.DSD64)
+        )
+        show(usb.copy(streamInfo = native))
+        label(R.string.settings_dsd_section_title).assertExists()
+    }
+
+    @Test
+    fun pcmStreamHasNoDsdSectionHeader() {
+        show(usb)
+        label(R.string.settings_dsd_section_title).assertDoesNotExist()
+    }
+
+    @Test
+    fun resampledExplanationAppearsOnlyOnce() {
+        show(resampled)
+        val explanation = context.getString(R.string.telemetry_output_android_managed_explanation)
+        compose.onAllNodesWithText(explanation, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithTag(TelemetryDisclosureTag, useUnmergedTree = true).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(explanation, useUnmergedTree = true).assertCountEquals(1)
     }
 }
