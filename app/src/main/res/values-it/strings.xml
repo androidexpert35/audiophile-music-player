@@ -735,4 +735,52 @@
         <item quantity="one">%d brano lossless da analizzare</item>
         <item quantity="other">%d brani lossless da analizzare</item>
     </plurals>
+
+    <!-- Quality check (album) -->
+    <string name="quality_album_row_verdict">%1$s · %2$d di %3$d brani</string>
+    <string name="quality_album_detail">%1$d%% · %2$s</string>
+    <string name="quality_album_row_open">Apri il dettaglio</string>
+    <string name="quality_album_row_cd">%1$s, %2$s. %3$s</string>
+    <string name="quality_album_row_cd_static">%1$s, %2$s</string>
+    <string name="quality_distribution_description">Distribuzione dei verdetti nell\'album</string>
+    <plurals name="quality_album_summary">
+        <item quantity="one">%1$d brano su %2$d</item>
+        <item quantity="other">%1$d brani su %2$d</item>
+    </plurals>
+    <plurals name="quality_album_exc_authentic">
+        <item quantity="one">%d autentico</item>
+        <item quantity="other">%d autentici</item>
+    </plurals>
+    <plurals name="quality_album_exc_cd_source">
+        <item quantity="one">%d da sorgente CD</item>
+        <item quantity="other">%d da sorgente CD</item>
+    </plurals>
+    <plurals name="quality_album_exc_lossy">
+        <item quantity="one">%d con probabile origine lossy</item>
+        <item quantity="other">%d con probabile origine lossy</item>
+    </plurals>
+    <plurals name="quality_album_exc_inconclusive">
+        <item quantity="one">%d inconcludente</item>
+        <item quantity="other">%d inconcludenti</item>
+    </plurals>
+    <plurals name="quality_legend_authentic">
+        <item quantity="one">%d autentico</item>
+        <item quantity="other">%d autentici</item>
+    </plurals>
+    <plurals name="quality_legend_cd_source">
+        <item quantity="one">%d sorgente CD</item>
+        <item quantity="other">%d sorgente CD</item>
+    </plurals>
+    <plurals name="quality_legend_lossy">
+        <item quantity="one">%d probabile lossy</item>
+        <item quantity="other">%d probabile lossy</item>
+    </plurals>
+    <plurals name="quality_legend_inconclusive">
+        <item quantity="one">%d inconcludente</item>
+        <item quantity="other">%d inconcludenti</item>
+    </plurals>
+    <plurals name="quality_legend_not_verifiable">
+        <item quantity="one">%d non verificabile</item>
+        <item quantity="other">%d non verificabili</item>
+    </plurals>
 </resources>

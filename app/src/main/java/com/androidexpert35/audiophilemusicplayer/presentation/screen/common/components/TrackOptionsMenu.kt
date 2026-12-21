@@ -15,7 +15,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityEli
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityCheckSheetHost
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rememberQualityAlbumMenuRowStyle
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rememberQualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.*
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
@@ -66,7 +68,7 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param albumDurationMs Sum of the album's indexed song durations.
  * @param title Fallback source title while album data is loading.
  * @param albumTracks Tracks of [album], so the album's quality check can analyse them; only the
- *   album screen fills it.
+ *   album screen fills it. The quality row shows only when at least one of them is verifiable.
  */
 @Composable
 internal fun TrackOptionsMenu(
@@ -95,7 +97,7 @@ internal fun TrackOptionsMenu(
     }
 
     var isVisible by remember { mutableStateOf(false) }
-    var qualityTrack by remember { mutableStateOf<Track?>(null) }
+    var qualityTarget by remember { mutableStateOf<QualityTarget?>(null) }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         IconButton(
@@ -113,16 +115,19 @@ internal fun TrackOptionsMenu(
             EditorialPanelSheet({ isVisible = false }, if (track != null) "track-options" else "album-options") { close ->
                 // Hidden, never disabled, for a file the check cannot read (DSD, lossy).
                 val verifiable = track?.takeIf { QualityEligibility.isVerifiable(it) }
+                val verifiableAlbum = album?.takeIf { track == null && albumTracks.any { source -> QualityEligibility.isVerifiable(source) } }
                 TrackOptionsContent(track, album, albumDurationMs, title, isLiked, onToggleLike,
                     onPlayNext?.let { { close(it) } }, onAddToQueue?.let { { close(it) } },
                     onAddToPlaylist?.let { { close(it) } }, onGoToAlbum?.let { { close(it) } },
                     onGoToArtist?.let { { close(it) } },
-                    qualityRow = verifiable?.let { rememberQualityMenuRowStyle(it) },
-                    onQualityCheck = verifiable?.let { source -> { close { qualityTrack = source } } })
+                    qualityRow = verifiable?.let { rememberQualityMenuRowStyle(it) }
+                        ?: verifiableAlbum?.let { rememberQualityAlbumMenuRowStyle(albumTracks) },
+                    onQualityCheck = verifiable?.let { source -> { close { qualityTarget = QualityTarget.OfTrack(source) } } }
+                        ?: verifiableAlbum?.let { source -> { close { qualityTarget = QualityTarget.OfAlbum(source.title, source.artistName, albumTracks) } } })
             }
         }
         // The panel has finished its own close animation before the sheet opens.
-        qualityTrack?.let { source -> QualityCheckSheetHost(source) { qualityTrack = null } }
+        qualityTarget?.let { source -> QualityCheckSheetHost(source) { qualityTarget = null } }
     }
 }
 

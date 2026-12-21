@@ -757,4 +757,52 @@
         <item quantity="one">%d lossless track to analyse</item>
         <item quantity="other">%d lossless tracks to analyse</item>
     </plurals>
+
+    <!-- Quality check (album) -->
+    <string name="quality_album_row_verdict">%1$s · %2$d of %3$d tracks</string>
+    <string name="quality_album_detail">%1$d%% · %2$s</string>
+    <string name="quality_album_row_open">Open details</string>
+    <string name="quality_album_row_cd">%1$s, %2$s. %3$s</string>
+    <string name="quality_album_row_cd_static">%1$s, %2$s</string>
+    <string name="quality_distribution_description">Distribution of verdicts across the album</string>
+    <plurals name="quality_album_summary">
+        <item quantity="one">%1$d track out of %2$d</item>
+        <item quantity="other">%1$d tracks out of %2$d</item>
+    </plurals>
+    <plurals name="quality_album_exc_authentic">
+        <item quantity="one">%d genuine</item>
+        <item quantity="other">%d genuine</item>
+    </plurals>
+    <plurals name="quality_album_exc_cd_source">
+        <item quantity="one">%d from a CD source</item>
+        <item quantity="other">%d from a CD source</item>
+    </plurals>
+    <plurals name="quality_album_exc_lossy">
+        <item quantity="one">%d with a likely lossy source</item>
+        <item quantity="other">%d with a likely lossy source</item>
+    </plurals>
+    <plurals name="quality_album_exc_inconclusive">
+        <item quantity="one">%d inconclusive</item>
+        <item quantity="other">%d inconclusive</item>
+    </plurals>
+    <plurals name="quality_legend_authentic">
+        <item quantity="one">%d genuine</item>
+        <item quantity="other">%d genuine</item>
+    </plurals>
+    <plurals name="quality_legend_cd_source">
+        <item quantity="one">%d CD source</item>
+        <item quantity="other">%d CD source</item>
+    </plurals>
+    <plurals name="quality_legend_lossy">
+        <item quantity="one">%d likely lossy</item>
+        <item quantity="other">%d likely lossy</item>
+    </plurals>
+    <plurals name="quality_legend_inconclusive">
+        <item quantity="one">%d inconclusive</item>
+        <item quantity="other">%d inconclusive</item>
+    </plurals>
+    <plurals name="quality_legend_not_verifiable">
+        <item quantity="one">%d not verifiable</item>
+        <item quantity="other">%d not verifiable</item>
+    </plurals>
 </resources>

@@ -6,7 +6,11 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 /**
  * Immutable snapshot rendered by the quality sheet.
  *
- * @property track Track the sheet is bound to, or `null` while nothing is open.
+ * @property track Track shown in the track sheet: the bound track, or the album row opened from the
+ *   album list; `null` while nothing is open or the album list is shown.
+ * @property album Album the sheet is bound to, or `null` for a single-track sheet.
+ * @property albumRows The album's tracks in order with their state.
+ * @property albumPhase Progress or summary of the album.
  * @property tab Chart currently shown; kept when the sheet is closed and reopened.
  * @property whyExpanded Whether the "Perché" evidence list is open.
  * @property phase Live analysis, stored verdict or failure of [track].
@@ -16,6 +20,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
  */
 data class QualityCheckUiModel(
     val track: Track? = null,
+    val album: QualityTarget.OfAlbum? = null,
+    val albumRows: List<QualityAlbumRow> = emptyList(),
+    val albumPhase: QualityAlbumPhase = QualityAlbumPhase.Analysing(),
     val tab: QualityTab = QualityTab.SPECTROGRAM,
     val whyExpanded: Boolean = false,
     val phase: QualityTrackPhase = QualityTrackPhase.Analysing(),

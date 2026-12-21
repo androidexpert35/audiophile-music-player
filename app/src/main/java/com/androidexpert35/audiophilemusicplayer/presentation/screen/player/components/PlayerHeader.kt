@@ -55,6 +55,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.extractNavig
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityCheckSheetHost
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityMenuRowStyle
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rememberQualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppDropdownMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
@@ -100,7 +101,7 @@ internal fun PlayerHeader(
     var menuExpanded by remember { mutableStateOf(false) }
     val menuProgress = remember { Animatable(0f) }
     var anchor by remember { mutableStateOf(Rect.Zero) }
-    var qualityTrack by remember { mutableStateOf<Track?>(null) }
+    var qualityTarget by remember { mutableStateOf<QualityTarget?>(null) }
     val verifiableTrack = track?.takeIf { QualityEligibility.isVerifiable(it) }
 
     Row(
@@ -179,11 +180,11 @@ internal fun PlayerHeader(
                     { close { onEvent(PlayerUiEvent.NavigateToAlbum(albumId)) } },
                     { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } },
                     qualityRow = verifiableTrack?.let { rememberQualityMenuRowStyle(it) },
-                    onQuality = verifiableTrack?.let { source -> { close { qualityTrack = source } } })
+                    onQuality = verifiableTrack?.let { source -> { close { qualityTarget = QualityTarget.OfTrack(source) } } })
             }
         }
         // The popover has finished its own close animation before the sheet opens.
-        qualityTrack?.let { source -> QualityCheckSheetHost(source) { qualityTrack = null } }
+        qualityTarget?.let { source -> QualityCheckSheetHost(source) { qualityTarget = null } }
     }
 }
 

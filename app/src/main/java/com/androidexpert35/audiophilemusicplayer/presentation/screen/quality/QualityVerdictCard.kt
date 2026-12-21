@@ -42,7 +42,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun QualityVerdictCard(phase: QualityTrackPhase, modifier: Modifier = Modifier) {
     val t = QualityCheckTokens
-    val shape = RoundedCornerShape(t.CardCorner)
     val title: String
     val subtitle: String
     val value: String?
@@ -82,6 +81,31 @@ internal fun QualityVerdictCard(phase: QualityTrackPhase, modifier: Modifier = M
             border = accent.copy(alpha = .30f)
         }
     }
+    QualityCardFrame(title, subtitle, accent, fill, border, value, valueLabel, progress, modifier)
+}
+
+/**
+ * Shared frame of the verdict cards: title and subtitle on the left, an optional value with its
+ * label or a custom [trailing] element on the right, and an optional progress bar below.
+ *
+ * @param progress Fraction for the bar, or `null` for none.
+ * @param trailing Replaces the value column, e.g. the album's cancel pill.
+ */
+@Composable
+internal fun QualityCardFrame(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    fill: Color,
+    border: Color,
+    value: String?,
+    valueLabel: String?,
+    progress: Float?,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val t = QualityCheckTokens
+    val shape = RoundedCornerShape(t.CardCorner)
     val progressDescription = stringResource(R.string.quality_progress_description)
     Column(
         modifier.fillMaxWidth().heightIn(min = t.CardHeight).clip(shape).background(fill)
@@ -100,7 +124,9 @@ internal fun QualityVerdictCard(phase: QualityTrackPhase, modifier: Modifier = M
                     style = editorialMenuTextStyle(t.SubtitleText, t.SubtitleLine)
                 )
             }
-            if (value != null && valueLabel != null) {
+            if (trailing != null) {
+                trailing()
+            } else if (value != null && valueLabel != null) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         value, color = t.Text, textAlign = TextAlign.End, maxLines = 1,

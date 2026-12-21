@@ -26,6 +26,17 @@ internal object QualityCheckSampleData {
         fileSizeBytes = 60_000_000L, dateAdded = 0L
     )
 
+    /** Four album tracks: three FLAC and one DSD (not verifiable). */
+    fun albumTracks(): List<Track> = listOf(
+        track().copy(id = 1L, title = "Copper Rain", trackNumber = 1),
+        track().copy(id = 2L, title = "Glass Harbour", trackNumber = 2),
+        track().copy(id = 3L, title = "Slow Tide", trackNumber = 3),
+        track().copy(
+            id = 4L, title = "Night Ferry", trackNumber = 4,
+            audioFormat = AudioFormat(2_822_400, 1, 2, AudioCodec.DSD_64, true)
+        )
+    )
+
     private fun features(rate: Int, bits: Int, effective: Int, bandwidth: Int, steep: Float = 6f, holes: Float = 0f) =
         SpectralFeatures(
             sampleRateHz = rate, channels = 2, declaredBits = bits, effectiveBits = effective, durationSec = 215f,

@@ -30,4 +30,19 @@ sealed interface QualityCheckUiEvent {
 
     /** Analyses again even though a valid report is stored ("Rianalizza"). */
     data object Reanalyze : QualityCheckUiEvent
+
+    /**
+     * Opens the check of an album: its verifiable tracks are queued unless they already have a
+     * valid report. Binding the album that is already bound does nothing.
+     */
+    data class BindAlbum(val album: QualityTarget.OfAlbum) : QualityCheckUiEvent
+
+    /** Opens the track sheet of one album row. */
+    data class OpenTrack(val track: Track) : QualityCheckUiEvent
+
+    /** Returns from a track opened out of the album to the album list. */
+    data object BackToAlbum : QualityCheckUiEvent
+
+    /** Analyses the whole album again even though valid reports are stored ("Rianalizza album"). */
+    data object ReanalyzeAlbum : QualityCheckUiEvent
 }

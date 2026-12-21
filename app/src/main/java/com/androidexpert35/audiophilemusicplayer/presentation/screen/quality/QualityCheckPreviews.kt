@@ -6,7 +6,12 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityFai
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityVerdict
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialContentFrame
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.AlbumQualityAggregator
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumPhase
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRow
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRowState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityCheckUiModel
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTab
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTrackPhase
 
@@ -64,3 +69,51 @@ private fun SpectrogramMissingPreview() = SheetFrame(
         spectrogramMissing = true
     )
 )
+
+@Composable
+private fun AlbumFrame(model: QualityCheckUiModel) {
+    AudiophileMusicPlayerTheme {
+        EditorialContentFrame("quality-check") { QualityAlbumSheetContent(model, {}, {}) }
+    }
+}
+
+private fun albumModel(phase: (List<QualityAlbumRow>) -> QualityAlbumPhase, rows: List<QualityAlbumRowState>): QualityCheckUiModel {
+    val tracks = QualityCheckSampleData.albumTracks()
+    val albumRows = tracks.mapIndexed { index, track -> QualityAlbumRow(track, rows[index]) }
+    return QualityCheckUiModel(
+        album = QualityTarget.OfAlbum("Night Sessions", "Aria Lenz", tracks),
+        albumRows = albumRows, albumPhase = phase(albumRows)
+    )
+}
+
+@Preview(name = "Album analysing", widthDp = 390, heightDp = 700, showBackground = true, backgroundColor = 0xFF090B10)
+@Composable
+private fun AlbumAnalysingPreview() = AlbumFrame(
+    albumModel(
+        { QualityAlbumPhase.Analysing(2, 3, .4f) },
+        listOf(
+            QualityAlbumRowState.Result(QualityCheckSampleData.report(QualityVerdict.AUTHENTIC)),
+            QualityAlbumRowState.Running(.5f), QualityAlbumRowState.Waiting, QualityAlbumRowState.NotVerifiable("DSD64")
+        )
+    )
+)
+
+@Preview(name = "Album result", widthDp = 390, heightDp = 800, showBackground = true, backgroundColor = 0xFF090B10)
+@Composable
+private fun AlbumResultPreview() {
+    val reports = listOf(
+        QualityCheckSampleData.report(QualityVerdict.AUTHENTIC).copy(trackId = 1L),
+        QualityCheckSampleData.report(QualityVerdict.AUTHENTIC).copy(trackId = 2L),
+        QualityCheckSampleData.report(QualityVerdict.LIKELY_LOSSY).copy(trackId = 3L)
+    )
+    val summary = AlbumQualityAggregator.aggregate(reports, setOf(1L, 2L, 3L), 1)
+    AlbumFrame(
+        albumModel(
+            { QualityAlbumPhase.Result(summary, 1_766_300_000_000L) },
+            listOf(
+                QualityAlbumRowState.Result(reports[0]), QualityAlbumRowState.Result(reports[1]),
+                QualityAlbumRowState.Result(reports[2]), QualityAlbumRowState.NotVerifiable("DSD64")
+            )
+        )
+    )
+}

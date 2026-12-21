@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -16,7 +17,11 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityFai
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityVerdict
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialContentFrame
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumPhase
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRow
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRowState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityCheckUiEvent
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityCheckUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTab
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTrackPhase
@@ -117,5 +122,54 @@ class QualityCheckSheetTest {
         )
         compose.onNodeWithText(string(R.string.quality_verdict_authentic)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.quality_chart_missing)).assertIsDisplayed()
+    }
+
+    private fun albumModel(drilled: Boolean = false): QualityCheckUiModel {
+        val tracks = QualityCheckSampleData.albumTracks()
+        val lossy = QualityCheckSampleData.report(QualityVerdict.LIKELY_LOSSY)
+        val rows = listOf(
+            QualityAlbumRow(tracks[0], QualityAlbumRowState.Result(lossy)),
+            QualityAlbumRow(tracks[1], QualityAlbumRowState.Running(.5f)),
+            QualityAlbumRow(tracks[2], QualityAlbumRowState.Waiting),
+            QualityAlbumRow(tracks[3], QualityAlbumRowState.NotVerifiable("DSD64"))
+        )
+        return QualityCheckUiModel(
+            album = QualityTarget.OfAlbum("Night Sessions", "Aria Lenz", tracks),
+            albumRows = rows,
+            albumPhase = QualityAlbumPhase.Analysing(2, 3, .4f),
+            track = if (drilled) tracks[0] else null,
+            phase = QualityTrackPhase.Result(lossy),
+            spectrogram = QualityCheckSampleData.spectrogram()
+        )
+    }
+
+    @Test
+    fun albumRowOpensTheTrackSheetAndBackReturns() {
+        compose.setContent {
+            var model by mutableStateOf(albumModel())
+            AudiophileMusicPlayerTheme {
+                EditorialContentFrame("quality-check") {
+                    val onEvent: (QualityCheckUiEvent) -> Unit = { event ->
+                        events += event
+                        if (event is QualityCheckUiEvent.OpenTrack) model = albumModel(drilled = true)
+                        if (event is QualityCheckUiEvent.BackToAlbum) model = albumModel()
+                    }
+                    val track = model.track
+                    if (track == null) {
+                        QualityAlbumSheetContent(model, onEvent, {})
+                    } else {
+                        QualityTrackSheetContent(track, model, onEvent, { onEvent(QualityCheckUiEvent.BackToAlbum) }, showBack = true)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText(string(R.string.quality_waiting)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.quality_running)).assertIsDisplayed()
+        compose.onNodeWithText(QualityCheckSampleData.albumTracks()[0].title).performClick()
+        assertEquals(QualityCheckUiEvent.OpenTrack(QualityCheckSampleData.albumTracks()[0]), events.last())
+        compose.onNodeWithText(string(R.string.quality_verdict_lossy)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.quality_back)).performClick()
+        assertEquals(QualityCheckUiEvent.BackToAlbum, events.last())
+        compose.onNodeWithText(string(R.string.quality_waiting)).assertIsDisplayed()
     }
 }

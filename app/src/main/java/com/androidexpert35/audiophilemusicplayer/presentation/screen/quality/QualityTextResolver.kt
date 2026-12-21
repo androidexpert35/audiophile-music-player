@@ -4,7 +4,15 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.AlbumQualitySummary
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRowState
 import androidx.compose.ui.text.intl.Locale
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.LossySourceGuess
@@ -172,6 +180,60 @@ internal object QualityTextResolver {
             QualityEvidenceCode.QUIET_TRACK -> stringResource(R.string.quality_ev_quiet_track)
             QualityEvidenceCode.SHORT_TRACK -> stringResource(R.string.quality_ev_short_track)
         }
+    }
+
+    /** Subtitle of the album card: "N brani su M" followed by one clause per other verdict. */
+    @Composable
+    fun albumSummaryText(summary: AlbumQualitySummary): String {
+        val n = summary.majorityCount.takeIf { it > 0 } ?: summary.analysed
+        val head = pluralStringResource(R.plurals.quality_album_summary, n, n, summary.verifiable)
+        val exceptions = listOf(
+            QualityVerdict.AUTHENTIC to R.plurals.quality_album_exc_authentic,
+            QualityVerdict.CD_SOURCE to R.plurals.quality_album_exc_cd_source,
+            QualityVerdict.LIKELY_LOSSY to R.plurals.quality_album_exc_lossy,
+            QualityVerdict.INCONCLUSIVE to R.plurals.quality_album_exc_inconclusive
+        ).filter { it.first != summary.verdict }.mapNotNull { (verdict, res) ->
+            val count = summary.counts[verdict] ?: 0
+            if (count > 0) pluralStringResource(res, count, count) else null
+        }
+        return (listOf(head) + exceptions).joinToString(" · ")
+    }
+
+    /** Legend of the distribution bar: each count in the colour and word of its verdict. */
+    @Composable
+    fun albumLegend(summary: AlbumQualitySummary): AnnotatedString {
+        val parts = listOf(
+            Triple(summary.counts[QualityVerdict.AUTHENTIC] ?: 0, R.plurals.quality_legend_authentic, QualityCheckTokens.Ok),
+            Triple(summary.counts[QualityVerdict.CD_SOURCE] ?: 0, R.plurals.quality_legend_cd_source, QualityCheckTokens.Warn),
+            Triple(summary.counts[QualityVerdict.LIKELY_LOSSY] ?: 0, R.plurals.quality_legend_lossy, QualityCheckTokens.Bad),
+            Triple(summary.counts[QualityVerdict.INCONCLUSIVE] ?: 0, R.plurals.quality_legend_inconclusive, QualityCheckTokens.Neutral),
+            Triple(summary.notVerifiable, R.plurals.quality_legend_not_verifiable, QualityCheckTokens.Muted)
+        ).filter { it.first > 0 }.map { (count, res, colour) -> pluralStringResource(res, count, count) to colour }
+        return buildAnnotatedString {
+            parts.forEachIndexed { index, (text, colour) ->
+                if (index > 0) append(" · ")
+                withStyle(SpanStyle(color = colour, fontWeight = FontWeight.SemiBold)) { append(text) }
+            }
+        }
+    }
+
+    /** Status line of an album list row, in the style of the menu rows. */
+    @Composable
+    fun albumRowStatus(state: QualityAlbumRowState): QualityMenuRowStyle = when (state) {
+        is QualityAlbumRowState.Result -> QualityMenuRowStyle(
+            stringResource(R.string.quality_menu_row_verdict, verdictTitle(state.report.verdict), levelWord(state.report.score)),
+            verdictColor(state.report.verdict), FontWeight.SemiBold
+        )
+        is QualityAlbumRowState.Running ->
+            QualityMenuRowStyle(stringResource(R.string.quality_running), QualityCheckTokens.Text, FontWeight.SemiBold)
+        QualityAlbumRowState.Waiting ->
+            QualityMenuRowStyle(stringResource(R.string.quality_waiting), QualityCheckTokens.Muted, FontWeight.Normal)
+        is QualityAlbumRowState.NotVerifiable -> QualityMenuRowStyle(
+            stringResource(R.string.quality_menu_row_verdict, stringResource(R.string.quality_not_verifiable), state.codecName),
+            QualityCheckTokens.Muted, FontWeight.SemiBold
+        )
+        is QualityAlbumRowState.Failed ->
+            QualityMenuRowStyle(stringResource(R.string.quality_error), QualityCheckTokens.Neutral, FontWeight.SemiBold)
     }
 
     /** Spoken description of a chart: what it shows for the current state of the check. */

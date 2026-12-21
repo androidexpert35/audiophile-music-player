@@ -17,6 +17,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.CancelQualityCheckUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.LoadSpectrogramUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityReportUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityReportsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityRunUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.StartQualityCheckUseCase
 import com.tony.coreui.domain.resource.Resource
@@ -44,12 +45,14 @@ class QualityCheckViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val observeReport = mockk<ObserveQualityReportUseCase>()
+    private val observeReports = mockk<ObserveQualityReportsUseCase>()
     private val observeRun = mockk<ObserveQualityRunUseCase>()
     private val start = mockk<StartQualityCheckUseCase>()
     private val cancel = mockk<CancelQualityCheckUseCase>(relaxed = true)
     private val loadSpectrogram = mockk<LoadSpectrogramUseCase>()
 
     private val reportFlow = MutableStateFlow<QualityReport?>(null)
+    private val reportsFlow = MutableStateFlow<Map<Long, QualityReport>>(emptyMap())
     private val runFlow = MutableStateFlow<QualityRun>(QualityRun.Idle)
     private val track = track(1L)
     private val spectrogram = Spectrogram(
@@ -57,26 +60,27 @@ class QualityCheckViewModelTest {
         average = ByteArray(Spectrogram.AVERAGE_POINTS), nyquistHz = 48_000, durationMs = 10_000L
     )
 
-    private fun track(id: Long) = Track(
+    private fun track(id: Long, codec: AudioCodec = AudioCodec.FLAC) = Track(
         id = id, title = "t$id", artistName = "a", albumTitle = "al", albumId = 1L,
         durationMs = 10_000L, uri = "content://x/$id", trackNumber = 1, discNumber = 1,
-        audioFormat = AudioFormat(96_000, 24, 2, AudioCodec.FLAC, true),
+        audioFormat = AudioFormat(96_000, 24, 2, codec, true),
         fileSizeBytes = 1_000L, dateAdded = 0L
     )
 
-    private fun report(at: Long = 100L, verdict: QualityVerdict = QualityVerdict.AUTHENTIC) = QualityReport(
-        trackId = 1L, verdict = verdict, score = .9f, sourceGuess = null,
+    private fun report(at: Long = 100L, verdict: QualityVerdict = QualityVerdict.AUTHENTIC, id: Long = 1L) = QualityReport(
+        trackId = id, verdict = verdict, score = .9f, sourceGuess = null,
         features = SpectralFeatures(96_000, 2, 24, 24, 10f, 40_000, 6f, 0f, -90f, -110f, 11, 0L, 100L, -18f),
         evidence = emptyList(), analyzedAtMs = at, analyzerVersion = 1
     )
 
     private fun viewModel(): QualityCheckViewModel {
         every { observeReport.invoke(any()) } returns reportFlow
+        every { observeReports.invoke(any()) } returns reportsFlow
         every { observeRun.invoke() } returns runFlow
         coEvery { start.invoke(any(), any()) } returns Resource.Success(listOf(1L))
         coEvery { loadSpectrogram.invoke(any()) } returns Resource.Success(spectrogram)
         return QualityCheckViewModel(
-            observeReport, observeRun, start, cancel, loadSpectrogram,
+            observeReport, observeReports, observeRun, start, cancel, loadSpectrogram,
             FakeNavigationManager(), TestStringResolver, TestUiErrorMapper
         )
     }
@@ -261,6 +265,131 @@ class QualityCheckViewModelTest {
             assertEquals(QualityRowState.Hint, awaitItem())
             reportFlow.value = report()
             assertEquals(QualityRowState.Verdict(QualityVerdict.AUTHENTIC, .9f), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val flac1 = track(1L)
+    private val dsd2 = track(2L, AudioCodec.DSD_64)
+    private val flac3 = track(3L)
+    private val album = QualityTarget.OfAlbum("Night Sessions", "Aria Lenz", listOf(flac1, dsd2, flac3))
+
+    private fun QualityCheckViewModel.rows() = model().albumRows.map { it.state }
+
+    @Test
+    fun `given an album when bound then only its verifiable tracks are queued`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { start.invoke(listOf(flac1, flac3), false) }
+        assertEquals(album, vm.model().album)
+        assertTrue(vm.model().albumPhase is QualityAlbumPhase.Analysing)
+        assertEquals(QualityAlbumRowState.NotVerifiable(AudioCodec.DSD_64.displayName), vm.rows()[1])
+    }
+
+    @Test
+    fun `given an album run when tracks run and wait then rows and overall progress follow`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        runFlow.value = QualityRun.Running(1L, .5f, null, listOf(3L))
+        advanceUntilIdle()
+
+        assertEquals(QualityAlbumRowState.Running(.5f), vm.rows()[0])
+        assertEquals(QualityAlbumRowState.Waiting, vm.rows()[2])
+        val phase = vm.model().albumPhase as QualityAlbumPhase.Analysing
+        assertEquals(1, phase.current)
+        assertEquals(2, phase.total)
+        assertEquals(.25f, phase.progress, 0.001f)
+    }
+
+    @Test
+    fun `given every verifiable track has a report when the run ends then the album is aggregated`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        reportsFlow.value = mapOf(
+            1L to report(id = 1L, verdict = QualityVerdict.AUTHENTIC),
+            3L to report(id = 3L, verdict = QualityVerdict.LIKELY_LOSSY)
+        )
+        advanceUntilIdle()
+
+        val phase = vm.model().albumPhase as QualityAlbumPhase.Result
+        // One each: a tie is inconclusive, and the not-verifiable DSD track is counted apart.
+        assertEquals(QualityVerdict.INCONCLUSIVE, phase.summary?.verdict)
+        assertEquals(1, phase.summary?.notVerifiable)
+        assertEquals(2, phase.summary?.analysed)
+        assertTrue(vm.rows()[0] is QualityAlbumRowState.Result)
+    }
+
+    @Test
+    fun `given an album when a row is opened and back is pressed then the album list returns`() = runTest {
+        val vm = viewModel()
+        reportsFlow.value = mapOf(1L to report(id = 1L), 3L to report(id = 3L))
+        reportFlow.value = report(id = 1L)
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        advanceUntilIdle()
+
+        vm.onEvent(QualityCheckUiEvent.OpenTrack(flac1))
+        advanceUntilIdle()
+        assertEquals(flac1, vm.model().track)
+        assertEquals(album, vm.model().album)
+        assertTrue(vm.model().phase is QualityTrackPhase.Result)
+
+        vm.onEvent(QualityCheckUiEvent.BackToAlbum)
+        advanceUntilIdle()
+        assertNull(vm.model().track)
+        assertEquals(album, vm.model().album)
+        assertTrue(vm.model().albumPhase is QualityAlbumPhase.Result)
+        // Opening the track never queues the album again.
+        coVerify(exactly = 1) { start.invoke(any(), any()) }
+    }
+
+    @Test
+    fun `given a finished album when analysed again then it is forced and shows analysing until fresh reports`() = runTest {
+        val vm = viewModel()
+        reportsFlow.value = mapOf(1L to report(at = 100L, id = 1L), 3L to report(at = 100L, id = 3L))
+        coEvery { start.invoke(any(), true) } returns Resource.Success(listOf(1L, 3L))
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        advanceUntilIdle()
+        assertTrue(vm.model().albumPhase is QualityAlbumPhase.Result)
+
+        vm.onEvent(QualityCheckUiEvent.ReanalyzeAlbum)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { start.invoke(listOf(flac1, flac3), true) }
+        assertTrue(vm.model().albumPhase is QualityAlbumPhase.Analysing)
+
+        reportsFlow.value = mapOf(1L to report(at = 200L, id = 1L), 3L to report(at = 200L, id = 3L))
+        advanceUntilIdle()
+        assertTrue(vm.model().albumPhase is QualityAlbumPhase.Result)
+    }
+
+    @Test
+    fun `given an album failure when the queue moves on then the row keeps its failure and opens in error`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        runFlow.value = QualityRun.Failed(1L, QualityFailure.UNREADABLE)
+        advanceUntilIdle()
+        runFlow.value = QualityRun.Running(3L, .1f, null, emptyList())
+        advanceUntilIdle()
+        assertEquals(QualityAlbumRowState.Failed(QualityFailure.UNREADABLE), vm.rows()[0])
+
+        vm.onEvent(QualityCheckUiEvent.OpenTrack(flac1))
+        advanceUntilIdle()
+        assertEquals(QualityTrackPhase.Failed(QualityFailure.UNREADABLE), vm.model().phase)
+    }
+
+    @Test
+    fun `given an album when its menu row is observed then it follows hint, progress and verdict`() = runTest {
+        val vm = viewModel()
+        vm.observeAlbumRowState(album.tracks).test {
+            assertEquals(QualityRowState.AlbumHint(2), awaitItem())
+            runFlow.value = QualityRun.Running(1L, .5f, null, listOf(3L))
+            assertEquals(QualityRowState.Analysing(25), awaitItem())
+            runFlow.value = QualityRun.Idle
+            assertEquals(QualityRowState.AlbumHint(2), awaitItem())
+            reportsFlow.value = mapOf(1L to report(id = 1L), 3L to report(id = 3L))
+            assertEquals(QualityRowState.AlbumVerdict(QualityVerdict.AUTHENTIC, .9f, 2, 2), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

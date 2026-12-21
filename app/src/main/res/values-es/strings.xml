@@ -761,4 +761,62 @@
         <item quantity="other">%d pistas lossless por analizar</item>
         <item quantity="many">%d pistas lossless por analizar</item>
     </plurals>
+
+    <!-- Quality check (album) -->
+    <string name="quality_album_row_verdict">%1$s · %2$d de %3$d pistas</string>
+    <string name="quality_album_detail">%1$d%% · %2$s</string>
+    <string name="quality_album_row_open">Abrir el detalle</string>
+    <string name="quality_album_row_cd">%1$s, %2$s. %3$s</string>
+    <string name="quality_album_row_cd_static">%1$s, %2$s</string>
+    <string name="quality_distribution_description">Distribución de veredictos en el álbum</string>
+    <plurals name="quality_album_summary">
+        <item quantity="one">%1$d pista de %2$d</item>
+        <item quantity="other">%1$d pistas de %2$d</item>
+        <item quantity="many">%1$d pistas de %2$d</item>
+    </plurals>
+    <plurals name="quality_album_exc_authentic">
+        <item quantity="one">%d auténtica</item>
+        <item quantity="other">%d auténticas</item>
+        <item quantity="many">%d auténticas</item>
+    </plurals>
+    <plurals name="quality_album_exc_cd_source">
+        <item quantity="one">%d de origen CD</item>
+        <item quantity="other">%d de origen CD</item>
+        <item quantity="many">%d de origen CD</item>
+    </plurals>
+    <plurals name="quality_album_exc_lossy">
+        <item quantity="one">%d con probable origen lossy</item>
+        <item quantity="other">%d con probable origen lossy</item>
+        <item quantity="many">%d con probable origen lossy</item>
+    </plurals>
+    <plurals name="quality_album_exc_inconclusive">
+        <item quantity="one">%d no concluyente</item>
+        <item quantity="other">%d no concluyentes</item>
+        <item quantity="many">%d no concluyentes</item>
+    </plurals>
+    <plurals name="quality_legend_authentic">
+        <item quantity="one">%d auténtica</item>
+        <item quantity="other">%d auténticas</item>
+        <item quantity="many">%d auténticas</item>
+    </plurals>
+    <plurals name="quality_legend_cd_source">
+        <item quantity="one">%d origen CD</item>
+        <item quantity="other">%d origen CD</item>
+        <item quantity="many">%d origen CD</item>
+    </plurals>
+    <plurals name="quality_legend_lossy">
+        <item quantity="one">%d probable lossy</item>
+        <item quantity="other">%d probable lossy</item>
+        <item quantity="many">%d probable lossy</item>
+    </plurals>
+    <plurals name="quality_legend_inconclusive">
+        <item quantity="one">%d no concluyente</item>
+        <item quantity="other">%d no concluyentes</item>
+        <item quantity="many">%d no concluyentes</item>
+    </plurals>
+    <plurals name="quality_legend_not_verifiable">
+        <item quantity="one">%d no verificable</item>
+        <item quantity="other">%d no verificables</item>
+        <item quantity="many">%d no verificables</item>
+    </plurals>
 </resources>

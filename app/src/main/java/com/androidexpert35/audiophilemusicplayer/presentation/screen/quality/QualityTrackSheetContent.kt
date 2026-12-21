@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
-import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityReport
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.Spectrogram
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.EditorialCircleButton
@@ -61,14 +60,19 @@ import kotlin.math.roundToInt
  * @param track Track being checked; supplies the title, artist and format.
  * @param model Current state of the check.
  * @param onEvent Sends the listener's intents to the ViewModel.
- * @param onClose Closes the sheet. Closing never cancels a running analysis.
+ * @param onClose Closes the sheet, or returns to the album list when [showBack]. Closing never
+ *   cancels a running analysis.
+ * @param showBack Shows a back arrow instead of the close button (the track was opened from an album).
+ * @param onCancelled Called after the analysis was cancelled; closes the whole sheet.
  */
 @Composable
 internal fun QualityTrackSheetContent(
     track: Track,
     model: QualityCheckUiModel,
     onEvent: (QualityCheckUiEvent) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    showBack: Boolean = false,
+    onCancelled: () -> Unit = onClose
 ) {
     val t = QualityCheckTokens
     val sheet = EditorialMenuTokens
@@ -85,7 +89,11 @@ internal fun QualityTrackSheetContent(
             )
         }
         Spacer(Modifier.width(8.dp))
-        EditorialCircleButton(EditorialMenuIcons.Close, stringResource(R.string.action_close), onClose)
+        if (showBack) {
+            EditorialCircleButton(EditorialMenuIcons.Back, stringResource(R.string.quality_back), onClose)
+        } else {
+            EditorialCircleButton(EditorialMenuIcons.Close, stringResource(R.string.action_close), onClose)
+        }
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = t.BottomPadding)) {
         Spacer(Modifier.height(t.MetaGap))
@@ -118,7 +126,7 @@ internal fun QualityTrackSheetContent(
                     Spacer(Modifier.height(t.ActionTop))
                     ActionButton(stringResource(R.string.quality_cancel), filled = false) {
                         onEvent(QualityCheckUiEvent.Cancel)
-                        onClose()
+                        onCancelled()
                     }
                     Spacer(Modifier.height(t.KeepRunningTop))
                     Text(
@@ -134,7 +142,7 @@ internal fun QualityTrackSheetContent(
                         { onEvent(QualityCheckUiEvent.ToggleWhy) }
                     )
                     Spacer(Modifier.height(if (model.whyExpanded) t.FooterTopOpen else t.FooterTopClosed))
-                    QualityFooter(phase.report) { onEvent(QualityCheckUiEvent.Reanalyze) }
+                    QualityFooter(phase.report.analyzedAtMs, stringResource(R.string.quality_reanalyze)) { onEvent(QualityCheckUiEvent.Reanalyze) }
                 }
                 is QualityTrackPhase.Failed -> Unit
             }
@@ -247,10 +255,10 @@ private fun QualityMetrics(phase: QualityTrackPhase) {
     QualityMetricTiles(bandwidth, bits, dynamicRange)
 }
 
-/** Disclaimer, analysis date and the "Rianalizza" link. */
+/** Disclaimer, analysis date and the re-analysis link, labelled [linkText]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QualityFooter(report: QualityReport, onReanalyze: () -> Unit) {
+internal fun QualityFooter(analyzedAtMs: Long, linkText: String, onReanalyze: () -> Unit) {
     val t = QualityCheckTokens
     val style = editorialMenuTextStyle(t.FooterText, t.FooterLine)
     Column(Modifier.fillMaxWidth()) {
@@ -258,7 +266,7 @@ private fun QualityFooter(report: QualityReport, onReanalyze: () -> Unit) {
         FlowRow {
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                 Text(
-                    stringResource(R.string.quality_analyzed_on, QualityTextResolver.formatShortDate(report.analyzedAtMs, Locale.current)) + " · ",
+                    stringResource(R.string.quality_analyzed_on, QualityTextResolver.formatShortDate(analyzedAtMs, Locale.current)) + " · ",
                     color = t.Muted, style = style
                 )
             }
@@ -267,7 +275,7 @@ private fun QualityFooter(report: QualityReport, onReanalyze: () -> Unit) {
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
-                    stringResource(R.string.quality_reanalyze), color = t.Ok,
+                    linkText, color = t.Ok,
                     style = style.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
