@@ -206,7 +206,7 @@ internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artist
             HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
         }
         OptionNavigationRow(EditorialMenuIcons.Spectrum, stringResource(R.string.quality_check_action), qualityRow.subtitle, onQuality,
-            valueColor = qualityRow.color, valueWeight = qualityRow.weight)
+            valueColor = qualityRow.color, valueWeight = qualityRow.weight, valueMaxLines = 2)
     }
 }
 

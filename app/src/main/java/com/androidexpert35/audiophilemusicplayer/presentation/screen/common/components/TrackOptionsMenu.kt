@@ -196,14 +196,15 @@ internal fun TrackOptionsContent(
     if (qualityRow != null && onQualityCheck != null) {
         if (onGoToAlbum != null || onGoToArtist != null) Spacer(Modifier.height(t.OptionNavGap))
         OptionNavigationRow(EditorialMenuIcons.Spectrum, stringResource(R.string.quality_check_action), qualityRow.subtitle, onQualityCheck,
-            valueColor = qualityRow.color, valueWeight = qualityRow.weight)
+            valueColor = qualityRow.color, valueWeight = qualityRow.weight, valueMaxLines = 2)
     }
 }
 
 /** One navigation row of the options panel; [valueColor] and [valueWeight] style its second line. */
 @Composable
 internal fun OptionNavigationRow(icon: ImageVector, label: String, value: String, action: () -> Unit,
-    valueColor: Color = AudiophileOnSurfaceVariant, valueWeight: FontWeight = FontWeight.Normal) {
+    valueColor: Color = AudiophileOnSurfaceVariant, valueWeight: FontWeight = FontWeight.Normal,
+    valueMaxLines: Int = 1) {
     val t = EditorialMenuTokens
     Row(Modifier.fillMaxWidth().heightIn(min = t.OptionRowHeight).clickable(role = Role.Button, onClick = action)
         .padding(horizontal = t.OptionCoverRadius), verticalAlignment = Alignment.CenterVertically,
@@ -211,7 +212,7 @@ internal fun OptionNavigationRow(icon: ImageVector, label: String, value: String
         Icon(icon, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionIcon))
         Column(Modifier.weight(1f)) {
             Text(label, style = editorialMenuTextStyle(t.ButtonText, t.ButtonLine, FontWeight.SemiBold))
-            Text(value, style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine, valueWeight), color = valueColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(value, style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine, valueWeight), color = valueColor, maxLines = valueMaxLines, overflow = TextOverflow.Ellipsis)
         }
         Icon(EditorialMenuIcons.Chev, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionChev))
     }

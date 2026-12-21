@@ -72,8 +72,20 @@ class QualityCheckViewModel @Inject constructor(
     /** Failure of the bound track, kept until the next attempt starts. */
     private var latchedFailure: QualityFailure? = null
 
-    /** Timestamp of the report a re-analysis replaces, while that re-analysis has not begun. */
+    /** Timestamp of the report a user-forced re-analysis replaces, until the new report arrives. */
     private var restartAfterMs: Long? = null
+
+    /** Whether the forced re-analysis has been seen queued or running. */
+    private var restartSeen = false
+
+    /** Whether a picture rebuild of the bound track's valid report has been seen running. */
+    private var rebuildSeen = false
+
+    /** Tracks the listener asked to analyse again: their stored verdict is replaced, not just kept. */
+    private val forcedIds = mutableSetOf<Long>()
+
+    /** True until the first run of a new binding arrives, so an old failure is not mistaken for ours. */
+    private var awaitingFirstRun = false
 
     /** Last values seen, to settle the phase when a start queues nothing new. */
     private var lastReport: QualityReport? = null
@@ -117,15 +129,20 @@ class QualityCheckViewModel @Inject constructor(
     /**
      * Describes what the menu row of [track] shows: the hint, the stored verdict or the live
      * progress. It does not bind the track, so a menu can show it without opening a sheet.
+     *
+     * This is a read-only, per-row projection that composables collect directly: a list can have
+     * many menus, none of which owns the single bound target of [uiState], so it cannot live in
+     * the UiModel. A valid verdict stays shown while only its picture is rebuilt.
      */
     fun observeRowState(track: Track): Flow<QualityRowState> = combine(
         observeQualityReportUseCase(track),
         observeQualityRunUseCase()
     ) { report, run ->
         val running = run as? QualityRun.Running
+        val replacing = report == null || track.id in forcedIds
         when {
-            running?.trackId == track.id -> QualityRowState.Analysing((running.progress * 100f).roundToInt().coerceIn(0, 100))
-            running != null && track.id in running.queue -> QualityRowState.Analysing(0)
+            running?.trackId == track.id && replacing -> QualityRowState.Analysing((running.progress * 100f).roundToInt().coerceIn(0, 100))
+            running != null && track.id in running.queue && replacing -> QualityRowState.Analysing(0)
             report != null -> QualityRowState.Verdict(report.verdict, report.score)
             else -> QualityRowState.Hint
         }
@@ -135,6 +152,7 @@ class QualityCheckViewModel @Inject constructor(
         val current = uiState.value.data
         if (current?.track?.id == track.id && observeJob?.isActive == true) return
         resetBinding()
+        awaitingFirstRun = true
         followTrack(track)
         start(track, force = false)
     }
@@ -156,6 +174,7 @@ class QualityCheckViewModel @Inject constructor(
         val current = uiState.value.data
         if (current?.album == album && albumJob?.isActive == true) return
         resetBinding()
+        awaitingFirstRun = true
         val verifiable = album.tracks.filter(QualityEligibility::isVerifiable)
         val ids = verifiable.map { it.id }.toSet()
         update {
@@ -176,7 +195,7 @@ class QualityCheckViewModel @Inject constructor(
         if (uiState.value.data?.albumPhase is QualityAlbumPhase.Analysing) return
         val verifiable = album.tracks.filter(QualityEligibility::isVerifiable)
         albumFailures.clear()
-        verifiable.forEach { track -> lastAlbumReports[track.id]?.let { staleSinceMs[track.id] = it.analyzedAtMs } }
+        verifiable.forEach { track -> lastAlbumReports[track.id]?.let { staleSinceMs[track.id] = it.analyzedAtMs; forcedIds += track.id } }
         ignoredRun = lastRun
         update { it.copy(albumPhase = QualityAlbumPhase.Analysing(1, verifiable.size, 0f)) }
         startAlbum(album, verifiable, force = true)
@@ -189,14 +208,15 @@ class QualityCheckViewModel @Inject constructor(
                     if (uiState.value.data?.album != album) return@launch
                     // Tracks that were not queued keep their stored report: nothing to wait for.
                     staleSinceMs.keys.retainAll(result.data.toSet())
+                    forcedIds.retainAll(result.data.toSet())
                     deriveAlbum(album, verifiable.map { it.id }.toSet(), lastAlbumReports, lastRun)
                 }
                 is Resource.Error -> {
                     if (uiState.value.data?.album != album) return@launch
                     staleSinceMs.clear()
+                    forcedIds.removeAll(verifiable.map { it.id }.toSet())
                     verifiable.filter { it.id !in lastAlbumReports }.forEach { albumFailures[it.id] = QualityFailure.ANALYSIS_FAILED }
                     deriveAlbum(album, verifiable.map { it.id }.toSet(), lastAlbumReports, lastRun)
-                    emitEffect(QualityCheckUiEffect.QueueFailed)
                 }
             }
         }
@@ -206,6 +226,7 @@ class QualityCheckViewModel @Inject constructor(
         val album = uiState.value.data?.album ?: return
         if (album.tracks.none { it.id == track.id }) return
         resetTrackBinding()
+        ignoredRun = lastRun
         latchedFailure = albumFailures[track.id]
         followTrack(track)
     }
@@ -224,25 +245,34 @@ class QualityCheckViewModel @Inject constructor(
     private fun deriveAlbum(album: QualityTarget.OfAlbum, verifiableIds: Set<Long>, reports: Map<Long, QualityReport>, run: QualityRun) {
         lastAlbumReports = reports
         lastRun = run
+        if (awaitingFirstRun) {
+            awaitingFirstRun = false
+            if (run is QualityRun.Failed) ignoredRun = run
+        }
         val running = run as? QualityRun.Running
         if (run is QualityRun.Failed && run.trackId in verifiableIds && run !== ignoredRun) {
             albumFailures[run.trackId] = run.reason
             staleSinceMs.remove(run.trackId)
+            forcedIds.remove(run.trackId)
         }
         running?.let { albumFailures.remove(it.trackId) }
         running?.queue?.forEach { albumFailures.remove(it) }
         val fresh = reports.filter { (id, report) ->
             val stale = staleSinceMs[id]
             val isFresh = stale == null || report.analyzedAtMs > stale
-            if (isFresh) staleSinceMs.remove(id)
+            if (isFresh) {
+                staleSinceMs.remove(id)
+                forcedIds.remove(id)
+            }
             isFresh
         }
         fresh.keys.forEach { albumFailures.remove(it) }
         val rows = album.tracks.map { track ->
             val state = when {
                 track.id !in verifiableIds -> QualityAlbumRowState.NotVerifiable(track.audioFormat.codec.displayName)
-                running?.trackId == track.id -> QualityAlbumRowState.Running(running.progress)
-                running != null && track.id in running.queue -> QualityAlbumRowState.Waiting
+                // A valid report whose picture is only being rebuilt stays a result.
+                running?.trackId == track.id && fresh[track.id] == null -> QualityAlbumRowState.Running(running.progress)
+                running != null && track.id in running.queue && fresh[track.id] == null -> QualityAlbumRowState.Waiting
                 albumFailures[track.id] != null -> QualityAlbumRowState.Failed(albumFailures.getValue(track.id))
                 fresh[track.id] != null -> QualityAlbumRowState.Result(fresh.getValue(track.id))
                 else -> QualityAlbumRowState.Waiting
@@ -269,16 +299,21 @@ class QualityCheckViewModel @Inject constructor(
     /**
      * Describes what the menu row of an album shows: the hint, the album verdict once every
      * verifiable track has a valid report, or the live overall progress.
+     *
+     * Like [observeRowState] this is a read-only, per-row projection collected by the menu.
      */
     fun observeAlbumRowState(tracks: List<Track>): Flow<QualityRowState> {
         val verifiable = tracks.filter(QualityEligibility::isVerifiable)
         val ids = verifiable.map { it.id }.toSet()
         return combine(observeQualityReportsUseCase(verifiable), observeQualityRunUseCase()) { reports, run ->
             val running = run as? QualityRun.Running
-            val active = running != null && (running.trackId in ids || running.queue.any { it in ids })
-            if (active && running != null) {
-                val live = if (running.trackId in ids) running.progress else 0f
-                QualityRowState.Analysing((((reports.size + live) / ids.size.coerceAtLeast(1)) * 100f).roundToInt().coerceIn(0, 100))
+            // Tracks being analysed for the first time or on request; a picture rebuild is not progress.
+            val pending = if (running == null) emptySet() else (listOf(running.trackId) + running.queue)
+                .filter { it in ids && (it !in reports || it in forcedIds) }.toSet()
+            if (running != null && pending.isNotEmpty()) {
+                val live = if (running.trackId in pending) running.progress else 0f
+                val done = ids.count { it in reports && it !in pending }
+                QualityRowState.Analysing((((done + live) / ids.size.coerceAtLeast(1)) * 100f).roundToInt().coerceIn(0, 100))
             } else {
                 val summary = AlbumQualityAggregator.aggregate(reports.values, ids, tracks.size - ids.size)
                 if (summary != null && summary.isComplete) {
@@ -305,6 +340,7 @@ class QualityCheckViewModel @Inject constructor(
 
     private fun cancel() {
         cancelQualityCheckUseCase()
+        forcedIds.clear()
         release()
     }
 
@@ -317,6 +353,8 @@ class QualityCheckViewModel @Inject constructor(
         ignoredRun = lastRun
         latchedFailure = null
         restartAfterMs = if (force) (phase as? QualityTrackPhase.Result)?.report?.analyzedAtMs ?: 0L else null
+        restartSeen = false
+        if (force) forcedIds += track.id
         spectrogramKey = null
         update { it.copy(phase = QualityTrackPhase.Analysing(), spectrogram = null, spectrogramMissing = false) }
         start(track, force)
@@ -328,16 +366,15 @@ class QualityCheckViewModel @Inject constructor(
                 is Resource.Success -> {
                     // Nothing was queued (a valid report already exists): settle on what is stored.
                     if (uiState.value.data?.track?.id == track.id && result.data.isEmpty()) {
-                        restartAfterMs = null
+                        finishRestart(track.id)
                         derivePhase(track, lastReport, lastRun)
                     }
                 }
                 is Resource.Error -> {
                     if (uiState.value.data?.track?.id != track.id) return@launch
-                    restartAfterMs = null
+                    finishRestart(track.id)
                     latchedFailure = QualityFailure.ANALYSIS_FAILED
                     update { it.copy(phase = QualityTrackPhase.Failed(QualityFailure.ANALYSIS_FAILED)) }
-                    emitEffect(QualityCheckUiEffect.QueueFailed)
                 }
             }
         }
@@ -352,6 +389,7 @@ class QualityCheckViewModel @Inject constructor(
         lastAlbumReports = emptyMap()
         lastRun = QualityRun.Idle
         ignoredRun = null
+        awaitingFirstRun = false
     }
 
     private fun resetTrackBinding() {
@@ -361,32 +399,62 @@ class QualityCheckViewModel @Inject constructor(
         spectrogramJob = null
         latchedFailure = null
         restartAfterMs = null
+        restartSeen = false
+        rebuildSeen = false
         spectrogramKey = null
         lastReport = null
+    }
+
+    private fun finishRestart(trackId: Long) {
+        restartAfterMs = null
+        restartSeen = false
+        forcedIds.remove(trackId)
     }
 
     private fun derivePhase(track: Track, report: QualityReport?, run: QualityRun) {
         lastReport = report
         lastRun = run
+        if (awaitingFirstRun) {
+            awaitingFirstRun = false
+            // A failure published before this binding began is history, not our result.
+            if (run is QualityRun.Failed) ignoredRun = run
+        }
         val running = run as? QualityRun.Running
         val isRunning = running?.trackId == track.id
         val isWaiting = running != null && track.id in running.queue
+        val busy = isRunning || isWaiting
         if (run is QualityRun.Failed && run.trackId == track.id && run !== ignoredRun) {
             latchedFailure = run.reason
-            restartAfterMs = null
+            finishRestart(track.id)
         }
-        if (isRunning || isWaiting) {
-            latchedFailure = null
-            restartAfterMs = null
-        }
+        if (busy) latchedFailure = null
         val baseline = restartAfterMs
-        if (baseline != null && report != null && report.analyzedAtMs > baseline) restartAfterMs = null
+        if (baseline != null) {
+            if (report != null && report.analyzedAtMs > baseline) {
+                finishRestart(track.id)
+            } else if (busy) {
+                restartSeen = true
+            } else if (restartSeen) {
+                // The forced run ended without a newer report: settle on what is stored.
+                finishRestart(track.id)
+            }
+        }
 
+        val forced = restartAfterMs != null
+        // A stored verdict stays valid while only its picture is rebuilt (SPEC 7.2).
+        val rebuilding = busy && report != null && !forced
+        if (rebuilding) {
+            rebuildSeen = true
+        } else if (rebuildSeen) {
+            rebuildSeen = false
+            spectrogramKey = null
+        }
         val failure = latchedFailure
         val phase = when {
+            rebuilding && report != null -> QualityTrackPhase.Result(report)
             isRunning && running != null -> QualityTrackPhase.Analysing(running.progress, running.partial)
             isWaiting -> QualityTrackPhase.Analysing()
-            restartAfterMs != null -> QualityTrackPhase.Analysing()
+            forced -> QualityTrackPhase.Analysing()
             failure != null -> QualityTrackPhase.Failed(failure)
             report != null -> QualityTrackPhase.Result(report)
             else -> QualityTrackPhase.Analysing()

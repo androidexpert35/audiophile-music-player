@@ -44,6 +44,7 @@
 
 #include <fcntl.h>
 #include <sched.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -218,6 +219,22 @@ int64_t expected_frames_for(int64_t duration_us, int sample_rate_hz) noexcept {
     return static_cast<int64_t>(frames);
 }
 
+/**
+ * Puts the calling (analysis) thread back at background priority.
+ *
+ * `FfmpegAudioDecoder::open` goes through `ffmpeg_session_open`, which raises the
+ * caller to the playback decode priority (nice -16) because playback opens on its
+ * pump thread. The analysis thread is created at THREAD_PRIORITY_BACKGROUND (nice
+ * 10) and must stay there, or a full-file decode would compete with the playback
+ * and USB threads. Failures are logged and ignored.
+ */
+void restore_background_priority() noexcept {
+    constexpr int kAndroidPriorityBackground = 10;  // android.os.Process.THREAD_PRIORITY_BACKGROUND
+    if (setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), kAndroidPriorityBackground) != 0) {
+        QLOGW("restore_background_priority: setpriority failed (errno %d)", errno);
+    }
+}
+
 /** Lets the calling (analysis) thread run on every CPU again; failures are logged and ignored. */
 void release_decode_affinity() noexcept {
     const long cpus = sysconf(_SC_NPROCESSORS_CONF);
@@ -258,17 +275,19 @@ Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyze
             FfmpegAudioDecoder::open(path, /*force_pcm=*/false, &decoder_error);
     env->ReleaseStringUTFChars(jpath, path);
 
+    // open() raised this thread to playback decode priority and pinned it to the
+    // cluster chosen for real-time playback decode (often the faster cores), also
+    // when it then failed. The analysis is background work on its own
+    // low-priority thread: restore its priority and hand the scheduler every CPU
+    // back instead of competing with playback. Playback threads are untouched.
+    restore_background_priority();
+    release_decode_affinity();
+
     if (decoder == nullptr) {
         QLOGW("nativeOpen: decoder open failed");
         set_last_error(decoder_error.empty() ? "decoder open failed" : decoder_error.c_str());
         return 0;
     }
-
-    // open() pinned this thread to the cluster chosen for real-time playback
-    // decode (often the faster cores). The analysis is background work on its
-    // own low-priority thread, so hand the scheduler every CPU back instead of
-    // competing with playback there. Playback threads are untouched.
-    release_decode_affinity();
 
     const DecoderFormat &fmt = decoder->format();
     if (fmt.is_dsd) {

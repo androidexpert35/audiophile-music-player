@@ -187,6 +187,7 @@ class QualityCheckViewModelTest {
     fun `given the analysis fails when the queue moves on then the failure stays shown until retry`() = runTest {
         val vm = viewModel()
         vm.onEvent(QualityCheckUiEvent.BindTrack(track))
+        advanceUntilIdle()
         runFlow.value = QualityRun.Failed(1L, QualityFailure.UNREADABLE)
         advanceUntilIdle()
         assertEquals(QualityTrackPhase.Failed(QualityFailure.UNREADABLE), vm.model().phase)
@@ -225,16 +226,78 @@ class QualityCheckViewModelTest {
     }
 
     @Test
-    fun `given queueing fails when bound then the failure is shown and an effect is emitted`() = runTest {
+    fun `given queueing fails when bound then the failure phase is shown`() = runTest {
         val vm = viewModel()
         coEvery { start.invoke(any(), any()) } returns Resource.Error(ResourceError.StorageError("db"))
-        vm.uiEffect.test {
-            vm.onEvent(QualityCheckUiEvent.BindTrack(track))
-            advanceUntilIdle()
-            assertEquals(QualityCheckUiEffect.QueueFailed, awaitItem())
+        vm.onEvent(QualityCheckUiEvent.BindTrack(track))
+        advanceUntilIdle()
+        assertEquals(QualityTrackPhase.Failed(QualityFailure.ANALYSIS_FAILED), vm.model().phase)
+    }
+
+    @Test
+    fun `given a stored verdict when only its picture is rebuilt then the result stays shown`() = runTest {
+        val vm = viewModel()
+        coEvery { loadSpectrogram.invoke(any()) } returns Resource.Success(null)
+        reportFlow.value = report()
+        vm.onEvent(QualityCheckUiEvent.BindTrack(track))
+        advanceUntilIdle()
+        assertTrue(vm.model().spectrogramMissing)
+
+        runFlow.value = QualityRun.Running(1L, .3f, null, emptyList())
+        advanceUntilIdle()
+        assertEquals(QualityTrackPhase.Result(report()), vm.model().phase)
+        assertTrue(vm.model().spectrogramMissing)
+
+        coEvery { loadSpectrogram.invoke(any()) } returns Resource.Success(spectrogram)
+        runFlow.value = QualityRun.Idle
+        advanceUntilIdle()
+        assertEquals(spectrogram, vm.model().spectrogram)
+        assertFalse(vm.model().spectrogramMissing)
+    }
+
+    @Test
+    fun `given an old failure is still published when the track is bound then it is not latched`() = runTest {
+        val vm = viewModel()
+        runFlow.value = QualityRun.Failed(1L, QualityFailure.UNREADABLE)
+        reportFlow.value = report()
+        vm.onEvent(QualityCheckUiEvent.BindTrack(track))
+        advanceUntilIdle()
+        assertEquals(QualityTrackPhase.Result(report()), vm.model().phase)
+
+        vm.onEvent(QualityCheckUiEvent.Release)
+        reportFlow.value = null
+        vm.onEvent(QualityCheckUiEvent.BindTrack(track))
+        advanceUntilIdle()
+        assertTrue(vm.model().phase is QualityTrackPhase.Analysing)
+    }
+
+    @Test
+    fun `given a forced album re-analysis when the menu row is observed then progress counts only finished tracks`() = runTest {
+        val vm = viewModel()
+        reportsFlow.value = mapOf(1L to report(id = 1L), 3L to report(id = 3L))
+        coEvery { start.invoke(any(), true) } returns Resource.Success(listOf(1L, 3L))
+        vm.onEvent(QualityCheckUiEvent.BindAlbum(album))
+        advanceUntilIdle()
+        vm.onEvent(QualityCheckUiEvent.ReanalyzeAlbum)
+        advanceUntilIdle()
+
+        vm.observeAlbumRowState(album.tracks).test {
+            assertEquals(QualityRowState.AlbumVerdict(QualityVerdict.AUTHENTIC, .9f, 2, 2), awaitItem())
+            runFlow.value = QualityRun.Running(1L, .5f, null, listOf(3L))
+            assertEquals(QualityRowState.Analysing(25), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
-        assertEquals(QualityTrackPhase.Failed(QualityFailure.ANALYSIS_FAILED), vm.model().phase)
+    }
+
+    @Test
+    fun `given a complete album when only a picture is rebuilt then the album row keeps its verdict`() = runTest {
+        val vm = viewModel()
+        reportsFlow.value = mapOf(1L to report(id = 1L), 3L to report(id = 3L))
+        runFlow.value = QualityRun.Running(1L, .5f, null, emptyList())
+        vm.observeAlbumRowState(album.tracks).test {
+            assertEquals(QualityRowState.AlbumVerdict(QualityVerdict.AUTHENTIC, .9f, 2, 2), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

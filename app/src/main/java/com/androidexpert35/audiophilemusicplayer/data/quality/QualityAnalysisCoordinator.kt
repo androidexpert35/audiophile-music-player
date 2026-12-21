@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,7 @@ class QualityAnalysisCoordinator @Inject constructor(
      */
     fun enqueue(tracks: List<Track>) {
         val started = synchronized(lock) {
+            if (state.value is QualityRun.Failed) state.value = QualityRun.Idle
             for (track in tracks) {
                 val known = track.id == runningTrackId || pending.any { it.id == track.id }
                 if (!known) pending.addLast(track)
@@ -95,6 +97,20 @@ class QualityAnalysisCoordinator @Inject constructor(
 
     private suspend fun drain() {
         val self = currentCoroutineContext()[Job]
+        try {
+            drainQueue(self)
+        } finally {
+            // Whatever ended the loop, the next enqueue must be able to start a new worker.
+            synchronized(lock) {
+                if (worker === self) {
+                    worker = null
+                    runningTrackId = null
+                }
+            }
+        }
+    }
+
+    private suspend fun drainQueue(self: Job?) {
         var lastFailed = false
         while (true) {
             val track = synchronized(lock) {
@@ -109,7 +125,15 @@ class QualityAnalysisCoordinator @Inject constructor(
                 }
                 next
             } ?: return
-            lastFailed = process(self, track) != null
+            lastFailed = try {
+                process(self, track) != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Includes native link/initialisation errors; the queue must keep moving.
+                fail(self, track, QualityFailure.ANALYSIS_FAILED)
+                true
+            }
         }
     }
 
@@ -164,15 +188,22 @@ class QualityAnalysisCoordinator @Inject constructor(
             trackId = track.id,
             analyzedAtMs = System.currentTimeMillis()
         )
-        withContext(ioDispatcher) {
-            // The picture is a convenience: if it cannot be stored it is rebuilt on demand.
-            try {
-                spectrogramCache.write(track.id, result.spectrogram, QualityAnalyzerVersion.CURRENT)
-            } catch (_: java.io.IOException) {
-                spectrogramCache.delete(track.id)
+        try {
+            withContext(ioDispatcher) {
+                // The picture is a convenience: if it cannot be stored it is rebuilt on demand.
+                try {
+                    spectrogramCache.write(track.id, result.spectrogram, QualityAnalyzerVersion.CURRENT)
+                } catch (_: java.io.IOException) {
+                    spectrogramCache.delete(track.id)
+                }
             }
+            currentCoroutineContext().ensureActive()
+        } catch (cancelled: CancellationException) {
+            // Cancelled between the picture and the row: leave nothing behind.
+            withContext(NonCancellable + ioDispatcher) { spectrogramCache.delete(track.id) }
+            throw cancelled
         }
-        reportDao.upsert(QualityReportMapper.toEntity(report, track))
+        withContext(NonCancellable) { reportDao.upsert(QualityReportMapper.toEntity(report, track)) }
     }
 
     private fun partialOf(track: Track, cells: ByteArray): Spectrogram =

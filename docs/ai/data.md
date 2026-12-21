@@ -63,10 +63,10 @@ opened from Search, and lyrics.
   metadata), `AlbumEntity`, `ArtistEntity`,
   `LibraryIndexStateEntity`, `PlaybackStateEntity`, `LikedSongEntity`,
   `RecentlyPlayedEntity`, `RecentSearchEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`,
-  `ArtistImageCacheEntity`.
+  `ArtistImageCacheEntity`, `QualityReportEntity`.
 - **DAOs** (`dao/`): `LibraryIndexDao`, `PlaybackStateDao`, `LikedSongDao`,
   `RecentlyPlayedDao`, `RecentSearchDao`, `LyricsCacheDao`, `ImportedPlaylistDao`,
-  `ArtistImageCacheDao`. Provided in `AppModule`.
+  `ArtistImageCacheDao`, `QualityReportDao`. Provided in `AppModule`.
 - **Converters** (`converter/`): `LongListTypeConverter` (queue ID lists),
   `StringListTypeConverter` (imported-playlist track URIs).
 
@@ -87,8 +87,8 @@ all of them share this cache. Any future invalidation of artist URLs (as `MIGRAT
 clear `artist_image_cache` too, or the old URLs come back from it.
 
 ### Migrations are mandatory
-Current schema **version is 17** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_16_17`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 18** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_17_18`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.
@@ -100,7 +100,24 @@ Current schema **version is 17** with explicit migrations `MIGRATION_1_2` …
 catalogue and playback session must survive upgrades. Migration 14 → 15 adds the
 nullable encoded bitrate to tracks and clears only the index completion marker. The next
 scan probes lossy metadata through the granted document URI and caches the result, including
-when MediaStore supplies the other tags.
+when MediaStore supplies the other tags. Migration 17 → 18 creates `quality_reports`.
+
+### Quality check (`data/quality/`, `quality_reports`)
+
+- `quality_reports` holds one summary row per analysed track (verdict, score, features, evidence
+  as `CODE:TONE:hz:bits` strings). No foreign key to `tracks`: a re-index must never
+  cascade-delete reports. A row is **valid** only with the track's current `uri`,
+  `fileSizeBytes`, `durationMs` and `QualityAnalyzerVersion.CURRENT`; invalid rows are ignored
+  on read. Once per process, orphan rows and orphan picture files are deleted.
+- `SpectrogramFileCache` stores one `<trackId>.aqs` (magic `AQS1`, Deflater payload) under
+  `cacheDir/quality-spectrograms/`, written through a temp file and rename. **Cap 50 MB**: after
+  each write the oldest files (by `lastModified`, touched on read) are deleted until it fits. A
+  missing picture re-queues the track at most once per report per process; the row stays shown.
+- `QualityAnalysisCoordinator` (`@Singleton`, `@ApplicationScope`) runs a deduplicated FIFO,
+  one track at a time, on `@QualityAnalysisDispatcher` (`QualityAnalysisThread`, one thread at
+  `THREAD_PRIORITY_BACKGROUND`). Sources come from `resolveUriToSource` (the only call into
+  playback code). Cancel writes nothing for the interrupted track; failures continue the queue;
+  closing the sheet does not cancel.
 
 ---
 

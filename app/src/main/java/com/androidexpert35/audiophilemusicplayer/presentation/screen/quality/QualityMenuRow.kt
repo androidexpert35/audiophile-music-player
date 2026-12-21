@@ -63,7 +63,7 @@ internal fun qualityMenuRowStyle(state: QualityRowState): QualityMenuRowStyle = 
 @Composable
 internal fun rememberQualityMenuRowStyle(track: Track): QualityMenuRowStyle {
     val viewModel: QualityCheckViewModel = hiltViewModel(key = QUALITY_CHECK_VIEW_MODEL_KEY)
-    val flow = remember(track.id, viewModel) { viewModel.observeRowState(track) }
+    val flow = remember(track, viewModel) { viewModel.observeRowState(track) }
     val state by flow.collectAsStateWithLifecycle(QualityRowState.Hint)
     return qualityMenuRowStyle(state)
 }
@@ -72,8 +72,7 @@ internal fun rememberQualityMenuRowStyle(track: Track): QualityMenuRowStyle {
 @Composable
 internal fun rememberQualityAlbumMenuRowStyle(tracks: List<Track>): QualityMenuRowStyle {
     val viewModel: QualityCheckViewModel = hiltViewModel(key = QUALITY_CHECK_VIEW_MODEL_KEY)
-    val ids = tracks.map { it.id }
-    val flow = remember(ids, viewModel) { viewModel.observeAlbumRowState(tracks) }
+    val flow = remember(tracks, viewModel) { viewModel.observeAlbumRowState(tracks) }
     val state by flow.collectAsStateWithLifecycle(QualityRowState.AlbumHint(tracks.count { QualityEligibility.isVerifiable(it) }))
     return qualityMenuRowStyle(state)
 }

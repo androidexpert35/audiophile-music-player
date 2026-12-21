@@ -15,7 +15,10 @@ Grouped by concern: `audio/` (`AudioTelemetry`, `AudioFormat`, `AudioCodec`,
 (`PlaybackState`, `QueueState`, `RepeatMode`, `ShuffleMode`, `PersistedPlaybackState`),
 `lyrics/` (`Lyrics`, `LyricLine`), `library/` (`LikedSong`, `Playlist`, `PlaylistKind`,
 `RecentlyPlayedEntry`, `RecentSearch`),
-`indexing/` (`MediaIndexingProgress`), and `common/` (`Resource`, `ResourceError`).
+`indexing/` (`MediaIndexingProgress`), `quality/` (`QualityVerdict`, `QualityReport`,
+`SpectralFeatures`, `Spectrogram`, `QualityRun`, `AlbumQualitySummary`, the pure
+`QualityClassifier`, `AlbumQualityAggregator`, `QualityEligibility`, `QualityConfidencePolicy`,
+`QualityThresholds`, `QualityAnalyzerVersion`), and `common/` (`Resource`, `ResourceError`).
 
 Rules:
 - ✅ Immutable `data class`es (`val` only; use `copy()`).
@@ -34,7 +37,11 @@ Contracts only — implementations live in Data. Current set includes
 `MusicRepository`, `PlaybackRepository`, `AudioTelemetryRepository`,
 `MediaIndexRepository`, `SettingsRepository`, `LikedSongsRepository`,
 `RecentlyPlayedRepository`, `RecentSearchRepository`, `LyricsRepository`, `RemoteImageRepository`,
-`PlaybackPersistenceRepository`, `PlaylistRepository`.
+`PlaybackPersistenceRepository`, `PlaylistRepository`, `QualityRepository`.
+
+`QualityRepository` returns only reports still valid for the given `Track`. The classifier's
+score is uncalibrated: bump `QualityAnalyzerVersion.CURRENT` whenever rules, thresholds or native
+measurements change, so stored reports are redone.
 
 `PlaylistRepository` and `LikedSongsRepository` are separate domain contracts but share one Data
 coordinator. The reserved favorites collection is exposed as `PlaylistKind.FAVORITES`, so Domain

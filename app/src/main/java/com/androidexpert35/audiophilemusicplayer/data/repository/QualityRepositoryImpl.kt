@@ -51,6 +51,9 @@ class QualityRepositoryImpl @Inject constructor(
 
     private val housekeepingLock = Mutex()
 
+    /** Tracks whose missing picture was already re-queued in this process. */
+    private val requeued = mutableSetOf<Long>()
+
     @Volatile
     private var housekeepingDone = false
 
@@ -98,7 +101,12 @@ class QualityRepositoryImpl @Inject constructor(
             spectrogramCache.read(track.id, QualityAnalyzerVersion.CURRENT)
         }
         // A missing picture is rebuilt in the background; the stored verdict stays valid meanwhile.
-        if (spectrogram == null) coordinator.enqueue(listOf(track))
+        // At most once per track and process: every rebuild writes a new report, so a key that
+        // included the report would let a cache that cannot be written (or evicts at once) loop.
+        if (spectrogram == null) {
+            val first = synchronized(requeued) { requeued.add(track.id) }
+            if (first) coordinator.enqueue(listOf(track))
+        }
         Resource.Success(spectrogram)
     } catch (cancelled: CancellationException) {
         throw cancelled

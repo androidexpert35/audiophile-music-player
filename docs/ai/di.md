@@ -33,6 +33,9 @@ All installed in `SingletonComponent`.
 - `@ApplicationScope` — process-lifetime, main-thread `CoroutineScope` with a
   `SupervisorJob` (e.g. the playback position ticker, engine flow mirroring). Kept
   distinct from `@MainDispatcher` so "scope" vs "dispatcher" is unambiguous in the graph.
+- `@QualityAnalysisDispatcher` — the quality check's single background-priority thread
+  (`QualityAnalysisThread`, provided once in `AppModule`). The native analyzer runs only here,
+  never on Default/IO threads.
 - `@LrcLibRetrofit` — the LRCLIB-configured `Retrofit` (shares the OkHttp client with
   the default Deezer `Retrofit`, different base URL).
 

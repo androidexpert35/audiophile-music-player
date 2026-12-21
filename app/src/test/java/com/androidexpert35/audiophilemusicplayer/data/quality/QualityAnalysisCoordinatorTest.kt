@@ -9,7 +9,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.SpectralFe
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.Spectrogram
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -171,5 +173,78 @@ class QualityAnalysisCoordinatorTest {
         val running = seen.filterIsInstance<QualityRun.Running>().filter { it.trackId == 1L }
         assertTrue(running.all { it.queue == listOf(2L) })
         assertTrue(running.any { it.partial != null && it.progress == 0.5f })
+    }
+
+    @Test
+    fun `a throwable from open is reported and the next enqueue still runs`() = runTest {
+        val analyzer = object : QualityAnalyzer {
+            val inner = FakeAnalyzer()
+            override fun open(uri: String): QualityAnalysisSession? {
+                if (uri.endsWith("/1")) throw UnsatisfiedLinkError("no native library")
+                return inner.open(uri)
+            }
+        }
+        val f = fixture(analyzer.inner)
+        val coordinator = QualityAnalysisCoordinator(
+            analyzer, f.dao, SpectrogramFileCache(File(temp.root, "c2"), SpectrogramFileCache.MAX_BYTES),
+            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            StandardTestDispatcher(testScheduler), StandardTestDispatcher(testScheduler)
+        )
+
+        coordinator.enqueue(listOf(track(1)))
+        advanceUntilIdle()
+        assertEquals(QualityRun.Failed(1L, QualityFailure.ANALYSIS_FAILED), coordinator.run.value)
+
+        coordinator.enqueue(listOf(track(2)))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { f.dao.upsert(match { it.trackId == 2L }) }
+        assertEquals(QualityRun.Idle, coordinator.run.value)
+    }
+
+    @Test
+    fun `cancel during the commit writes no row and removes the picture`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dao = mockk<QualityReportDao>(relaxed = true)
+        val cache = mockk<SpectrogramFileCache>(relaxed = true)
+        val coordinator = QualityAnalysisCoordinator(
+            FakeAnalyzer(), dao, cache, CoroutineScope(SupervisorJob() + dispatcher), dispatcher, dispatcher
+        )
+        every { cache.write(any(), any(), any()) } answers { coordinator.cancel() }
+
+        coordinator.enqueue(listOf(track(1)))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { dao.upsert(any()) }
+        verify { cache.delete(1L) }
+        assertEquals(QualityRun.Idle, coordinator.run.value)
+    }
+
+    @Test
+    fun `a published failure returns to idle on cancel`() = runTest {
+        val analyzer = FakeAnalyzer().apply { unreadable = setOf("content://x/1") }
+        val f = fixture(analyzer)
+
+        f.coordinator.enqueue(listOf(track(1)))
+        advanceUntilIdle()
+        assertEquals(QualityRun.Failed(1L, QualityFailure.UNREADABLE), f.coordinator.run.value)
+
+        f.coordinator.cancel()
+        assertEquals(QualityRun.Idle, f.coordinator.run.value)
+    }
+
+    @Test
+    fun `a published failure returns to idle on the next enqueue`() = runTest {
+        val analyzer = FakeAnalyzer().apply { unreadable = setOf("content://x/1") }
+        val f = fixture(analyzer)
+
+        f.coordinator.enqueue(listOf(track(1)))
+        advanceUntilIdle()
+        assertEquals(QualityRun.Failed(1L, QualityFailure.UNREADABLE), f.coordinator.run.value)
+
+        f.coordinator.enqueue(listOf(track(2)))
+        assertEquals(QualityRun.Idle, f.coordinator.run.value)
+        advanceUntilIdle()
+        assertEquals(QualityRun.Idle, f.coordinator.run.value)
     }
 }

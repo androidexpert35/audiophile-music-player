@@ -27,10 +27,16 @@ class DefaultQualityAnalyzer @Inject constructor(
         } catch (_: Exception) {
             return null
         }
-        val handle = NativeQualityAnalyzer.nativeOpen(source.path)
+        val handle = try {
+            NativeQualityAnalyzer.nativeOpen(source.path).also { opened ->
+                // Drain the thread-local failure text; it can name the file, so it is never logged.
+                if (opened == 0L) NativeQualityAnalyzer.nativeConsumeLastError()
+            }
+        } catch (_: Throwable) {
+            // Library missing or failed to initialise: report it as unreadable, never leak the source.
+            0L
+        }
         if (handle == 0L) {
-            // Drain the thread-local failure text; it can name the file, so it is never logged.
-            NativeQualityAnalyzer.nativeConsumeLastError()
             source.close()
             return null
         }
