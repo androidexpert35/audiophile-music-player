@@ -80,6 +80,7 @@
     <string name="search_recent_track">Canción · %1$s</string>
     <plurals name="search_result_count">
         <item quantity="one">%1$d resultado</item>
+        <item quantity="many">%1$d resultados</item>
         <item quantity="other">%1$d resultados</item>
     </plurals>
     <string name="search_no_results_title">Sin resultados</string>
@@ -349,6 +350,7 @@
 
     <plurals name="settings_category_library_folders_subtitle">
         <item quantity="one">%1$d carpeta seleccionada</item>
+        <item quantity="many">%1$d carpetas seleccionadas</item>
         <item quantity="other">%1$d carpetas seleccionadas</item>
     </plurals>
 
@@ -513,6 +515,7 @@
     <string name="library_playback_empty_queue">Esta selección aún no contiene canciones reproducibles.</string>
     <plurals name="library_facet_track_count">
         <item quantity="one">%1$d canción</item>
+        <item quantity="many">%1$d canciones</item>
         <item quantity="other">%1$d canciones</item>
     </plurals>
     <string name="library_playback_album_unavailable">No se han encontrado canciones reproducibles de %1$s.</string>
