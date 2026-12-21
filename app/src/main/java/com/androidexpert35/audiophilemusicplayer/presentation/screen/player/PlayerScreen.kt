@@ -280,6 +280,7 @@ private fun PlayerContent(
                                 onDismiss = onDismissRequest,
                                 onEvent = onEvent,
                                 artistImages = artistImages,
+                                track = track,
                                 modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
                             )
 

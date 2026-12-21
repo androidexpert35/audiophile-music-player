@@ -11,7 +11,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityEligibility
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityCheckSheetHost
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rememberQualityMenuRowStyle
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.*
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.*
@@ -61,6 +65,8 @@ import com.androidexpert35.audiophilemusicplayer.R
  * @param album Indexed album, when opening collection actions.
  * @param albumDurationMs Sum of the album's indexed song durations.
  * @param title Fallback source title while album data is loading.
+ * @param albumTracks Tracks of [album], so the album's quality check can analyse them; only the
+ *   album screen fills it.
  */
 @Composable
 internal fun TrackOptionsMenu(
@@ -80,6 +86,7 @@ internal fun TrackOptionsMenu(
     album: Album? = null,
     albumDurationMs: Long = 0L,
     title: String = "",
+    albumTracks: List<Track> = emptyList(),
 ) {
     if (onPlayNext == null && onAddToQueue == null && onAddToPlaylist == null &&
         onGoToAlbum == null && onGoToArtist == null && onToggleLike == null
@@ -88,6 +95,7 @@ internal fun TrackOptionsMenu(
     }
 
     var isVisible by remember { mutableStateOf(false) }
+    var qualityTrack by remember { mutableStateOf<Track?>(null) }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         IconButton(
@@ -103,12 +111,18 @@ internal fun TrackOptionsMenu(
         }
         if (isVisible) {
             EditorialPanelSheet({ isVisible = false }, if (track != null) "track-options" else "album-options") { close ->
+                // Hidden, never disabled, for a file the check cannot read (DSD, lossy).
+                val verifiable = track?.takeIf { QualityEligibility.isVerifiable(it) }
                 TrackOptionsContent(track, album, albumDurationMs, title, isLiked, onToggleLike,
                     onPlayNext?.let { { close(it) } }, onAddToQueue?.let { { close(it) } },
                     onAddToPlaylist?.let { { close(it) } }, onGoToAlbum?.let { { close(it) } },
-                    onGoToArtist?.let { { close(it) } })
+                    onGoToArtist?.let { { close(it) } },
+                    qualityRow = verifiable?.let { rememberQualityMenuRowStyle(it) },
+                    onQualityCheck = verifiable?.let { source -> { close { qualityTrack = source } } })
             }
         }
+        // The panel has finished its own close animation before the sheet opens.
+        qualityTrack?.let { source -> QualityCheckSheetHost(source) { qualityTrack = null } }
     }
 }
 
@@ -118,6 +132,7 @@ internal fun TrackOptionsContent(
     track: Track?, album: Album?, albumDurationMs: Long, title: String, isLiked: Boolean,
     onToggleLike: (() -> Unit)?, onPlayNext: (() -> Unit)?, onAddToQueue: (() -> Unit)?,
     onAddToPlaylist: (() -> Unit)?, onGoToAlbum: (() -> Unit)?, onGoToArtist: (() -> Unit)?,
+    qualityRow: QualityMenuRowStyle? = null, onQualityCheck: (() -> Unit)? = null,
 ) {
     val t = EditorialMenuTokens
     Row(Modifier.fillMaxWidth().padding(t.OptionHeaderPadding), verticalAlignment = Alignment.CenterVertically,
@@ -168,14 +183,22 @@ internal fun TrackOptionsContent(
             }
         }
     }
-    if (onGoToAlbum != null || onGoToArtist != null) Spacer(Modifier.height(t.OptionSmallGap))
+    val hasQuality = qualityRow != null && onQualityCheck != null
+    if (onGoToAlbum != null || onGoToArtist != null || hasQuality) Spacer(Modifier.height(t.OptionSmallGap))
     onGoToAlbum?.let { OptionNavigationRow(EditorialMenuIcons.Album, stringResource(R.string.track_go_to_album_action), track?.albumTitle.orEmpty(), it) }
     if (onGoToAlbum != null && onGoToArtist != null) Spacer(Modifier.height(t.OptionNavGap))
     onGoToArtist?.let { OptionNavigationRow(EditorialMenuIcons.Person, stringResource(R.string.track_go_to_artist_action), track?.artistName.orEmpty(), it) }
+    if (qualityRow != null && onQualityCheck != null) {
+        if (onGoToAlbum != null || onGoToArtist != null) Spacer(Modifier.height(t.OptionNavGap))
+        OptionNavigationRow(EditorialMenuIcons.Spectrum, stringResource(R.string.quality_check_action), qualityRow.subtitle, onQualityCheck,
+            valueColor = qualityRow.color, valueWeight = qualityRow.weight)
+    }
 }
 
+/** One navigation row of the options panel; [valueColor] and [valueWeight] style its second line. */
 @Composable
-private fun OptionNavigationRow(icon: ImageVector, label: String, value: String, action: () -> Unit) {
+internal fun OptionNavigationRow(icon: ImageVector, label: String, value: String, action: () -> Unit,
+    valueColor: Color = AudiophileOnSurfaceVariant, valueWeight: FontWeight = FontWeight.Normal) {
     val t = EditorialMenuTokens
     Row(Modifier.fillMaxWidth().heightIn(min = t.OptionRowHeight).clickable(role = Role.Button, onClick = action)
         .padding(horizontal = t.OptionCoverRadius), verticalAlignment = Alignment.CenterVertically,
@@ -183,7 +206,7 @@ private fun OptionNavigationRow(icon: ImageVector, label: String, value: String,
         Icon(icon, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionIcon))
         Column(Modifier.weight(1f)) {
             Text(label, style = editorialMenuTextStyle(t.ButtonText, t.ButtonLine, FontWeight.SemiBold))
-            Text(value, style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine), color = AudiophileOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = editorialMenuTextStyle(t.PlaylistMetaText, t.PlaylistMetaLine, valueWeight), color = valueColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(EditorialMenuIcons.Chev, null, tint = t.MutedIcon, modifier = Modifier.size(t.OptionChev))
     }
