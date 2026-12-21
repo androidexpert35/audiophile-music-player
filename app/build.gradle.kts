@@ -44,7 +44,7 @@ android {
         // Bump these three values for each release; versionCode is derived automatically.
         val major = 2
         val minor = 1
-        val patch = 0
+        val patch = 1
         // A release candidate drops the +1 so the final release stays above it (2.1.0-RC → 20100,
         // 2.1.0 → 20101). For the final release restore the +1 and drop the -RC suffix.
         // The +1 keeps 2.0.0 above its release candidate, which shipped as 20000.
