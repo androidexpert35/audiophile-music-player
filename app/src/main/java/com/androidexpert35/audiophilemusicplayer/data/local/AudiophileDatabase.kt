@@ -23,6 +23,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.converter.StringList
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.ImportedPlaylistDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LibraryIndexDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LikedSongDao
+import com.androidexpert35.audiophilemusicplayer.data.local.dao.ArtistImageCacheDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LyricsCacheDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.PlaybackStateDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.RecentSearchDao
@@ -32,6 +33,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.ImportedPlaylistEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LibraryIndexStateEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LikedSongEntity
+import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistImageCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LyricsCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.PlaybackStateEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.RecentSearchEntity
@@ -70,6 +72,8 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
  *   catalogue from the same granted folders and reconciles every existing ID.
  * - Version 15: adds encoded bitrate and invalidates the scan completion marker.
  * - Version 16: added the `recent_searches` table via [MIGRATION_15_16], the items opened from Search.
+ * - Version 17: added the `artist_image_cache` table via [MIGRATION_16_17], so a Deezer artist
+ *   photo is looked up once for any name, including artists without a library row.
  */
 @Database(
     entities = [
@@ -83,8 +87,9 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
         LyricsCacheEntity::class,
         ImportedPlaylistEntity::class,
         RecentSearchEntity::class,
+        ArtistImageCacheEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 @TypeConverters(LongListTypeConverter::class, StringListTypeConverter::class)
@@ -110,6 +115,9 @@ abstract class AudiophileDatabase : RoomDatabase() {
 
     /** @return DAO for reading and writing the lyrics cache. */
     abstract fun lyricsCacheDao(): LyricsCacheDao
+
+    /** DAO for the shared artist-photo lookup cache. */
+    abstract fun artistImageCacheDao(): ArtistImageCacheDao
 
     companion object {
         /** File name used for the Room database on disk. */
@@ -406,6 +414,22 @@ abstract class AudiophileDatabase : RoomDatabase() {
                         `itemKey` TEXT NOT NULL,
                         `openedAt` INTEGER NOT NULL,
                         PRIMARY KEY(`kind`, `itemKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /** Adds the empty `artist_image_cache` table; every existing row and the index are kept. */
+        val MIGRATION_16_17: Migration = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `artist_image_cache` (
+                        `nameKey` TEXT NOT NULL,
+                        `imageUrl` TEXT,
+                        `resolvedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`nameKey`)
                     )
                     """.trimIndent()
                 )
