@@ -7,6 +7,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistEntity
 import com.androidexpert35.audiophilemusicplayer.data.remote.api.DeezerApiService
 import com.androidexpert35.audiophilemusicplayer.data.remote.dto.DeezerArtistDto
 import com.androidexpert35.audiophilemusicplayer.data.remote.dto.DeezerArtistSearchResponse
+import com.androidexpert35.audiophilemusicplayer.data.remote.dto.DeezerErrorDto
 import com.tony.coreui.domain.resource.Resource
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -186,6 +187,67 @@ class RemoteImageRepositoryImplTest {
 
         assertTrue(result is Resource.Error)
         coVerify(exactly = 0) { artistImageCacheDao.upsert(any()) }
+    }
+
+    @Test
+    fun `given Deezer refuses the request when requested then nothing is cached`() = runTest {
+        coEvery { libraryIndexDao.getArtistByName("Tomas Rehn") } returns null
+        coEvery { deezerApiService.searchArtist("Tomas Rehn") } returns
+            DeezerArtistSearchResponse(error = DeezerErrorDto(type = "Exception", message = "Quota limit exceeded", code = 4))
+
+        val result = repository().getArtistImageUrl("Tomas Rehn")
+
+        assertTrue(result is Resource.Error)
+        coVerify(exactly = 0) { artistImageCacheDao.upsert(any()) }
+    }
+
+    @Test
+    fun `given only the Deezer placeholder picture when requested then it is stored as no photo`() = runTest {
+        coEvery { libraryIndexDao.getArtistByName("Tomas Rehn") } returns null
+        coEvery { deezerApiService.searchArtist("Tomas Rehn") } returns DeezerArtistSearchResponse(
+            data = listOf(DeezerArtistDto(id = 3L, name = "Tomas Rehn",
+                pictureXl = "https://e-cdns-images.dzcdn.net/images/artist//1000x1000-000000-80-0-0.jpg"))
+        )
+
+        val result = repository().getArtistImageUrl("Tomas Rehn")
+
+        assertTrue(result is Resource.Error)
+        coVerify(exactly = 1) { artistImageCacheDao.upsert(ArtistImageCacheEntity("tomas rehn", null, NOW)) }
+        coVerify(exactly = 0) { libraryIndexDao.updateArtistRemoteImageUrl(any(), any()) }
+    }
+
+    @Test
+    fun `given a library row photo missing from the shared cache when requested then it is mirrored`() = runTest {
+        val url = "https://cdn.example/michael.jpg"
+        coEvery { libraryIndexDao.getArtistByName("Michael Jackson") } returns artistEntity(remoteImageUrl = url)
+
+        repository().getArtistImageUrl("Michael Jackson")
+
+        coVerify(exactly = 1) { artistImageCacheDao.upsert(ArtistImageCacheEntity("michael jackson", url, NOW)) }
+    }
+
+    @Test
+    fun `given a no-match dated in the future when requested then Deezer is asked again`() = runTest {
+        coEvery { libraryIndexDao.getArtistByName("Jackson") } returns null
+        coEvery { artistImageCacheDao.getByKey("jackson") } returns ArtistImageCacheEntity("jackson", null, NOW + 60_000L)
+        coEvery { deezerApiService.searchArtist("Jackson") } returns DeezerArtistSearchResponse(data = emptyList())
+
+        repository().getArtistImageUrl("Jackson")
+
+        coVerify(exactly = 1) { deezerApiService.searchArtist("Jackson") }
+    }
+
+    @Test
+    fun `given a name with mixed case when cached then the shared key is trimmed and lowercased`() = runTest {
+        coEvery { libraryIndexDao.getArtistByName("Tomas REHN") } returns null
+        coEvery { deezerApiService.searchArtist("Tomas REHN") } returns
+            DeezerArtistSearchResponse(data = listOf(DeezerArtistDto(id = 3L, name = "Tomas Rehn", pictureXl = "https://cdn.example/t.jpg")))
+        coEvery { libraryIndexDao.updateArtistRemoteImageUrl(any(), any()) } returns Unit
+
+        repository().getArtistImageUrl("Tomas REHN")
+
+        coVerify { artistImageCacheDao.getByKey("tomas rehn") }
+        coVerify(exactly = 1) { artistImageCacheDao.upsert(ArtistImageCacheEntity("tomas rehn", "https://cdn.example/t.jpg", NOW)) }
     }
 
     private fun repository(): RemoteImageRepositoryImpl = RemoteImageRepositoryImpl(

@@ -38,10 +38,11 @@ import javax.inject.Singleton
  *    `picture_big` / `cover_big`) is extracted from the validated result.
  * 5. A successful URL is immediately written to the matching library row and to the
  *    shared cache, so every screen is served locally from then on.
- * 6. When Deezer answers with no exact match, a [ResourceError.NetworkError] is returned
+ * 6. When Deezer answers with no exact match (or only its generic placeholder picture), a [ResourceError.NetworkError] is returned
  *    and the miss is stored in the shared cache (artists) so it is retried only after
- *    [NO_MATCH_RETRY_MS]; a wrong URL is never stored. A failed network call stores
- *    **nothing**, so the next request retries it.
+ *    [NO_MATCH_RETRY_MS]; a wrong URL is never stored. A failed network call or a body
+ *    carrying a Deezer error (quota) stores **nothing**, so the next request retries it.
+ *    A photo already on a library row is mirrored into the shared cache.
  *
  * Per-artist mutexes collapse concurrent requests from the library list, search,
  * and detail screen into one cache/network operation.
@@ -85,11 +86,16 @@ class RemoteImageRepositoryImpl @Inject constructor(
                     // screen may have populated the cache while this caller was waiting.
                     val cached = libraryIndexDao.getArtistByName(artistName)
                     val cachedUrl = cached?.remoteImageUrl
+                    val shared = artistImageCacheDao.getByKey(lookupKey)
                     if (!cachedUrl.isNullOrBlank()) {
+                        // Mirror photos stored on library rows (including ones found before the
+                        // shared cache existed) so the name keeps it if it leaves the library.
+                        if (shared?.imageUrl.isNullOrBlank()) {
+                            artistImageCacheDao.upsert(ArtistImageCacheEntity(lookupKey, cachedUrl, nowMs()))
+                        }
                         return@runCatching Resource.Success(cachedUrl)
                     }
 
-                    val shared = artistImageCacheDao.getByKey(lookupKey)
                     val sharedUrl = shared?.imageUrl
                     if (!sharedUrl.isNullOrBlank()) {
                         // The artist may have gained a library row since the lookup.
@@ -101,9 +107,15 @@ class RemoteImageRepositoryImpl @Inject constructor(
                     }
 
                     val response = deezerApiService.searchArtist(artistName.trim())
+                    // A refused request (quota, server error) is not an answer: store nothing.
+                    response.error?.let { error ->
+                        return@runCatching Resource.Error(
+                            ResourceError.NetworkError(error.message ?: "Deezer refused the artist search")
+                        )
+                    }
                     val matchedArtist = resolveDeezerArtistMatch(artistName, response.data)
-                    val imageUrl = matchedArtist?.pictureXl?.takeIf { it.isNotBlank() }
-                        ?: matchedArtist?.pictureBig?.takeIf { it.isNotBlank() }
+                    val imageUrl = matchedArtist?.pictureXl?.takeIf { it.isRealDeezerPhoto() }
+                        ?: matchedArtist?.pictureBig?.takeIf { it.isRealDeezerPhoto() }
 
                     artistImageCacheDao.upsert(ArtistImageCacheEntity(lookupKey, imageUrl, nowMs()))
                     if (imageUrl != null) {
@@ -166,6 +178,9 @@ class RemoteImageRepositoryImpl @Inject constructor(
             }
         }
 
+    /** Deezer gives photo-less artists a generic picture whose path has an empty hash. */
+    private fun String.isRealDeezerPhoto(): Boolean = isNotBlank() && !contains(DEEZER_PLACEHOLDER_PATH)
+
     private fun noArtistMatch(artistName: String): Resource<String> = Resource.Error(
         ResourceError.NetworkError("No exact artist image match found on Deezer for \"$artistName\"")
     )
@@ -176,5 +191,8 @@ class RemoteImageRepositoryImpl @Inject constructor(
          * in case the artist has been added there since.
          */
         const val NO_MATCH_RETRY_MS = 7L * 24 * 60 * 60 * 1000
+
+        /** Path fragment of Deezer's generic "no photo" artist picture. */
+        const val DEEZER_PLACEHOLDER_PATH = "/images/artist//"
     }
 }

@@ -22,9 +22,9 @@ interface DeezerApiService {
      *
      * Example request: `GET /search/artist?q=Miles+Davis`
      *
-     * The first result in the returned list is used for image extraction; the
-     * caller should treat an empty [DeezerArtistSearchResponse.data] list as
-     * "no result found" and avoid caching in that case.
+     * Callers validate candidate identity instead of trusting result order. A body carrying
+     * [DeezerArtistSearchResponse.error] is a refused request and must never be cached; an
+     * error-free empty [DeezerArtistSearchResponse.data] list is a real "no result".
      *
      * @param query Artist name to search for, URL-encoded by Retrofit automatically.
      * @return Parsed search response containing ranked artist results.

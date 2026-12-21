@@ -90,7 +90,7 @@ class RecentSearchDaoTest {
                 close()
             }
             val migrated = Room.databaseBuilder(context, AudiophileDatabase::class.java, name)
-                .addMigrations(AudiophileDatabase.MIGRATION_15_16)
+                .addMigrations(AudiophileDatabase.MIGRATION_15_16, AudiophileDatabase.MIGRATION_16_17)
                 .build()
             try {
                 runBlocking {

@@ -28,7 +28,8 @@ Real, committed tests already cover representative logic — follow their style:
   `SafDocumentClassifierTest`, `DocumentAudioFileFactoryTest` (29 999 / 30 000 / 30 001 ms),
   `HybridAudioScannerTest` (no permission, unmapped folders, partial/stale/ambiguous rows,
   MediaStore failure, tag reuse), `TrackIdentityReconcilerTest` (MediaStore ↔ SAF identity,
-  collisions, same path on two cards, DSD IDs, stable dates), `Migration13To14Test`,
+  collisions, same path on two cards, DSD IDs, stable dates), `Migration13To14Test` … `Migration16To17Test`
+  (instrumented: `RecentSearchDaoTest`, `ArtistImageCacheMigrationTest` let Room validate the schema),
   `DspInfoBodyParserTest`, `SueProfileResolverTest`.
 - **SAF fakes**: there is no Robolectric. Mock `DocumentsContract` with `mockkStatic` and back
   `Cursor` with a MockK answer over a row list (see `SafTreeWalkerTest.cursorOf`); inside an

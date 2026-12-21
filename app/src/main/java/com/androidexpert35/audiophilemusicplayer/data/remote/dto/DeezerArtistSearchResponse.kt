@@ -11,10 +11,13 @@ import com.google.gson.annotations.SerializedName
  * @property data List of artist results returned by Deezer. May be empty when
  *   no artist matches the query.
  * @property total Total number of results available on the server.
+ * @property error Set when Deezer refused the request (quota, server error); [data] is then
+ *   empty but means "no answer", not "no artist".
  */
 data class DeezerArtistSearchResponse(
     @SerializedName("data") val data: List<DeezerArtistDto> = emptyList(),
-    @SerializedName("total") val total: Int = 0
+    @SerializedName("total") val total: Int = 0,
+    @SerializedName("error") val error: DeezerErrorDto? = null
 )
 
 /**
