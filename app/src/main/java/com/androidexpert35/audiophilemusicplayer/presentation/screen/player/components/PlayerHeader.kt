@@ -70,6 +70,10 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  * @param onDismiss Callback closing the player sheet.
  * @param onEvent Callback emitting the navigation intents.
  * @param modifier Optional [Modifier] for the 48 dp-tall row.
+ * @param artwork Cover of the current album, drawn in the "Go to album" row.
+ * @param artistImages Photos of the credited artists keyed by navigable name, drawn in
+ *   their "Go to artist" rows; an artist without one keeps the person placeholder. Called
+ *   only while the menu is open, so a caller collecting a flow there subscribes only then.
  */
 @Composable
 internal fun PlayerHeader(
@@ -80,6 +84,7 @@ internal fun PlayerHeader(
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     artwork: Any? = null,
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() },
 ) {
     // Splitting the artist credit is O(n): once per credit, not per recomposition.
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
@@ -160,7 +165,7 @@ internal fun PlayerHeader(
                         Icon(Icons.Rounded.MoreHoriz,null,Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),tint=lerp(AudiophileOnSurface, AudiophilePrimary, menuProgress.value))
                     }
                 }) { close ->
-                PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork,
+                PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork, artistImages(),
                     { close { onEvent(PlayerUiEvent.NavigateToAlbum(albumId)) } },
                     { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } })
             }
@@ -171,13 +176,14 @@ internal fun PlayerHeader(
 /** Displays the currently available navigation destinations. */
 @Composable
 internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artistChoices: List<String>, artwork: Any?,
-    onAlbum: () -> Unit, onArtist: (String) -> Unit) {
+    artistImages: Map<String, String>, onAlbum: () -> Unit, onArtist: (String) -> Unit) {
     if (canOpenAlbum) {
         DestinationRow(albumTitle, stringResource(R.string.track_go_to_album_action), true, artwork, onAlbum)
-        if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=6.dp,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
+        if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
     }
-    artistChoices.forEach { artist ->
-        DestinationRow(artist, stringResource(R.string.track_go_to_artist_action),false,null,{onArtist(artist)})
+    artistChoices.forEachIndexed { index, artist ->
+        if (index > 0) Spacer(Modifier.height(EditorialMenuTokens.GoToRowGap))
+        DestinationRow(artist, stringResource(R.string.track_go_to_artist_action), false, artistImages[artist], { onArtist(artist) })
     }
 }
 
@@ -189,7 +195,8 @@ private fun DestinationRow(name: String, caption: String, album: Boolean, artwor
         Box(Modifier.size(t.GoToCover).then(if (album) Modifier.testTag("editorial-cover:$name") else Modifier).clip(if(album) RoundedCornerShape(10.dp) else CircleShape)
             .background(AudiophileSurfaceContainer),contentAlignment=Alignment.Center) {
             Icon(if(album) EditorialMenuIcons.Album else EditorialMenuIcons.Person,null,Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
-            if(album && artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+            // Album cover or artist photo; until it loads (or when there is none) the icon shows.
+            if(artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         }
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Text(name,style=editorialMenuTextStyle(15.sp,18.sp,FontWeight.SemiBold),color=AudiophileOnSurface,maxLines=1,overflow=TextOverflow.Ellipsis)

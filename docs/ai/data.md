@@ -62,9 +62,11 @@ opened from Search, and lyrics.
 - **Entities** (`entity/`): `TrackEntity` (including source year, genre, and composer
   metadata), `AlbumEntity`, `ArtistEntity`,
   `LibraryIndexStateEntity`, `PlaybackStateEntity`, `LikedSongEntity`,
-  `RecentlyPlayedEntity`, `RecentSearchEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`.
+  `RecentlyPlayedEntity`, `RecentSearchEntity`, `LyricsCacheEntity`, `ImportedPlaylistEntity`,
+  `ArtistImageCacheEntity`.
 - **DAOs** (`dao/`): `LibraryIndexDao`, `PlaybackStateDao`, `LikedSongDao`,
-  `RecentlyPlayedDao`, `RecentSearchDao`, `LyricsCacheDao`, `ImportedPlaylistDao`. Provided in `AppModule`.
+  `RecentlyPlayedDao`, `RecentSearchDao`, `LyricsCacheDao`, `ImportedPlaylistDao`,
+  `ArtistImageCacheDao`. Provided in `AppModule`.
 - **Converters** (`converter/`): `LongListTypeConverter` (queue ID lists),
   `StringListTypeConverter` (imported-playlist track URIs).
 
@@ -73,9 +75,20 @@ key, where the key is the ID of an album or track and the **name** of an artist.
 and trims to 10 in one transaction with strictly increasing timestamps. Failures become values:
 an empty history must never block search, navigation or playback.
 
+`artist_image_cache` makes every Deezer artist-photo lookup a one-off for **any** name, including
+featured artists with no library row (`artists.remoteImageUrl` only covers indexed artists). The
+key is the trimmed, lowercased name. A found URL is kept for good (and copied onto the library row
+when there is one); a definite "no exact match" is stored with `imageUrl = null` and retried after
+7 days; a network failure or a body carrying a Deezer `error` (quota) stores nothing, and
+Deezer's generic placeholder picture counts as "no photo". A photo already on a library row is
+mirrored into the cache, and `replaceIndexedLibrary` seeds new artist rows from it, so a featured
+artist who later gets a row keeps the photo. Every screen goes through `RemoteImageRepository`, so
+all of them share this cache. Any future invalidation of artist URLs (as `MIGRATION_6_7` did) must
+clear `artist_image_cache` too, or the old URLs come back from it.
+
 ### Migrations are mandatory
-Current schema **version is 16** with explicit migrations `MIGRATION_1_2` …
-`MIGRATION_15_16`, registered in both `AudiophileDatabase` and `AppModule`'s
+Current schema **version is 17** with explicit migrations `MIGRATION_1_2` …
+`MIGRATION_16_17`, registered in both `AudiophileDatabase` and `AppModule`'s
 `databaseBuilder`. When you change any entity:
 
 1. Bump `@Database(version = N)`.
@@ -365,7 +378,7 @@ Networking is **best-effort enrichment only** — never on the critical playback
   with a different base URL.
 
 Rules:
-- ✅ Cache results in Room (`LyricsCacheEntity`, `remoteImageUrl`/`remoteArtUrl`
+- ✅ Cache results in Room (`LyricsCacheEntity`, `artist_image_cache`, `remoteImageUrl`/`remoteArtUrl`
   columns) to avoid repeat calls — including a `notFound` sentinel so missing lyrics
   aren't re-fetched every time.
 - ✅ **Send an identifying `User-Agent` on every LRCLIB call.** LRCLIB is behind

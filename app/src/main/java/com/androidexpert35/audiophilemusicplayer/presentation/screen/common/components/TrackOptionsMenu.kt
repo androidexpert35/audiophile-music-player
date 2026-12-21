@@ -170,6 +170,7 @@ internal fun TrackOptionsContent(
     }
     if (onGoToAlbum != null || onGoToArtist != null) Spacer(Modifier.height(t.OptionSmallGap))
     onGoToAlbum?.let { OptionNavigationRow(EditorialMenuIcons.Album, stringResource(R.string.track_go_to_album_action), track?.albumTitle.orEmpty(), it) }
+    if (onGoToAlbum != null && onGoToArtist != null) Spacer(Modifier.height(t.OptionNavGap))
     onGoToArtist?.let { OptionNavigationRow(EditorialMenuIcons.Person, stringResource(R.string.track_go_to_artist_action), track?.artistName.orEmpty(), it) }
 }
 

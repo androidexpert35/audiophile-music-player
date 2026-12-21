@@ -49,6 +49,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.Ap
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellViewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 /**
  * Global app shell that wraps all screen content with a floating bottom panel.
@@ -78,25 +81,33 @@ fun AppShell(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val model = uiState.data ?: AppShellUiModel()
     val snackbarHostState = remember { SnackbarHostState() }
+    // One slot is enough: a re-tap landing while the previous one is handled is redundant.
+    val reselections = remember {
+        MutableSharedFlow<BottomNavDestination>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    }
 
-    // Collect one-shot effects (playback errors from mini-player)
+    // Collect one-shot effects (playback errors from mini-player, tab re-taps)
     LaunchedEffect(Unit) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is AppShellUiEffect.PlaybackError -> {
+                // Launched so a showing snackbar never holds back a later effect.
+                is AppShellUiEffect.PlaybackError -> launch {
                     snackbarHostState.showSnackbar(effect.message)
                 }
+                is AppShellUiEffect.DestinationReselected -> reselections.tryEmit(effect.destination)
             }
         }
     }
 
-    AppShellContent(
-        model = model,
-        showShellChrome = showShellChrome,
-        snackbarHostState = snackbarHostState,
-        onEvent = viewModel::onEvent,
-        content = content
-    )
+    CompositionLocalProvider(LocalShellReselections provides reselections) {
+        AppShellContent(
+            model = model,
+            showShellChrome = showShellChrome,
+            snackbarHostState = snackbarHostState,
+            onEvent = viewModel::onEvent,
+            content = content
+        )
+    }
 }
 
 /**

@@ -7,8 +7,10 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.AlbumEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistEntity
+import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistImageCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LibraryIndexStateEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
+import java.util.Locale
 
 /**
  * Room DAO exposing indexed-library reads and atomic cache replacement operations.
@@ -128,6 +130,14 @@ interface LibraryIndexDao {
     suspend fun getArtistByName(name: String): ArtistEntity?
 
     /**
+     * Reads every artist photo the shared Deezer cache has found, for seeding re-indexed rows.
+     *
+     * @return Shared-cache rows with a non-null photo URL.
+     */
+    @Query("SELECT * FROM artist_image_cache WHERE imageUrl IS NOT NULL AND imageUrl != ''")
+    suspend fun getFoundArtistImages(): List<ArtistImageCacheEntity>
+
+    /**
      * Persists a resolved Deezer image URL for the given artist.
      *
      * Called after a successful remote lookup so subsequent requests are served
@@ -186,9 +196,13 @@ interface LibraryIndexDao {
         val cachedArtists = getArtists()
         val cachedArtistsById = cachedArtists.associateBy(ArtistEntity::id)
         val cachedArtistsByName = cachedArtists.associateBy { artist -> artist.name.lowercase() }
+        // Photos found for names without a row (e.g. featured artists) seed new rows too.
+        // Keys are normalised in Kotlin: SQLite lower() only folds ASCII.
+        val sharedPhotos = getFoundArtistImages().associate { it.nameKey to it.imageUrl }
         val enrichedArtists = artists.map { artist ->
             val cachedUrl = cachedArtistsById[artist.id]?.remoteImageUrl
                 ?: cachedArtistsByName[artist.name.lowercase()]?.remoteImageUrl
+                ?: sharedPhotos[artist.name.trim().lowercase(Locale.ROOT)]
             artist.copy(remoteImageUrl = cachedUrl)
         }
 
