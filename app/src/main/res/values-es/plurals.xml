@@ -1,0 +1,43 @@
+<resources>
+    <plurals name="playlist_track_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+
+    <plurals name="playlist_unavailable_track_count">
+        <item quantity="one">%d canción no disponible</item>
+        <item quantity="many">%d canciones no disponibles</item>
+        <item quantity="other">%d canciones no disponibles</item>
+    </plurals>
+
+    <plurals name="library_track_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+
+    <plurals name="library_album_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="many">%d álbumes</item>
+        <item quantity="other">%d álbumes</item>
+    </plurals>
+
+    <plurals name="library_disc_count">
+        <item quantity="one">%d disco</item>
+        <item quantity="many">%d discos</item>
+        <item quantity="other">%d discos</item>
+    </plurals>
+
+    <plurals name="library_lossless_track_count">
+        <item quantity="one">%d canción lossless</item>
+        <item quantity="many">%d canciones lossless</item>
+        <item quantity="other">%d canciones lossless</item>
+    </plurals>
+
+    <plurals name="player_queue_song_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+</resources>
