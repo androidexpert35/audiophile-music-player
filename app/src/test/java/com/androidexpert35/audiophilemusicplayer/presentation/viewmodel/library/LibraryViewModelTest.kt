@@ -348,9 +348,9 @@ class LibraryViewModelTest {
 
         // Panoramica opens first; these choices belong to the Songs section.
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
-        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.ALPHABETICAL))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibraryContentType.TRACKS, LibrarySortOrder.ALPHABETICAL))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ALBUMS))
-        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.RECENTLY_PLAYED))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibraryContentType.ALBUMS, LibrarySortOrder.RECENTLY_PLAYED))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
 
         assertEquals(LibrarySortOrder.ALPHABETICAL, viewModel.uiState.value.data?.sortOrder)
@@ -369,16 +369,36 @@ class LibraryViewModelTest {
 
         // Panoramica opens first; these choices belong to the Songs section.
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
-        viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
+        viewModel.onEvent(LibraryUiEvent.ToggleViewMode(LibraryContentType.TRACKS))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ARTISTS))
         assertEquals(false, viewModel.uiState.value.data?.isGridView)
 
-        viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
+        viewModel.onEvent(LibraryUiEvent.ToggleViewMode(LibraryContentType.ARTISTS))
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
         assertEquals(true, viewModel.uiState.value.data?.isGridView)
 
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.ARTISTS))
         assertEquals(true, viewModel.uiState.value.data?.isGridView)
+    }
+
+    @Test
+    fun `given a page that is not selected when its sort or view mode changes then only that section changes`() = runTest {
+        stubInitialLibrary()
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // The Songs page is selected; the Albums page next to it raises the events mid-swipe.
+        viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
+        viewModel.onEvent(LibraryUiEvent.ToggleViewMode(LibraryContentType.ALBUMS))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibraryContentType.ALBUMS, LibrarySortOrder.ALPHABETICAL))
+
+        val model = viewModel.uiState.value.data
+        assertEquals(LibraryContentType.TRACKS, model?.selectedContentType)
+        assertEquals(false, model?.isGridView)
+        assertEquals(LibrarySortOrder.RECENTLY_ADDED, model?.sortOrder)
+        assertEquals(true, model?.gridViews?.get(LibraryContentType.ALBUMS))
+        assertEquals(LibrarySortOrder.ALPHABETICAL, model?.sortOrders?.get(LibraryContentType.ALBUMS))
     }
 
     @Test
@@ -390,7 +410,7 @@ class LibraryViewModelTest {
 
         // Panoramica opens first; these choices belong to the Songs section.
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
-        viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
+        viewModel.onEvent(LibraryUiEvent.ToggleViewMode(LibraryContentType.TRACKS))
         advanceUntilIdle()
 
         coVerify(exactly = 1) {
@@ -419,7 +439,7 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onEvent(LibraryUiEvent.ToggleViewMode)
+        viewModel.onEvent(LibraryUiEvent.ToggleViewMode(LibraryContentType.OVERVIEW))
         advanceUntilIdle()
 
         coVerify {
@@ -619,14 +639,14 @@ class LibraryViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
         viewModel.onEvent(LibraryUiEvent.SelectContentType(LibraryContentType.TRACKS))
-        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.ALPHABETICAL))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibraryContentType.TRACKS, LibrarySortOrder.ALPHABETICAL))
 
         assertEquals(
             listOf("A", "B", "P", "S"),
             viewModel.uiState.value.data?.trackLetterGroups?.map { it.letter },
         )
 
-        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibrarySortOrder.RECENTLY_ADDED))
+        viewModel.onEvent(LibraryUiEvent.SetSortOrder(LibraryContentType.TRACKS, LibrarySortOrder.RECENTLY_ADDED))
         assertEquals(null, viewModel.uiState.value.data?.trackLetterGroups)
     }
 

@@ -22,6 +22,7 @@ import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryQualityFilter
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiEvent
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryUiModel
 
 /** Inset that puts a row's 8 dp inner padding on the 16 dp page edge, as the artboard does. */
@@ -34,6 +35,8 @@ private val RowOuterInset = LibraryEditorialTokens.PagePadding - LibraryEditoria
  * Keeps the per-row `derivedStateOf` over [playingTrackIdProvider]: a track change
  * recomposes only the two rows that swap playing state, never the whole list.
  *
+ * @param section Section this surface draws (a Library pager page, or Songs on the facet
+ *   screen); it decides the rows, sort order and list/grid mode, whatever is selected.
  * @param model Current library snapshot; reads [LibraryUiModel.visibleTracks] and
  *   [LibraryUiModel.trackLetterGroups].
  * @param playingTrackIdProvider Stable provider of the playing track id.
@@ -43,6 +46,7 @@ private val RowOuterInset = LibraryEditorialTokens.PagePadding - LibraryEditoria
 @Composable
 internal fun LibrarySongsListContent(
     model: LibraryUiModel,
+    section: LibraryContentType,
     playingTrackIdProvider: () -> Long?,
     shellBottomPadding: Dp,
     onEvent: (LibraryUiEvent) -> Unit,
@@ -53,13 +57,13 @@ internal fun LibrarySongsListContent(
     ) {
         item(key = "songs_toolbar", contentType = "songs_toolbar") {
             LibrarySongsToolbar(
-                sortOrder = model.sortOrder,
-                isGridView = model.isGridView,
+                sortOrder = model.sortOrderFor(section),
+                isGridView = model.isGridViewFor(section),
                 qualityFilter = model.qualityFilter,
                 onPlayAll = { onEvent(LibraryUiEvent.PlayAllTracks) },
                 onShuffle = { onEvent(LibraryUiEvent.ShuffleTracks) },
-                onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
-                onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) },
+                onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(section, it)) },
+                onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode(section)) },
                 onSetQualityFilter = { onEvent(LibraryUiEvent.SetQualityFilter(it)) },
                 modifier = Modifier.padding(bottom = 6.dp),
             )

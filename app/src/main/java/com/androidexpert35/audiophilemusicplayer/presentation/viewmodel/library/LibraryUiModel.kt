@@ -69,11 +69,21 @@ data class LibraryUiModel(
 ) {
     /** Sort strategy currently selected for the visible catalogue section. */
     val sortOrder: LibrarySortOrder
-        get() = sortOrders[selectedContentType] ?: LibrarySortOrder.RECENTLY_ADDED
+        get() = sortOrderFor(selectedContentType)
 
     /** Whether the visible catalogue section uses the two-column grid view. */
     val isGridView: Boolean
-        get() = gridViews[selectedContentType] ?: false
+        get() = isGridViewFor(selectedContentType)
+
+    /**
+     * Sort strategy retained for [section], whichever section is selected: each Library pager
+     * page reads its own section's choice from this one shared snapshot.
+     */
+    fun sortOrderFor(section: LibraryContentType): LibrarySortOrder =
+        sortOrders[section] ?: LibrarySortOrder.RECENTLY_ADDED
+
+    /** Whether [section] uses the two-column grid view, whichever section is selected. */
+    fun isGridViewFor(section: LibraryContentType): Boolean = gridViews[section] ?: false
 
     /**
      * Tracks rendered in the current Songs surface (and used as its playback queue),

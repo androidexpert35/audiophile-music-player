@@ -31,6 +31,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
  * `likedSongIds` is already a [Set], so each item's `isLiked` lookup remains O(1)
  * during scroll without allocating another collection.
  *
+ * @param section Section this surface draws (a Library pager page, or Songs on the facet
+ *   screen); it decides the rows, sort order and list/grid mode, whatever is selected.
  * @param model Current library UI snapshot.
  * @param shellBottomPadding Bottom padding reserving space for the floating shell panel.
  * @param onEvent Callback for user intents.
@@ -38,14 +40,16 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
 @Composable
 fun LibraryListContent(
     model: LibraryUiModel,
+    section: LibraryContentType,
     playingTrackIdProvider: () -> Long?,
     shellBottomPadding: Dp,
     onEvent: (LibraryUiEvent) -> Unit
 ) {
     // Songs have their own Editorial list (toolbar, quality filters, letter groups).
-    if (model.selectedContentType == LibraryContentType.TRACKS) {
+    if (section == LibraryContentType.TRACKS) {
         LibrarySongsListContent(
             model = model,
+            section = section,
             playingTrackIdProvider = playingTrackIdProvider,
             shellBottomPadding = shellBottomPadding,
             onEvent = onEvent,
@@ -66,14 +70,14 @@ fun LibraryListContent(
         // Sort + view-toggle row.
         item(key = "sort_toggle_row") {
             LibrarySortToggleRow(
-                sortOrder = model.sortOrder,
-                isGridView = model.isGridView,
-                onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
-                onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) }
+                sortOrder = model.sortOrderFor(section),
+                isGridView = model.isGridViewFor(section),
+                onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(section, it)) },
+                onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode(section)) }
             )
         }
 
-        when (model.selectedContentType) {
+        when (section) {
             // Panoramica is rendered by LibraryOverviewContent, never by this surface.
             LibraryContentType.OVERVIEW -> Unit
 
@@ -148,7 +152,7 @@ fun LibraryListContent(
             LibraryContentType.GENRES,
             LibraryContentType.YEARS,
             LibraryContentType.COMPOSERS -> {
-                val facets = model.facetsFor(model.selectedContentType)
+                val facets = model.facetsFor(section)
                 if (facets.isEmpty()) {
                     item(key = "empty_metadata") {
                         LibraryEmptyState(
@@ -159,13 +163,13 @@ fun LibraryListContent(
                         )
                     }
                 } else {
-                    items(items = facets, key = { facet -> "facet_${model.selectedContentType}_${facet.key}" }) { facet ->
+                    items(items = facets, key = { facet -> "facet_${section}_${facet.key}" }) { facet ->
                         LibraryFacetRow(
                             facet = facet,
                             onClick = {
                                 onEvent(
                                     LibraryUiEvent.OpenFacetTracks(
-                                        LibraryFacetFilter(model.selectedContentType, facet.name)
+                                        LibraryFacetFilter(section, facet.name)
                                     )
                                 )
                             },

@@ -41,6 +41,11 @@ Real, committed tests already cover representative logic — follow their style:
   `PlayerTelemetrySheetHost`. Find the signal line by content description with
   `substring = true`: its description is "Audio quality details" plus the visible format.
   Compile it with `:app:compileDebugAndroidTestKotlin`; running it needs a device.
+  `LibrarySectionPagerTest` drives the Library section pager with a host-owned selection: swipes
+  both ways report the settled section once, a swipe on an inner `LazyRow` scrolls the row and not
+  the pager, a slow drag handed over by a row at its end reports nothing until the finger lifts, a
+  selection change animates without reporting back, a second tab tap mid-animation wins over the
+  page it passed through, and a touch that interrupts the animation leaves tab and page in sync.
   `AudioTelemetryScreenshotTest` renders the sheet's USB, Bluetooth, native DSD and resampled
   states and saves PNGs to the app's external `telemetry-shots/` dir for comparison with
   `docs/design/audio-details-editorial/`. It has no assertions and is skipped unless run with

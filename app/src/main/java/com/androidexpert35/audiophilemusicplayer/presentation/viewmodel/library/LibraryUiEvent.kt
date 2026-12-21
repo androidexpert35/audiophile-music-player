@@ -92,15 +92,26 @@ sealed interface LibraryUiEvent {
     /** Opens the Songs section sorted by date added, unfiltered ("Nuovi nella cartella" → Tutti). */
     data object ShowRecentlyAddedSongs : LibraryUiEvent
 
-    /** Toggles the retained list or two-column grid mode for the visible catalogue section. */
-    data object ToggleViewMode : LibraryUiEvent
+    /**
+     * Toggles the retained list or two-column grid mode of one catalogue section.
+     *
+     * Names its section instead of acting on the selection, so a Library pager page that is
+     * still moving can only ever change its own section.
+     *
+     * @property section Section whose view mode flips.
+     */
+    data class ToggleViewMode(val section: LibraryContentType) : LibraryUiEvent
 
     /**
-     * Changes the retained sort order for the currently visible catalogue section.
+     * Changes the retained sort order of one catalogue section.
      *
+     * @property section Section whose sort changes (see [ToggleViewMode] for why it is explicit).
      * @property sortOrder New sort strategy to apply immediately.
      */
-    data class SetSortOrder(val sortOrder: LibrarySortOrder) : LibraryUiEvent
+    data class SetSortOrder(
+        val section: LibraryContentType,
+        val sortOrder: LibrarySortOrder,
+    ) : LibraryUiEvent
 
     /**
      * Toggles the liked state of the given track.

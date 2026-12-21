@@ -1,6 +1,8 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,11 +15,18 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +40,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.
  * Replaces the Material filter chips: the active tab is OnSurface Bold with a 2 dp teal
  * underline, the others are OnSurfaceVariant SemiBold, and a hairline runs under the
  * whole row. The row scrolls horizontally when the user's visible sections (Genres,
- * Years, Composers, …) do not fit the width.
+ * Years, Composers, …) do not fit the width, and scrolls the selected tab into view (keeping
+ * the page margin around it) whenever the selection changes, e.g. when a swipe of the section
+ * pager reaches a tab that is off screen; a no-op when it is already visible.
  *
  * @param sections Sections to show, already filtered and ordered by the user's settings.
  * @param selected Section currently visible.
@@ -82,9 +93,28 @@ private fun EditorialTab(
     onClick: () -> Unit,
 ) {
     val indicatorColor = MaterialTheme.colorScheme.primary
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    // Plain holder: the size is only read when the selection changes, never drawn.
+    val tabSize = remember { IntArray(2) }
+    val margin = with(LocalDensity.current) { LibraryEditorialTokens.PagePadding.toPx() }
+    LaunchedEffect(isSelected) {
+        if (isSelected) {
+            // Wait one frame so a tab composed already selected (state restored) is measured.
+            withFrameNanos { }
+            // Animated by the row's horizontalScroll; a no-op when the tab is already visible.
+            bringIntoViewRequester.bringIntoView(
+                Rect(-margin, 0f, tabSize[0] + margin, tabSize[1].toFloat()),
+            )
+        }
+    }
     Box(
         modifier = Modifier
             .height(LibraryEditorialTokens.TabHeight)
+            .onSizeChanged { measured: IntSize ->
+                tabSize[0] = measured.width
+                tabSize[1] = measured.height
+            }
+            .bringIntoViewRequester(bringIntoViewRequester)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .then(
                 if (isSelected) {

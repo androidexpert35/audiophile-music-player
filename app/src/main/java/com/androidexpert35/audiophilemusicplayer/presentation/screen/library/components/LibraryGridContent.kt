@@ -39,6 +39,8 @@ private const val TrackGridArtworkAspectRatio = 1.2f
  * [LazyVerticalGrid] so it participates in the same scroll physics as the grid
  * cells below.
  *
+ * @param section Section this surface draws (a Library pager page, or Songs on the facet
+ *   screen); it decides the rows, sort order and list/grid mode, whatever is selected.
  * @param model Current library UI snapshot.
  * @param shellBottomPadding Bottom padding reserving space for the floating shell panel.
  * @param onEvent Callback for user intents.
@@ -46,11 +48,12 @@ private const val TrackGridArtworkAspectRatio = 1.2f
 @Composable
 fun LibraryGridContent(
     model: LibraryUiModel,
+    section: LibraryContentType,
     playingTrackIdProvider: () -> Long?,
     shellBottomPadding: Dp,
     onEvent: (LibraryUiEvent) -> Unit
 ) {
-    val columnCount = when (model.selectedContentType) {
+    val columnCount = when (section) {
         LibraryContentType.ALBUMS,
         LibraryContentType.ARTISTS,
         LibraryContentType.TRACKS -> 3
@@ -76,15 +79,15 @@ fun LibraryGridContent(
         // Sort row spans both columns so it always appears full-width. Songs use the
         // Editorial toolbar (play all, shuffle, sort, quality filters) instead.
         item(key = "sort_toggle_row", span = { GridItemSpan(maxLineSpan) }) {
-            if (model.selectedContentType == LibraryContentType.TRACKS) {
+            if (section == LibraryContentType.TRACKS) {
                 LibrarySongsToolbar(
-                    sortOrder = model.sortOrder,
-                    isGridView = model.isGridView,
+                    sortOrder = model.sortOrderFor(section),
+                    isGridView = model.isGridViewFor(section),
                     qualityFilter = model.qualityFilter,
                     onPlayAll = { onEvent(LibraryUiEvent.PlayAllTracks) },
                     onShuffle = { onEvent(LibraryUiEvent.ShuffleTracks) },
-                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
-                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) },
+                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(section, it)) },
+                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode(section)) },
                     onSetQualityFilter = { onEvent(LibraryUiEvent.SetQualityFilter(it)) },
                     // The grid's own 16 dp page inset already pads the sides.
                     horizontalPadding = 0.dp,
@@ -92,15 +95,15 @@ fun LibraryGridContent(
                 )
             } else {
                 LibrarySortToggleRow(
-                    sortOrder = model.sortOrder,
-                    isGridView = model.isGridView,
-                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(it)) },
-                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode) }
+                    sortOrder = model.sortOrderFor(section),
+                    isGridView = model.isGridViewFor(section),
+                    onSetSortOrder = { onEvent(LibraryUiEvent.SetSortOrder(section, it)) },
+                    onToggleViewMode = { onEvent(LibraryUiEvent.ToggleViewMode(section)) }
                 )
             }
         }
 
-        when (model.selectedContentType) {
+        when (section) {
             // Panoramica is rendered by LibraryOverviewContent, never by this surface.
             LibraryContentType.OVERVIEW -> Unit
 
@@ -171,7 +174,7 @@ fun LibraryGridContent(
             LibraryContentType.GENRES,
             LibraryContentType.YEARS,
             LibraryContentType.COMPOSERS -> {
-                val facets = model.facetsFor(model.selectedContentType)
+                val facets = model.facetsFor(section)
                 if (facets.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         LibraryEmptyState(
@@ -182,13 +185,13 @@ fun LibraryGridContent(
                         )
                     }
                 } else {
-                    items(items = facets, key = { facet -> "facet_grid_${model.selectedContentType}_${facet.key}" }) { facet ->
+                    items(items = facets, key = { facet -> "facet_grid_${section}_${facet.key}" }) { facet ->
                         LibraryFacetRow(
                             facet = facet,
                             onClick = {
                                 onEvent(
                                     LibraryUiEvent.OpenFacetTracks(
-                                        LibraryFacetFilter(model.selectedContentType, facet.name)
+                                        LibraryFacetFilter(section, facet.name)
                                     )
                                 )
                             },

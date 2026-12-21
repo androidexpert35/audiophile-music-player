@@ -6,8 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +39,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.com
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryMasthead
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryOverviewContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryListContent
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibrarySectionPager
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.libraryTabSection
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.rememberLibrarySectionPagerState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryContentType
@@ -97,11 +101,89 @@ fun LibraryScreen(
 }
 
 /**
+ * The Library text tabs, underlining the section the pager is heading to.
+ *
+ * Its own restart scope: the pager's target page is read here, so only the tab row recomposes
+ * when it changes, never the pages.
+ */
+@Composable
+private fun LibrarySectionTabs(
+    sections: List<LibraryContentType>,
+    selected: LibraryContentType,
+    pagerState: PagerState,
+    onSelect: (LibraryContentType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EditorialTabRow(
+        sections = sections,
+        selected = libraryTabSection(pagerState, sections, selected),
+        onSelect = onSelect,
+        modifier = modifier,
+    )
+}
+
+/**
+ * One Library pager page: the Panoramica overview, or a section's list/grid surface with
+ * its own crossfade between the two modes.
+ *
+ * @param model Current library snapshot, shared by every page.
+ * @param section Section this page draws.
+ * @param playingTrackIdProvider Stable provider of the playing track id.
+ * @param shellBottomPadding Space reserved for the floating shell panel, in the scaled unit.
+ * @param onEvent Callback emitting user intents back to the ViewModel.
+ */
+@Composable
+private fun LibrarySectionPage(
+    model: LibraryUiModel,
+    section: LibraryContentType,
+    playingTrackIdProvider: () -> Long?,
+    shellBottomPadding: Dp,
+    onEvent: (LibraryUiEvent) -> Unit,
+) {
+    if (section == LibraryContentType.OVERVIEW) {
+        LibraryOverviewContent(
+            model = model,
+            shellBottomPadding = shellBottomPadding,
+            onEvent = onEvent
+        )
+        return
+    }
+    // Crossfade between list and grid modes when the view toggle is tapped.
+    AnimatedContent(
+        targetState = model.isGridViewFor(section),
+        label = "LibraryViewModeTransition",
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
+                fadeOut(tween(MotionTokens.DurationShort))
+        }
+    ) { isGrid ->
+        if (isGrid) {
+            LibraryGridContent(
+                model = model,
+                section = section,
+                playingTrackIdProvider = playingTrackIdProvider,
+                shellBottomPadding = shellBottomPadding,
+                onEvent = onEvent
+            )
+        } else {
+            LibraryListContent(
+                model = model,
+                section = section,
+                playingTrackIdProvider = playingTrackIdProvider,
+                shellBottomPadding = shellBottomPadding,
+                onEvent = onEvent
+            )
+        }
+    }
+}
+
+/**
  * Stateless Editorial library catalogue content.
  *
  * Provides a sticky header area (masthead + text tabs) that remains visible
- * at all times, with the sort/toggle row and item list or two-column grid scrolling
- * beneath it via [LibraryListContent] and [LibraryGridContent] respectively.
+ * at all times; below it [LibrarySectionPager] shows one page per visible section, so a
+ * sideways swipe changes tab and a tab tap slides to its page.
  * The mini-player and bottom navigation bar are managed by the shared [AppShell].
  *
  * @param model Current immutable library UI snapshot.
@@ -123,6 +205,7 @@ private fun LibraryContent(
     // isCurrentlyPlaying recomposition: only the two rows swapping playing state recompose.
     val currentPlayingTrackIdState = rememberUpdatedState(model.currentPlayingTrackId)
     val playingTrackIdProvider: () -> Long? = remember { { currentPlayingTrackIdState.value } }
+    val pagerState = rememberLibrarySectionPagerState(model.visibleOrderedSections, model.selectedContentType)
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -168,50 +251,34 @@ private fun LibraryContent(
             }
 
             // Panoramica · Album · Artisti · Brani · Playlist (+ the user's extra sections).
-            EditorialTabRow(
+            LibrarySectionTabs(
                 sections = model.visibleOrderedSections,
                 selected = model.selectedContentType,
+                pagerState = pagerState,
                 onSelect = { onEvent(LibraryUiEvent.SelectContentType(it)) },
                 modifier = Modifier.padding(top = LibraryEditorialTokens.TabsTopGap)
             )
 
-            if (model.selectedContentType == LibraryContentType.OVERVIEW) {
-                Box(modifier = Modifier.weight(1f)) {
-                    LibraryOverviewContent(
-                        model = model,
-                        shellBottomPadding = scaledShellBottomPadding,
-                        onEvent = onEvent
-                    )
-                }
-            } else {
-                // Crossfade between list and grid modes when the view toggle is tapped.
-                AnimatedContent(
-                    targetState = model.isGridView,
-                    label = "LibraryViewModeTransition",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    transitionSpec = {
-                        fadeIn(tween(MotionTokens.DurationMedium)) togetherWith
-                            fadeOut(tween(MotionTokens.DurationShort))
-                    }
-                ) { isGrid ->
-                    if (isGrid) {
-                        LibraryGridContent(
-                            model = model,
-                            playingTrackIdProvider = playingTrackIdProvider,
-                            shellBottomPadding = scaledShellBottomPadding,
-                            onEvent = onEvent
-                        )
-                    } else {
-                        LibraryListContent(
-                            model = model,
-                            playingTrackIdProvider = playingTrackIdProvider,
-                            shellBottomPadding = scaledShellBottomPadding,
-                            onEvent = onEvent
-                        )
-                    }
-                }
+            // One page per visible section: a sideways swipe moves to the neighbouring tab,
+            // a horizontal row inside a page (e.g. "Nuovi nella cartella") scrolls first.
+            LibrarySectionPager(
+                sections = model.visibleOrderedSections,
+                selected = model.selectedContentType,
+                onSelect = { onEvent(LibraryUiEvent.SelectContentType(it)) },
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { section ->
+                // Every page shares the one model snapshot (no copies: its lazily derived
+                // lists are computed once) and is told which section it draws.
+                LibrarySectionPage(
+                    model = model,
+                    section = section,
+                    playingTrackIdProvider = playingTrackIdProvider,
+                    shellBottomPadding = scaledShellBottomPadding,
+                    onEvent = onEvent,
+                )
             }
         }
         }

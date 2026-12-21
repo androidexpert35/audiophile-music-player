@@ -141,6 +141,7 @@ private fun LibraryFacetTracksContent(
         ) { isGrid ->
             if (isGrid) {
                 LibraryGridContent(
+                    section = model.selectedContentType,
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
                     shellBottomPadding = scaledShellBottomPadding,
@@ -148,6 +149,7 @@ private fun LibraryFacetTracksContent(
                 )
             } else {
                 LibraryListContent(
+                    section = model.selectedContentType,
                     model = model,
                     playingTrackIdProvider = playingTrackIdProvider,
                     shellBottomPadding = scaledShellBottomPadding,

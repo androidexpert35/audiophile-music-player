@@ -153,6 +153,37 @@ the emission: SharedPreferences never re-emits an unchanged value, so a dropped 
 leaves the saved order lost until the next settings edit. It patches `UIState.data` through
 `updateUiData` so the initial catalogue load keeps owning the loading status.
 
+**Swipeable sections.** Below the tabs, `LibrarySectionPager` (`screen/library/components/`) is a
+`HorizontalPager` with one page per `visibleOrderedSections` entry, keyed by section (each page keeps
+its saved scroll position), with only the visible page composed at rest and overscroll off (the edges
+look as before). Its `PagerState` (`rememberLibrarySectionPagerState`) is deliberately not saveable:
+it always opens on the ViewModel's selection, so returning to the Library never slides into place.
+The selection stays in `LibraryViewModel`:
+- when the pager comes to rest (no scroll running **and** no page offset) on another section, it
+  reports it once through `SelectContentType`. The zero-offset condition matters: a drag that a
+  horizontal row hands over moves the pager without a running scroll, and the page under a finger
+  that is still down must not be reported. The rest state is re-emitted after every movement, so a
+  touch that interrupts a tab animation and lets the pager snap back is reported too;
+- a selection change (tab tap, "see all" link, a hidden section falling back to Panoramica)
+  animates the pager there; a jump of more than one page snaps next to the target and animates only
+  the last page, so a tap never composes every section in between. Rest states are ignored while that
+  programmatic scroll runs, so a second tap during the animation is never overridden by the page it
+  passed through; a touch cancels it and releases the guard.
+- the tab row underlines `libraryTabSection` (the pager's `targetPage`, read in its own small
+  composable so the pages never recompose for it): it moves as soon as a swipe is released instead
+  of after the snap. `EditorialTabRow` brings the selected tab into view (with the page margin)
+  whenever the selection changes, e.g. when a swipe reaches an off-screen tab.
+
+Every page draws the one shared `LibraryUiModel` (no copies: its lazily derived lists are computed
+once) and is told its `section`: `LibraryListContent`, `LibraryGridContent` and
+`LibrarySongsListContent` take it explicitly and read `sortOrderFor(section)` /
+`isGridViewFor(section)`, never `selectedContentType`. `SetSortOrder` and `ToggleViewMode` carry their
+section too, so a page acts on its own section, never on whatever is selected. Horizontal content
+inside a page (the "Nuovi nella cartella" `LazyRow`, the Songs quality pills' `horizontalScroll`)
+relies on Compose's default nested scroll: it scrolls first and the pager only moves once it reaches
+its end. Never add a custom horizontal `pointerInput` inside a page without checking it still hands
+over that way; vertical lists and the sort popover (its own window) do not interact with the pager.
+
 ### Editorial menus, panels and sheets
 
 - `EditorialPanelSheet` hosts compact floating options and playlist/queue confirmations.

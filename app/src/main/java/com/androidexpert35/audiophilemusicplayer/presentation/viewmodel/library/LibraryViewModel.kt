@@ -170,8 +170,8 @@ class LibraryViewModel @Inject constructor(
             is LibraryUiEvent.ShuffleTracks -> playAllTracks(shuffle = true)
             is LibraryUiEvent.ResumeListening -> resumeListening()
             is LibraryUiEvent.ShowRecentlyAddedSongs -> showRecentlyAddedSongs()
-            is LibraryUiEvent.ToggleViewMode -> toggleViewMode()
-            is LibraryUiEvent.SetSortOrder -> setSortOrder(event.sortOrder)
+            is LibraryUiEvent.ToggleViewMode -> toggleViewMode(event.section)
+            is LibraryUiEvent.SetSortOrder -> setSortOrder(event.section, event.sortOrder)
             is LibraryUiEvent.ToggleLikeSong -> toggleLike(event.track.id)
             is LibraryUiEvent.OpenSearch -> navigateToRoute(AppRoutes.Search.route)
             is LibraryUiEvent.OpenSettings -> navigateToRoute(AppRoutes.SettingsHub.route)
@@ -390,28 +390,25 @@ class LibraryViewModel @Inject constructor(
         persistLibraryDisplayPreferences()
     }
 
-    /** Flips the visible section between its retained list and two-column grid views. */
-    private fun toggleViewMode() {
+    /** Flips [section] between its retained list and two-column grid views. */
+    private fun toggleViewMode(section: LibraryContentType) {
         val current = uiState.value.data ?: return
-        setSuccessState(
-            current.copy(
-                gridViews = current.gridViews +
-                    (current.selectedContentType to !current.isGridView)
-            )
-        )
+        val isGridView = current.gridViews[section] ?: false
+        setSuccessState(current.copy(gridViews = current.gridViews + (section to !isGridView)))
         persistLibraryDisplayPreferences()
     }
 
     /**
-     * Retains a new sort order for the visible section and re-sorts the catalogue immediately.
+     * Retains a new sort order for one section and re-sorts the catalogue immediately.
      *
+     * @param section Section the sort belongs to (the page that raised it, not the selection).
      * @param sortOrder New sort strategy to persist in the UI model.
      */
-    private fun setSortOrder(sortOrder: LibrarySortOrder) {
+    private fun setSortOrder(section: LibraryContentType, sortOrder: LibrarySortOrder) {
         val current = uiState.value.data ?: return
         setSuccessState(
             current.copy(
-                sortOrders = current.sortOrders + (current.selectedContentType to sortOrder)
+                sortOrders = current.sortOrders + (section to sortOrder)
             ).withSortApplied()
         )
         persistLibraryDisplayPreferences()
