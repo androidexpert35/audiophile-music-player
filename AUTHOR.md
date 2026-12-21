@@ -28,7 +28,7 @@ audiophile would actually want, because I am one, and I wanted it too.
 - **No ads.** None planned, ever.
 - **No account, no telemetry sent anywhere.** The "telemetry" this app has is a
   diagnostic panel *for you*, showing what your own phone is doing with your own audio —
-  it doesn't phone home. See [`docs/FEATURES.md §7`](docs/FEATURES.md#7-telemetry--showing-its-work).
+  it doesn't phone home. See [`docs/FEATURES.md §8`](docs/FEATURES.md#8-telemetry--showing-its-work).
 - **No premium tier.** There's nothing to unlock. What's in the repo is what's in the
   app.
 
@@ -40,7 +40,7 @@ do might want it too.
 
 Every technical claim this project makes about its own audio path is written up in
 [`docs/FEATURES.md`](docs/FEATURES.md), including the parts that don't always work —
-see [known ceilings](docs/FEATURES.md#8-known-ceilings) and
+see [known ceilings](docs/FEATURES.md#10-known-ceilings) and
 [`docs/BIT_PERFECT_LIMITATIONS.md`](docs/BIT_PERFECT_LIMITATIONS.md) for the honest list
 of what Android's platform simply won't let any app guarantee, on every device, without
 exception. If something here is wrong or has drifted from the code, please open an issue

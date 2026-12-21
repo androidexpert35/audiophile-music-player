@@ -21,7 +21,8 @@
 6. [Adaptive 48 kHz resampling](#6-adaptive-48-khz-resampling)
 7. [Performance & battery](#7-performance--battery)
 8. [Telemetry — showing its work](#8-telemetry--showing-its-work)
-9. [Known ceilings](#9-known-ceilings)
+9. [Quality check — is the file what it claims?](#9-quality-check--is-the-file-what-it-claims)
+10. [Known ceilings](#10-known-ceilings)
 
 ---
 
@@ -378,7 +379,56 @@ telemetry says so instead of pretending otherwise.
 
 ---
 
-## 9. Known ceilings
+## 9. Quality check — is the file what it claims?
+
+Telemetry (§8) shows what happens to a file on its way to your ears. Quality check looks
+at the file itself: was it really mastered at this quality, or was it converted from
+something smaller? Start it from the ⋮ menu of a song or an album, or from the player menu.
+
+![Three FLAC files with three different spectrograms and verdicts](design/play-store/quality-hero.png)
+
+### What it measures
+
+A native analyzer ([`quality_analyzer.cpp`](../app/src/main/cpp/quality_analyzer.cpp))
+decodes the whole track and runs a 4096-point FFT over it, end to end. From that it takes:
+
+- **Bandwidth and cutoff:** the highest frequency with real content, and how abruptly the
+  sound stops there. Lossy encoders and CD-rate filters leave a cliff; music fades out.
+- **Encoder holes:** treble bands that switch off from one moment to the next, as lossy
+  encoders do to save bits.
+- **Effective bits:** whether the lowest bits carry data or are only zero padding, as in
+  a 16-bit file saved as 24-bit.
+- **Dynamic range**, reported as a DR value. It describes the master and does not affect
+  the verdict.
+
+### How it decides
+
+[`QualityClassifier`](../app/src/main/java/com/androidexpert35/audiophilemusicplayer/domain/model/quality/QualityClassifier.kt)
+is a fixed set of rules, with no black box: the same file always gets the same answer.
+
+| Verdict | Typical evidence |
+|---|---|
+| **Genuine lossless** | Content up to where the format allows it, no encoder traces, full bit depth |
+| **Hi-res from a CD source** | Nothing above 22 kHz behind a steep filter, or empty low bits |
+| **Likely lossy source** | A sharp cutoff below about 20 kHz, often with encoder holes |
+| **Inconclusive** | Too short, too quiet, or evidence that does not point one way |
+
+Each result comes with a confidence level and the list of evidence behind it.
+
+### It stays out of the way
+
+The analysis has its own decoder and its own low-priority thread, separate from playback.
+You can close the sheet and it continues. Results are saved, so reopening one is instant.
+
+### What it cannot tell you
+
+It is an estimate, not a certification. A genuine recording can have little treble, and a
+high-bitrate lossy file or an unusual upsampler can leave few traces. DSD and lossy files
+are not checked.
+
+---
+
+## 10. Known ceilings
 
 No user-space Android app can promise perfection on every device — and pretending
 otherwise would contradict the whole point of this section. The full, specific list of

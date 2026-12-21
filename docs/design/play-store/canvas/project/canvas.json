@@ -1,0 +1,98 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T15:06:30.364Z"
+ },
+ "title": "Audiophile Play Store screenshots",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "1. Now playing in hi-res"
+  },
+  "Telemetry.dc.html": {
+   "x": 1160,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "2. Live signal path"
+  },
+  "DSD.dc.html": {
+   "x": 3480,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "4. DSD64, DSD128 and DSD256"
+  },
+  "DSP.dc.html": {
+   "x": 4640,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "5. Audio restoration and remaster"
+  },
+  "Home.dc.html": {
+   "x": 5800,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "6. Library home"
+  },
+  "Songs.dc.html": {
+   "x": 6960,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "7. Songs by quality"
+  },
+  "UsbDac.dc.html": {
+   "w": 1080,
+   "h": 1920,
+   "y": 0,
+   "title": "3. Direct to the USB DAC",
+   "x": 2320
+  },
+  "QualityTrack.dc.html": {
+   "x": 8120,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "8. Quality check: track"
+  },
+  "QualityAlbum.dc.html": {
+   "x": 9280,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "9. Quality check: album"
+  },
+  "QualityHero.dc.html": {
+   "x": 10440,
+   "y": 0,
+   "w": 1920,
+   "h": 1004,
+   "title": "README. Quality check hero"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Telemetry.dc.html",
+  "UsbDac.dc.html",
+  "DSD.dc.html",
+  "DSP.dc.html",
+  "Home.dc.html",
+  "Songs.dc.html",
+  "QualityTrack.dc.html",
+  "QualityAlbum.dc.html",
+  "QualityHero.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
