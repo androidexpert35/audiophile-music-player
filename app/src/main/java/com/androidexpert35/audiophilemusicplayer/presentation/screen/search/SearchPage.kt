@@ -26,13 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellReselections
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.BottomNavDestination
-import kotlinx.coroutines.flow.filter
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -48,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellReselections
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.BottomNavDestination
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.ArtistAlbumArtwork
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialAlbumCoverCard
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.EditorialTrackRow
@@ -63,6 +62,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.EditorialRob
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchRecentItem
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.search.SearchUiModel
+import kotlinx.coroutines.flow.filter
 
 /**
  * Search page inside the 390 dp frame: title, field and one of the idle, results or empty states.

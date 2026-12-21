@@ -1,6 +1,6 @@
 {
  "track-options": [
-  {"k":"surface","n":"Opzioni brano","screen":[10,530,370,304],"fill":"#1B202B@94%","r":30},
+  {"k":"surface","n":"Opzioni brano","screen":[10,526,370,304],"fill":"#1B202B@94%","r":30},
   {"k":"image","n":"Copertina di Night Sessions","b":[17,18,60,60],"fill":"#17284A","r":12},
   {"k":"text","n":"Blue Hour","b":[91,17,81.5,23],"f":[19,800,-0.4],"c":"#F4F7FF"},
   {"k":"text","n":"Aria Lenz","b":[91,42,54,15],"f":[13,400,0],"c":"#BCC6D8"},

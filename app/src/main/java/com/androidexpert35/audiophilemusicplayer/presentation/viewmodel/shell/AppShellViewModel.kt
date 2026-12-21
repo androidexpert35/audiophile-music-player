@@ -112,7 +112,7 @@ class AppShellViewModel @Inject constructor(
                 // navigating again (the Search page answers by opening the keyboard).
                 if (event.destination.isPlayerDestination) {
                     _isPlayerOpen.value = true
-                } else if (uiState.value.data?.currentRoute == event.destination.route) {
+                } else if (navigationManager.currentRoute.value == event.destination.route) {
                     emitEffect(AppShellUiEffect.DestinationReselected(event.destination))
                 } else {
                     navigateToRoute(event.destination.route)

@@ -118,10 +118,6 @@ fun PlayerScreen(
     val lyricsState: State<LyricsState> =
         viewModel.lyricsFlow.collectAsStateWithLifecycle()
 
-    // Read only by the header's "Go to" menu, so a photo landing never recomposes the player.
-    val artistImagesState: State<Map<String, String>> =
-        viewModel.artistImagesFlow.collectAsStateWithLifecycle()
-
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
@@ -153,7 +149,9 @@ fun PlayerScreen(
                             snackbarHostState = snackbarHostState,
                             onDismissRequest = onDismissRequest,
                             onEvent = viewModel::onEvent,
-                            artistImages = { artistImagesState.value }
+                            // Collected only inside the open "Go to" menu: the lookups run
+                            // while it shows, and a photo landing never recomposes the player.
+                            artistImages = { viewModel.artistImagesFlow.collectAsStateWithLifecycle().value }
                         )
                     }
                 )
@@ -191,8 +189,8 @@ fun PlayerScreen(
  * @param snackbarHostState Host for displaying transient error messages.
  * @param onDismissRequest Callback closing the player sheet (header chevron).
  * @param onEvent Callback emitting user intents to the ViewModel.
- * @param artistImages Photos of the credited artists keyed by name; read only by the
- *   header's "Go to" menu.
+ * @param artistImages Photos of the credited artists keyed by name; called only inside the
+ *   header's open "Go to" menu, so the lookups behind it run only while the menu shows.
  */
 @Composable
 private fun PlayerContent(
@@ -203,7 +201,7 @@ private fun PlayerContent(
     snackbarHostState: SnackbarHostState,
     onDismissRequest: () -> Unit,
     onEvent: (PlayerUiEvent) -> Unit,
-    artistImages: () -> Map<String, String> = { emptyMap() }
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() }
 ) {
     val currentTrack = model.playbackState.currentTrack
 

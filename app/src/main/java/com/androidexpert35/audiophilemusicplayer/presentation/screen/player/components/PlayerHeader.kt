@@ -72,8 +72,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  * @param modifier Optional [Modifier] for the 48 dp-tall row.
  * @param artwork Cover of the current album, drawn in the "Go to album" row.
  * @param artistImages Photos of the credited artists keyed by navigable name, drawn in
- *   their "Go to artist" rows; an artist without one keeps the person placeholder. Read
- *   only while the menu is open.
+ *   their "Go to artist" rows; an artist without one keeps the person placeholder. Called
+ *   only while the menu is open, so a caller collecting a flow there subscribes only then.
  */
 @Composable
 internal fun PlayerHeader(
@@ -84,7 +84,7 @@ internal fun PlayerHeader(
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     artwork: Any? = null,
-    artistImages: () -> Map<String, String> = { emptyMap() },
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() },
 ) {
     // Splitting the artist credit is O(n): once per credit, not per recomposition.
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
