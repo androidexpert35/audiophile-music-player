@@ -25,6 +25,9 @@ enum class QualityEvidenceCode {
     /** Frames with missing bands just below the cutoff, typical of lossy encoders. */
     SPECTRAL_HOLES,
 
+    /** Persistent phase agreement across mirrored frequencies around the final active subband. */
+    MIRRORED_BANDS,
+
     /** The bit-depth test cannot say anything (16-bit or floating-point source). */
     BIT_DEPTH_UNINFORMATIVE,
 

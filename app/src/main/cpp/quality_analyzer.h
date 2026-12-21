@@ -39,7 +39,7 @@
 //                           channel, actually consumed)
 //  13 meanLevelDb        14 isFloatSource (1 when the decoder delivered float
 //                           samples, encoding 4, else 0)
-//  15 reserved (0)
+//  15 mirror coherence at the 29/32 subband boundary (44.1 kHz only)
 //
 // plus a 256 × 128 spectrogram (column-major u8, rows from 0 Hz up) and a
 // 512-point average spectrum, both encoded as
@@ -81,6 +81,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <complex>
 #include <memory>
 #include <string>
 #include <vector>
@@ -130,7 +131,7 @@ enum QualityFeatureSlot : int {
     kSlotAnalysedFrames     = 12,
     kSlotMeanLevelDb        = 13,
     kSlotIsFloatSource      = 14,
-    kSlotReserved15         = 15,
+    kSlotMirrorCoherence    = 15,
 };
 
 /**
@@ -300,6 +301,9 @@ private:
     float              power_norm_ = 0.0f;
     std::vector<double> avg_power_sum_;///< Σ power per bin, N/2
     int64_t            fft_frames_ = 0;
+    // Phase sums for mirrored pairs 2..8 bins either side of the subband edge.
+    static constexpr int kMirrorPairs = 7;
+    std::array<std::complex<double>, kMirrorPairs> mirror_sum_{};
 
     // ── Spectrogram ──────────────────────────────────────────────────────────
     std::vector<float>   cell_power_;  ///< mean power per cell, 256 × 128, column-major

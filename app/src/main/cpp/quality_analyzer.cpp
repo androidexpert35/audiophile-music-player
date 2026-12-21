@@ -381,6 +381,12 @@ void QualityAnalyzer::analyse_fft_frame() noexcept
     }
     complex_fft();
 
+    // When the last active MP3 subband borders an empty one, its synthesis filter
+    // can leave phase-locked spectral images around 29/32 of Nyquist. A normal
+    // low-pass can have the same slope without this mirror relationship.
+    constexpr int boundary = kHalf * 29 / 32;
+    std::array<std::complex<double>, kMirrorPairs> lower{};
+
     for (int k = 0; k < kHalf; ++k) {
         const int   j  = (kHalf - k) & (kHalf - 1);
         const float zr = re_[k], zi = im_[k];
@@ -391,6 +397,20 @@ void QualityAnalyzer::analyse_fft_frame() noexcept
         const float xr = er + wr * or_ - wi * oi;
         const float xi = ei + wr * oi + wi * or_;
         power_[k] = (xr * xr + xi * xi) * power_norm_;
+        if (format_.sample_rate_hz == 44'100 && std::abs(k - boundary) <= kMirrorPairs + 1) {
+            // Skip adjacent bins (Hann leakage). Multiplication adds the two phases.
+            // Normalize per frame so one loud transient cannot dominate the result.
+            const int pair = std::abs(k - boundary) - 2;
+            if (pair < 0) continue;
+            const std::complex<double> bin(xr, xi);
+            if (k < boundary) {
+                lower[pair] = bin;
+            } else {
+                const auto product = lower[pair] * bin;
+                const double magnitude = std::abs(product);
+                if (magnitude > 1e-12) mirror_sum_[pair] += product / magnitude;
+            }
+        }
     }
 
     // ── Average spectrum ──────────────────────────────────────────────────────
@@ -826,5 +846,8 @@ void QualityAnalyzer::compute_features() noexcept
     features_[kSlotAnalysedFrames]     = static_cast<float>(total_frames_);
     features_[kSlotMeanLevelDb]        = mean_level;
     features_[kSlotIsFloatSource]      = is_float ? 1.0f : 0.0f;
-    features_[kSlotReserved15]         = 0.0f;
+    double coherence = 0.0;
+    for (const auto &sum : mirror_sum_) coherence += std::abs(sum);
+    features_[kSlotMirrorCoherence] = fft_frames_ > 0
+            ? static_cast<float>(coherence / kMirrorPairs / fft_frames_) : 0.0f;
 }

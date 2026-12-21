@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.domain.model.quality
 
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityThresholds
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityThresholds as T
 
 /**
@@ -9,9 +10,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityThr
  *
  * Rules are evaluated in a fixed order and the first that matches wins:
  * 1. too little data (short or quiet track) → [QualityVerdict.INCONCLUSIVE];
- * 2. a sharp low-pass with encoder holes, or below 19.5 kHz → [QualityVerdict.LIKELY_LOSSY];
+ * 2. an encoder edge with holes, mirrored phases or a low cutoff → [QualityVerdict.LIKELY_LOSSY];
  * 3. a hi-res file with a CD-band anti-alias edge or padded low bits → [QualityVerdict.CD_SOURCE];
- * 4. full bandwidth (and, for hi-res, full bit depth) → [QualityVerdict.AUTHENTIC];
+ * 4. full bandwidth or a clean CD roll-off (hi-res also requires full bit depth) → [QualityVerdict.AUTHENTIC];
  * 5. anything else → [QualityVerdict.INCONCLUSIVE].
  *
  * A score below [QualityThresholds.MIN_CONFIDENT_SCORE] always becomes
@@ -48,13 +49,18 @@ object QualityClassifier {
      *   the analyzer could not report them.
      * @param trackId Library id stored in the report.
      * @param analyzedAtMs Analysis time stored in the report, epoch milliseconds.
+     * @param averageSpectrum Final average spectrum encoded as in [Spectrogram.average]. Without
+     *   it a borderline CD cannot qualify on the strength of a gradual roll-off.
+     * @param mirrorCoherence Measured phase agreement at 29/32 of Nyquist, zero when unavailable.
      * @return The report, stamped with [QualityAnalyzerVersion.CURRENT].
      */
     fun classify(
         features: SpectralFeatures,
         declared: AudioFormat,
         trackId: Long,
-        analyzedAtMs: Long
+        analyzedAtMs: Long,
+        averageSpectrum: ByteArray? = null,
+        mirrorCoherence: Float = 0f
     ): QualityReport {
         val declaredBits = features.declaredBits.takeIf { it > 0 } ?: declared.bitDepth
         val sampleRate = features.sampleRateHz.takeIf { it > 0 } ?: declared.sampleRateHz
@@ -72,8 +78,12 @@ object QualityClassifier {
             steep = features.cutoffSteepnessDb,
             holes = features.holeRatio
         )
-        val outcome = tooLittleData(features)
-            ?: withFloatNote(likelyLossy(inputs) ?: cdSource(inputs) ?: authentic(inputs) ?: undecided(inputs), inputs)
+        val localDrop = cdLocalDrop(inputs, averageSpectrum)
+        val outcome = tooLittleData(features) ?: withFloatNote(
+            likelyLossy(inputs, localDrop, mirrorCoherence)
+                ?: cdSource(inputs) ?: authentic(inputs, localDrop) ?: undecided(inputs),
+            inputs
+        )
         val score = outcome.score.coerceIn(0f, T.MAX_SCORE)
         val verdict = if (score < T.MIN_CONFIDENT_SCORE) QualityVerdict.INCONCLUSIVE else outcome.verdict
         return QualityReport(
@@ -102,14 +112,17 @@ object QualityClassifier {
         )
     }
 
-    /** Rule 2: an encoder's brick-wall low-pass, with holes or low enough to be decisive alone. */
-    private fun likelyLossy(i: Inputs): Outcome? {
+    /** Rule 2: require corroboration near the top of the CD band, where masters also roll off. */
+    private fun likelyLossy(i: Inputs, localDrop: Float?, mirrorCoherence: Float): Outcome? {
         val sharp = i.steep >= T.SHARP_STEEPNESS_DB
         val hasHoles = i.holes >= T.HOLE_RATIO_LOSSY
-        if (!sharp || i.bw > T.LOSSY_MAX_BANDWIDTH_HZ) return null
-        if (!hasHoles && i.bw > T.LOSSY_LOW_BANDWIDTH_HZ) return null
+        if (i.bw > T.LOSSY_MAX_BANDWIDTH_HZ) return null
+        val mirrored = localDrop != null && localDrop >= T.ENCODER_LOCAL_DROP_DB &&
+            i.steep >= T.ENCODER_BROAD_DROP_DB && mirrorCoherence in T.MIN_MIRROR_COHERENCE..1f
+        if (!mirrored && !(sharp && (hasHoles || i.bw <= T.LOSSY_LOW_BANDWIDTH_HZ))) return null
         val evidence = buildList {
             add(QualityEvidence(QualityEvidenceCode.SHARP_CUTOFF, QualityTone.BAD, hz = i.bw))
+            if (mirrored) add(QualityEvidence(QualityEvidenceCode.MIRRORED_BANDS, QualityTone.BAD))
             if (hasHoles) add(QualityEvidence(QualityEvidenceCode.SPECTRAL_HOLES, QualityTone.BAD, hz = i.bw))
             if (i.declaredBits == T.CD_BITS) {
                 add(QualityEvidence(QualityEvidenceCode.BIT_DEPTH_UNINFORMATIVE, QualityTone.NEUTRAL))
@@ -161,11 +174,13 @@ object QualityClassifier {
     }
 
     /** Rule 4: full bandwidth for the rate and, for hi-res, every declared bit in use. */
-    private fun authentic(i: Inputs): Outcome? {
+    private fun authentic(i: Inputs, localDrop: Float?): Outcome? {
         val matches = if (i.isHiResRate) {
             i.bw > T.CD_BANDWIDTH_HZ && i.effectiveBits == i.declaredBits
         } else {
-            i.bw >= T.AUTHENTIC_MIN_BANDWIDTH_HZ
+            i.bw >= T.AUTHENTIC_MIN_BANDWIDTH_HZ ||
+                (localDrop != null && localDrop > 0f && localDrop < T.CD_LOCAL_DROP_LIMIT_DB &&
+                    i.steep < T.SHARP_STEEPNESS_DB && i.holes < T.HOLE_RATIO_CLEAN)
         }
         if (!matches) return null
         val nearNyquist = T.NEAR_NYQUIST_FRACTION * i.nyquistHz
@@ -184,6 +199,23 @@ object QualityClassifier {
             0.22f * ramp(i.bw.toFloat(), T.AUTHENTIC_MIN_BANDWIDTH_HZ.toFloat(), nearNyquist) +
             0.15f * (1f - ramp(i.holes, T.HOLE_RATIO_AUTHENTIC_BEST, T.HOLE_RATIO_LOSSY))
         return Outcome(QualityVerdict.AUTHENTIC, score, evidence)
+    }
+
+    /**
+     * A CD master can fade just below 20.5 kHz. A high-bitrate encoder can end there too,
+     * even without holes. Check the immediate edge that the wider steepness bands skip.
+     * At 44.1 kHz each point spans 43 Hz. Average two points on each side, skipping the
+     * point containing the crossing. The bandwidth bonus stays zero in this range.
+     */
+    private fun cdLocalDrop(i: Inputs, average: ByteArray?): Float? {
+        if (i.sampleRate != T.CD_SAMPLE_RATE_HZ || i.declaredBits != T.CD_BITS || i.isFloat) return null
+        if (i.bw !in T.CD_ROLLOFF_MIN_HZ until T.AUTHENTIC_MIN_BANDWIDTH_HZ) return null
+        if (average == null || average.size != Spectrogram.AVERAGE_POINTS) return null
+        val edge = (i.bw * average.size / i.nyquistHz).toInt()
+        fun level(index: Int) = average[index].toInt() and 0xff
+        val below = level(edge - 2) + level(edge - 1)
+        val above = level(edge + 1) + level(edge + 2)
+        return (below - above) * (120f / (2 * 255))
     }
 
     /** Rule 5: a gentle roll-off that is neither an encoder cutoff nor full bandwidth. */

@@ -8,5 +8,5 @@ package com.androidexpert35.audiophilemusicplayer.domain.model.quality
  */
 object QualityAnalyzerVersion {
     /** Version written into new reports. */
-    const val CURRENT: Int = 1
+    const val CURRENT: Int = 3
 }

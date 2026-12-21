@@ -726,6 +726,7 @@
     <string name="quality_ev_sharp_cutoff">sharp cut at %s kHz throughout the track</string>
     <string name="quality_ev_sharp_cutoff_plain">sharp cut throughout the track</string>
     <string name="quality_ev_spectral_holes">gaps just below %s kHz that change over time</string>
+    <string name="quality_ev_mirrored_bands">mirrored frequencies near 20 kHz suggest MP3 encoding</string>
     <string name="quality_ev_spectral_holes_plain">gaps near the cutoff that change over time</string>
     <string name="quality_ev_bit_depth_uninformative">%d-bit file: the bit depth says nothing</string>
     <string name="quality_ev_no_content_above_22k">no content above 22.05 kHz</string>

@@ -3,11 +3,12 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.quality
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +24,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -66,7 +67,7 @@ import kotlin.math.roundToInt
  * @param onCancelled Called after the analysis was cancelled; closes the whole sheet.
  */
 @Composable
-internal fun QualityTrackSheetContent(
+internal fun ColumnScope.QualityTrackSheetContent(
     track: Track,
     model: QualityCheckUiModel,
     onEvent: (QualityCheckUiEvent) -> Unit,
@@ -95,7 +96,14 @@ internal fun QualityTrackSheetContent(
             EditorialCircleButton(EditorialMenuIcons.Close, stringResource(R.string.action_close), onClose)
         }
     }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = t.BottomPadding)) {
+    // Let the sheet handle edge drags. Stretching the bitmap independently of the fixed
+    // header distorts the frequency grid when a fling reaches the end of the report.
+    Column(
+        Modifier.fillMaxWidth()
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState(), overscrollEffect = null)
+            .padding(bottom = t.BottomPadding)
+    ) {
         Spacer(Modifier.height(t.MetaGap))
         val spec = remember(track) { LibraryTrackSpecFormatter.build(track).specText }
         Text(

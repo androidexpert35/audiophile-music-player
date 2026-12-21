@@ -1,8 +1,8 @@
 package com.androidexpert35.audiophilemusicplayer.domain.model.quality
 
 /**
- * Measurements the native analyzer takes from one decoded file; the classifier's only input
- * besides the declared format.
+ * Measurements the native analyzer takes from one decoded file. The classifier also checks
+ * [Spectrogram.average] for borderline CD bandwidths.
  *
  * Levels are dBFS where a full-scale sine reads 0 dB.
  *

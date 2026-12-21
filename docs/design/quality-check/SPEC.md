@@ -221,6 +221,12 @@ Evaluated in this order; the first that matches wins:
 1. **Too little data:** duration < 10 s → `INCONCLUSIVE` (`SHORT_TRACK`); mean level < −50 dBFS →
    `INCONCLUSIVE` (`QUIET_TRACK`).
 2. **Lossy:** `sharp && bw <= 20 500 && (holes >= 0.15 || bw <= 19 500)` → `LIKELY_LOSSY`.
+   Integer 16-bit 44.1 kHz audio also qualifies when `20 000 <= bw < 20 500`, the broad
+   drop is at least 20 dB, the local drop defined in rule 4 is at least 8 dB and mirror
+   coherence is at least 0.35. Include `MIRRORED_BANDS` for this additional evidence.
+   At each offset 2 through 8 from FFT bin 1856, average the unit complex products of
+   the mirrored bins over time. Take the mean of the seven magnitudes. Silent pairs
+   contribute zero. A steep mastering filter alone cannot trigger this rule.
    Evidence: `SHARP_CUTOFF(hz = bw)` BAD; `SPECTRAL_HOLES(hz = bw)` BAD if holes ≥ 0.15;
    `BIT_DEPTH_UNINFORMATIVE` NEUTRAL when declared bits = 16. Source guess by `bw`:
    ≤ 16 500 MP3_128, ≤ 17 500 MP3_160, ≤ 19 200 MP3_192_256, else MP3_320_OR_AAC.
@@ -228,8 +234,11 @@ Evaluated in this order; the first that matches wins:
    (a) sample rate > 48 000 and `bw <= 22 500` and `steep >= 20` → evidence `NO_CONTENT_ABOVE_22K` WARN,
    `STEEP_ANTI_ALIAS(hz = bw)` WARN; (b) declared bits > 16 and effective bits ≤ 16 →
    `PADDED_LOW_BITS(bits = declared − effective)` WARN. Either → `CD_SOURCE`.
-4. **Authentic:** (sample rate ≤ 48 000 and `bw >= 20 500`) or (sample rate > 48 000 and `bw > 22 500`
-   and effective bits = declared bits). Evidence: `CONTENT_ABOVE_22K` OK (hi-res only),
+4. **Authentic:** (sample rate ≤ 48 000 and (`bw >= 20 500` or sample rate = 44 100, integer 16-bit, `20 000 <= bw < 20 500`, `steep < 25`, `holes < 0.05` and a gradual local drop)) or (sample rate > 48 000 and `bw > 22 500`
+   and effective bits = declared bits). For the CD exception require a drop strictly between 0 and
+   6 dB in the 512-point average spectrum. Compare the mean dB of the two points immediately before
+   and after `floor(bw × 512 / nyq)`, excluding that point. Missing data cannot qualify.
+   Evidence: `CONTENT_ABOVE_22K` OK (hi-res only),
    `NO_SHARP_CUTOFF` OK when `steep < 25` or `bw >= 0.9 × nyq`, `FULL_BIT_DEPTH` OK (declared > 16),
    `NO_ENCODER_HOLES` OK, `LOW_ULTRASONIC_ENERGY` NEUTRAL when hi-res and `bw < 0.85 × nyq`.
 5. Otherwise → `INCONCLUSIVE` with `GENTLE_ROLLOFF(hz = bw)` NEUTRAL and `NO_ENCODER_HOLES` OK when
@@ -239,7 +248,7 @@ Evaluated in this order; the first that matches wins:
 `s(x, a, b) = clamp((x − a) / (b − a), 0, 1)`.
 - LIKELY_LOSSY: `0.60 + 0.20·s(steep, 25, 45) + 0.19·s(holes, 0.15, 0.40)`
 - CD_SOURCE: (b) alone or with (a) `0.97`; (a) alone `0.62 + 0.25·s(steep, 20, 40) + 0.12·s(22 500 − bw, 0, 1 500)`
-- AUTHENTIC: `0.62 + 0.22·s(bw, 20 500, 0.9·nyq) + 0.15·(1 − s(holes, 0.02, 0.15))`
+- AUTHENTIC: `0.62 + bandwidthBonus + 0.15·(1 − s(holes, 0.02, 0.15))`; bandwidthBonus is zero for the narrow 44.1 kHz exception below 20 500 Hz, otherwise `0.22·s(bw, 20 500, 0.9·nyq)`.
 - Rule 1 or 5: `0.40`. Any score < 0.60 → verdict `INCONCLUSIVE` (keep the evidence). Clamp to ≤ 0.99.
 
 ### 5.4 Shown value
@@ -291,7 +300,7 @@ as `FFmpegDecoder` (`usb1.0` then `audiophile_native`).
 `features` has 16 slots: 0 sampleRateHz · 1 channels · 2 declaredBits · 3 effectiveBits ·
 4 durationSec · 5 bandwidthHz · 6 cutoffSteepnessDb · 7 holeRatio · 8 ultrasonicEnergyDb (energy above
 22 050 Hz relative to total, −200 when none or sample rate ≤ 48 kHz) · 9 noiseFloorDb · 10 dynamicRange
-(−1 if unknown) · 11 clippedSamples · 12 analysedFrames · 13 meanLevelDb · 14–15 reserved (0).
+(−1 if unknown) · 11 clippedSamples · 12 analysedFrames · 13 meanLevelDb · 14 isFloatSource · 15 mirrorCoherence.
 Handles are single-owner, not thread-safe; every entry point validates the handle and never throws
 through JNI. No file paths or URIs in logs.
 

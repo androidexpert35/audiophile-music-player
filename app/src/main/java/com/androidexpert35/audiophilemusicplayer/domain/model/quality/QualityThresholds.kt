@@ -38,6 +38,9 @@ object QualityThresholds {
     /** Sample rates above this count as hi-res. */
     const val CD_MAX_SAMPLE_RATE_HZ: Int = 48_000
 
+    /** Exact sample rate for the CD master exception. */
+    const val CD_SAMPLE_RATE_HZ: Int = 44_100
+
     /** Bit depths above this count as hi-res. */
     const val CD_BITS: Int = 16
 
@@ -53,8 +56,23 @@ object QualityThresholds {
     /** Distance below [CD_BANDWIDTH_HZ] at which the CD-source score takes the full bandwidth bonus. */
     const val CD_BANDWIDTH_MARGIN_HZ: Int = 1_500
 
-    /** Minimum bandwidth of an authentic CD-rate file. */
+    /** Bandwidth required without a separate check of the local roll-off. */
     const val AUTHENTIC_MIN_BANDWIDTH_HZ: Int = 20_500
+
+    /** Lower limit for a gradual CD roll-off near Nyquist. */
+    const val CD_ROLLOFF_MIN_HZ: Int = 20_000
+
+    /** A drop of 6 dB across about 130 Hz is too abrupt to treat as a gentle CD roll-off. */
+    const val CD_LOCAL_DROP_LIMIT_DB: Float = 6f
+
+    /** Minimum phase agreement between mirrored FFT bins near 20 kHz. */
+    const val MIN_MIRROR_COHERENCE: Float = 0.35f
+
+    /** Require a local step in addition to the phase signature and the broad drop. */
+    const val ENCODER_LOCAL_DROP_DB: Float = 8f
+
+    /** Minimum broad attenuation for a mirrored high-rate encoder edge. */
+    const val ENCODER_BROAD_DROP_DB: Float = 20f
 
     /** Fraction of Nyquist from which a cutoff is "at the top" rather than a low-pass. */
     const val NEAR_NYQUIST_FRACTION: Float = 0.9f
