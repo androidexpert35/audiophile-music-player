@@ -54,7 +54,7 @@
     <!-- Onboarding / Media Indexing -->
     <string name="onboarding_permission_optional_message">Si permites el acceso a música y audio, los análisis reutilizan las etiquetas que Android ya ha leído. La biblioteca y la reproducción funcionan también sin él.</string>
     <string name="onboarding_permission_optional_action">Permitir acceso</string>
-    <string name="onboarding_folder_picker_hint">Si «Usar esta carpeta» aparece desactivado, abre una subcarpeta como Música.</string>
+    <string name="onboarding_folder_picker_hint">Si «Usar esta carpeta» aparece desactivado, abre una subcarpeta como Music.</string>
     <string name="onboarding_continue_action">Continuar</string>
     <string name="onboarding_add_another_folder_action">Añadir otra carpeta</string>
     <string name="onboarding_folder_title">Tu música\nempieza aquí</string>
@@ -134,7 +134,7 @@
     <string name="telemetry_pipeline_output">Salida</string>
     <string name="telemetry_pipeline_engine_output">Salida del motor</string>
     <string name="telemetry_pipeline_sent_to_android">Enviado a Android</string>
-    <string name="telemetry_pipeline_sent_to_dac">Enviado directo al DAC</string>
+    <string name="telemetry_pipeline_sent_to_dac">Enviado directamente al DAC</string>
     <string name="telemetry_bluetooth_audio">Audio Bluetooth</string>
     <string name="telemetry_system_managed">Gestionado por el sistema</string>
     <string name="telemetry_output_device_fallback">Salida de audio</string>
@@ -144,7 +144,7 @@
     <string name="telemetry_output_direct_review">Directa, sin garantía</string>
     <string name="telemetry_output_android_managed">Gestionada por Android</string>
     <string name="telemetry_output_checking">Comprobando ruta</string>
-    <string name="telemetry_output_bit_perfect_explanation">La señal llega directa al DAC sin pasar por el mezclador de Android. Cualquier procesamiento que hayas activado aparece en su propia fila.</string>
+    <string name="telemetry_output_bit_perfect_explanation">La señal llega directamente al DAC sin pasar por el mezclador de Android. Cualquier procesamiento que hayas activado aparece en su propia fila.</string>
     <string name="telemetry_output_direct_explanation">El dispositivo ha aceptado el formato nativo directamente, pero no se confirma la reproducción bit-perfect.</string>
     <string name="telemetry_output_direct_review_explanation">La salida directa está activa, pero el procesamiento del dispositivo aún podría alterar la señal.</string>
     <string name="telemetry_output_android_managed_explanation">La señal pasa por el mezclador de Android y puede adaptarse a la salida activa.</string>
@@ -171,7 +171,7 @@
     <string name="telemetry_lossy_restorer_bypassed_profile">Activado, pero el perfil de códec y tasa de bits es lo bastante limpio como para omitir la restauración.</string>
     <string name="telemetry_lossy_restorer_off">Desactivado o no disponible para el motor de reproducción actual.</string>
     <string name="telemetry_hires_remaster_processing">Sobremuestreando y remasterizando dinámicamente esta fuente lossless.</string>
-    <string name="telemetry_hires_remaster_armed_lossy">Activado, pero a la espera de una fuente lossless. Los archivos lossy usan el restaurador.</string>
+    <string name="telemetry_hires_remaster_armed_lossy">Activado, pero a la espera de una fuente lossless. Los archivos lossy usan el Lossy Restorer.</string>
     <string name="telemetry_hires_remaster_armed_hires">Activado, pero esta fuente ya es hi-res nativa o se enruta sin procesamiento.</string>
     <string name="telemetry_hires_remaster_off">Desactivado o no disponible para el motor de reproducción actual.</string>
     <string name="telemetry_stage_profile">Perfil: %1$s</string>
@@ -208,7 +208,7 @@
     <string name="telemetry_diagnostic_direct_path_confirmed">Ruta directa confirmada</string>
     <string name="telemetry_diagnostic_direct_usb_bypass">Bypass directo al DAC USB</string>
     <string name="telemetry_diagnostic_audioflinger_bypassed">Se omite AudioFlinger de Android</string>
-    <string name="telemetry_diagnostic_mixer_routing_active">Enrutado por el mezclador de Android activo</string>
+    <string name="telemetry_diagnostic_mixer_routing_active">Enrutado por el mezclador de Android</string>
     <string name="telemetry_diagnostic_mixer_requirement_satisfied">Requisito del mezclador cumplido</string>
     <string name="telemetry_diagnostic_no_float_fallback">Sin alternativa PCM_FLOAT</string>
     <string name="telemetry_diagnostic_sample_rate_match">Diagnóstico de frecuencia de muestreo</string>
@@ -219,7 +219,7 @@
     <string name="telemetry_diagnostic_output_device">Dispositivo de salida</string>
     <string name="telemetry_path_status_bit_perfect">Directo bit-perfect</string>
     <string name="telemetry_path_status_direct">Directo</string>
-    <string name="telemetry_path_status_oem_warning">Directo (riesgo de DSP del fabricante)</string>
+    <string name="telemetry_path_status_oem_warning">Directo (riesgo DSP OEM)</string>
     <string name="telemetry_path_status_resampled">Remuestreado</string>
     <string name="telemetry_path_status_unknown">Desconocido</string>
     <string name="cd_expand_advanced_diagnostics">Expandir diagnóstico avanzado</string>
@@ -273,7 +273,7 @@
     <string name="settings_sue_title">Restauración de audio lossy</string>
     <string name="settings_sue_disabled_description">Desactivado — actívalo para reconstruir los armónicos y la espacialidad perdidos en la compresión lossy.</string>
     <string name="settings_sue_enabled_lossy_description">Activo — reconstruyendo armónicos y espacialidad del audio comprimido.</string>
-    <string name="settings_sue_enabled_lossless_description">Activado, pero inactivo — los archivos lossless se reproducen sin mejora lossy.</string>
+    <string name="settings_sue_enabled_lossless_description">Activado, pero inactivo — los archivos lossless se reproducen sin la restauración para lossy.</string>
     <string name="settings_sue_enabled_idle_description">Reconstruye los armónicos y la espacialidad perdidos en la compresión lossy.</string>
     <string name="settings_sue_enabled_bypass_description">Activado, pero omitido por ahora — esta fuente no necesita mejora.</string>
     <string name="settings_sue_unavailable_description">Activado, pero no disponible — esta versión no ha podido iniciar el pipeline nativo de SUE.</string>
@@ -283,9 +283,9 @@
 
     <!-- Hi-Res Dynamic Remaster — Lossless Engine -->
     <string name="settings_hires_remaster_title">Hi-Res Dynamic Remaster</string>
-    <string name="settings_hires_remaster_enabled_description">Expande suavemente la dinámica y sobremuestrea las fuentes lossless hasta 96 kHz; las pistas que ya son hi-res no se tocan.</string>
+    <string name="settings_hires_remaster_enabled_description">Expande suavemente la dinámica y sobremuestrea las fuentes lossless hasta 96 kHz; las canciones que ya son hi-res no se tocan.</string>
     <string name="settings_hires_remaster_disabled_description">Hi-Res Dynamic Remaster está desactivado.</string>
-    <string name="dialog_hires_remaster_body">La música moderna suele sobrecomprimirse en el estudio para sonar más fuerte (la «guerra del volumen»), sacrificando pegada dinámica.\n\nEste motor solo actúa sobre fuentes lossless (FLAC, ALAC, WAV…) que aún no sean hi-res nativas; las demás no se tocan en absoluto. En las pistas aptas funciona como una cadena de masterización.\n\n• Aplica una suave expansión ascendente a los transitorios, nunca compresión, para que golpes de batería y picos recuperen hasta ~2,5 dB de la pegada aplanada por la masterización de la guerra del volumen, mientras los pasajes tranquilos quedan intactos.\n• Sobremuestrea la fuente (de 44,1 a 88,2 kHz o de 48 a 96 kHz) para que las etapas de expansión y limitación tengan margen limpio con el que trabajar.\n• Cierra con un limitador de picos reales para que ni la dinámica añadida ni el sobremuestreo produzcan saturación; la ganancia inicial se ajusta automáticamente según el nivel de pico de la propia pista.\n\nLos archivos lossy no se ven afectados por este motor: pasan por el Restorer.</string>
+    <string name="dialog_hires_remaster_body">La música moderna suele sobrecomprimirse en el estudio para sonar más fuerte (la «guerra del volumen»), sacrificando pegada dinámica.\n\nEste motor solo actúa sobre fuentes lossless (FLAC, ALAC, WAV…) que aún no sean hi-res nativas; las que ya lo son no se tocan en absoluto. En las canciones aptas funciona como una cadena de masterización.\n\n• Aplica una suave expansión ascendente a los transitorios, nunca compresión, para que golpes de batería y picos recuperen hasta ~2,5 dB de la pegada aplanada por la masterización de la guerra del volumen, mientras los pasajes tranquilos quedan intactos.\n• Sobremuestrea la fuente (de 44,1 a 88,2 kHz o de 48 a 96 kHz) para que las etapas de expansión y limitación tengan margen limpio con el que trabajar.\n• Cierra con un limitador de picos reales para que ni la dinámica añadida ni el sobremuestreo produzcan saturación; la ganancia inicial se ajusta automáticamente según el nivel de pico de la propia canción.\n\nLos archivos lossy no se ven afectados por este motor: pasan por el Lossy Restorer.</string>
 
     <string name="settings_usb_device_title">DAC USB</string>
     <string name="settings_usb_device_none">Ningún DAC USB compatible conectado</string>
@@ -313,7 +313,7 @@
     <string name="settings_open_source_title">Ver código fuente</string>
 
     <!-- About -->
-    <string name="settings_about_intro">Audiophile Music Player es gratuito, sin anuncios y sin funciones de pago. Lo he creado con cariño y pasión, de un audiófilo para audiófilos: el reproductor que yo quería usar cada día, gratuito y transparente sobre lo que le hace a tu sonido.</string>
+    <string name="settings_about_intro">Audiophile Music Player es gratuito, sin anuncios y sin funciones de pago. Lo he creado con cariño y pasión, de un audiófilo para audiófilos: el reproductor que yo quería usar cada día, gratuito y transparente en lo que hace con tu sonido.</string>
     <string name="settings_about_version">Versión %1$s</string>
     <string name="settings_donation_title">Invítame a un café</string>
 
@@ -370,13 +370,13 @@
 
     <!-- Player Screen -->
     <string name="player_now_playing">Reproduciendo ahora</string>
-    <string name="player_queue_position">Cola %1$d de %2$d</string>
+    <string name="player_queue_position">%1$d de %2$d en la cola</string>
     <string name="player_queue_unknown">Cola lista</string>
     <string name="player_playback_panel_title">Controles de reproducción</string>
     <string name="player_queue_dialog_title">Cola de reproducción</string>
     <string name="player_queue_empty_message">Ahora mismo no hay canciones en la cola.</string>
     <string name="player_empty_title">Aún no suena nada</string>
-    <string name="player_empty_message">Reproduce una canción de tu biblioteca para ver aquí la carátula, los detalles de la cola y los controles de reproducción.</string>
+    <string name="player_empty_message">Reproduce una canción de tu biblioteca para ver aquí la portada, los detalles de la cola y los controles de reproducción.</string>
     <string name="player_queue_sheet_title">A continuación</string>
     <string name="player_queue_empty_title">La cola está vacía</string>
     <string name="player_queue_empty_supporting">Reproduce una canción o un álbum para empezar una cola.</string>
@@ -441,12 +441,12 @@
     <string name="library_favorites_title">Me gusta</string>
     <string name="cd_like_track">Marcar canción como Me gusta</string>
     <string name="cd_unlike_track">Quitar canción de Me gusta</string>
-    <string name="library_empty_liked_songs_title">Aún no hay canciones que te gusten</string>
+    <string name="library_empty_liked_songs_title">Aún no tienes canciones en Me gusta</string>
     <string name="library_empty_liked_songs_message">Toca el icono del corazón en cualquier canción para añadirla aquí.</string>
     <string name="library_empty_recently_played_title">Aún no has escuchado nada</string>
     <string name="library_empty_recently_played_message">Empieza a escuchar música y tu historial aparecerá aquí.</string>
-    <string name="library_sort_recently_played">Reproducido recientemente</string>
-    <string name="library_sort_recently_added">Añadido recientemente</string>
+    <string name="library_sort_recently_played">Últimos reproducidos</string>
+    <string name="library_sort_recently_added">Últimos añadidos</string>
     <string name="library_sort_alphabetical">Alfabético</string>
     <string name="cd_library_profile_icon">Perfil</string>
     <string name="cd_search_library">Buscar en la biblioteca</string>
@@ -473,7 +473,7 @@
     <string name="cd_clear_playlist_search">Borrar búsqueda en la lista</string>
     <string name="playlist_edit_action">Editar</string>
     <string name="playlist_done_action">Hecho</string>
-    <string name="playlist_shuffle_content_description">Reproducir lista en aleatorio</string>
+    <string name="playlist_shuffle_content_description">Reproducir lista en modo aleatorio</string>
     <string name="playlist_play_content_description">Reproducir lista</string>
     <string name="playlist_empty_tracks_title">No hay canciones reproducibles</string>
     <string name="playlist_empty_tracks_message">Añade canciones locales a esta lista para empezar a escuchar.</string>
@@ -497,7 +497,7 @@
     <string name="action_ok">Aceptar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="library_search_tracks_placeholder">Buscar canciones</string>
-    <string name="library_search_tracks_supporting">La búsqueda de canciones coincide con título, artista y metadatos del álbum.</string>
+    <string name="library_search_tracks_supporting">Busca por título, artista o álbum.</string>
     <string name="library_search_results_title">Resultados de búsqueda</string>
     <string name="library_search_results_summary">%1$d canciones coinciden con «%2$s»</string>
     <string name="library_empty_collection_title">Tu biblioteca está lista para la música</string>
@@ -558,7 +558,7 @@
     <string name="artist_description_follow_label">Favorito</string>
     <string name="artist_description_following_label">En favoritos</string>
     <string name="artist_description_back_content_description">Atrás</string>
-    <string name="artist_description_shuffle_content_description">Reproducir artista en aleatorio</string>
+    <string name="artist_description_shuffle_content_description">Reproducir artista en modo aleatorio</string>
     <string name="artist_description_not_found_message">No se han encontrado canciones del artista: %1$s.</string>
     <string name="artist_description_empty_tracks_title">Este artista no tiene canciones</string>
     <string name="artist_description_empty_tracks_message">Este artista no ofrece canciones reproducibles en el índice local.</string>
@@ -566,8 +566,8 @@
     <string name="album_detail_more_options_content_description">Opciones del álbum</string>
     <string name="album_detail_track_more_options_content_description">Opciones de la canción</string>
     <string name="album_detail_now_playing_content_description">Reproduciendo ahora</string>
-    <string name="album_detail_shuffle_content_description">Reproducir álbum en aleatorio</string>
-    <string name="album_queued_next_success">Álbum a continuación: %1$s</string>
+    <string name="album_detail_shuffle_content_description">Reproducir álbum en modo aleatorio</string>
+    <string name="album_queued_next_success">«%1$s» sonará a continuación</string>
     <string name="album_added_to_queue_success">Álbum añadido a la cola: %1$s</string>
     <string name="playlist_album_added_success">«%1$s» añadido a «%2$s»</string>
     <string name="library_disc_label">Disco %1$d</string>
@@ -616,8 +616,8 @@
     <string name="player_hires_tag">HI-RES</string>
     <string name="cd_player_seek">Posición de la canción</string>
     <string name="player_seek_state">%1$s de %2$s</string>
-    <string name="player_state_on">Sí</string>
-    <string name="player_state_off">No</string>
+    <string name="player_state_on">Activado</string>
+    <string name="player_state_off">Desactivado</string>
     <string name="player_repeat_state_all">Repetir todo</string>
     <string name="player_repeat_state_one">Repetir una</string>
     <string name="player_output_usb_dac">DAC USB</string>
@@ -637,8 +637,8 @@
     <string name="album_editorial_year">ÁLBUM · %1$d</string>
     <string name="album_editorial_mixed">Mixto · %1$s</string>
     <string name="album_editorial_cd">CD</string>
-    <string name="album_editorial_like">Me gusta el álbum</string>
-    <string name="album_editorial_unlike">Quitar Me gusta del álbum</string>
+    <string name="album_editorial_like">Añadir álbum a Me gusta</string>
+    <string name="album_editorial_unlike">Quitar álbum de Me gusta</string>
     <string name="album_editorial_more_by">Más de %1$s</string>
     <string name="album_editorial_artist">Artista</string>
     <string name="artist_editorial_overline">ARTISTA</string>
@@ -656,13 +656,13 @@
     <string name="editorial_view">Vista</string>
     <string name="editorial_list">Lista</string>
     <string name="editorial_grid">Cuadrícula</string>
-    <string name="editorial_play_next">Reproducir a continuación</string>
+    <string name="editorial_play_next">Siguiente</string>
     <string name="editorial_queue">Cola</string>
     <string name="editorial_playlist">Lista</string>
     <string name="editorial_create">Crear</string>
     <string name="editorial_queue_title">Cola</string>
     <string name="editorial_dsp_what">Qué hace</string>
-    <string name="editorial_dsp_when">Cuándo se desactiva</string>
+    <string name="editorial_dsp_when">Cuándo no actúa</string>
     <string name="editorial_lossy_restorer">Lossy Restorer</string>
     <string name="editorial_hires_remaster">Hi-Res Remaster</string>
     <string name="volume_overlay_label_usb">Volumen USB</string>
