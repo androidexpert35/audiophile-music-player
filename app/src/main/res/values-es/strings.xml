@@ -729,6 +729,7 @@
     <string name="quality_ev_sharp_cutoff">corte brusco a %s kHz en toda la pista</string>
     <string name="quality_ev_sharp_cutoff_plain">corte brusco en toda la pista</string>
     <string name="quality_ev_spectral_holes">huecos justo por debajo de %s kHz que cambian con el tiempo</string>
+    <string name="quality_ev_mirrored_bands">las frecuencias reflejadas cerca de 20 kHz sugieren una codificación MP3</string>
     <string name="quality_ev_spectral_holes_plain">huecos cerca del corte que cambian con el tiempo</string>
     <string name="quality_ev_bit_depth_uninformative">archivo de %d bits: la profundidad de bits no dice nada</string>
     <string name="quality_ev_no_content_above_22k">ningún contenido por encima de 22,05 kHz</string>

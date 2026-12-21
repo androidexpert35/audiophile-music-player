@@ -23,6 +23,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityRep
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityTone
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityVerdict
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.SpectralFeatures
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.Spectrogram
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,11 +31,17 @@ import org.junit.Test
 
 class QualityClassifierTest {
 
-    private fun classify(features: SpectralFeatures): QualityReport = QualityClassifier.classify(
+    private fun classify(
+        features: SpectralFeatures,
+        average: ByteArray? = null,
+        coherence: Float = 0f
+    ): QualityReport = QualityClassifier.classify(
         features = features,
         declared = qualityFormat(features.sampleRateHz, features.declaredBits),
         trackId = 7L,
-        analyzedAtMs = 99L
+        analyzedAtMs = 99L,
+        averageSpectrum = average,
+        mirrorCoherence = coherence
     )
 
     private fun QualityReport.codes(): List<QualityEvidenceCode> = evidence.map { it.code }
@@ -184,6 +191,61 @@ class QualityClassifierTest {
     }
 
     // Rule 4
+
+    private fun cdSpectrum(bandwidth: Int, drop: Int = 6): ByteArray {
+        val edge = bandwidth * Spectrogram.AVERAGE_POINTS / 22_050
+        return ByteArray(Spectrogram.AVERAGE_POINTS) { if (it < edge) 130.toByte() else (130 - drop).toByte() }
+    }
+
+    @Test
+    fun `clean CD roll-off earns medium confidence without the full bandwidth bonus`() {
+        for ((bw, steep) in listOf(20_000 to 14f, 20_177 to 14.8f, 20_403 to 22.75f, 20_489 to 14.535f, 20_499 to 24.9f)) {
+            val report = classify(qualityFeatures(bandwidthHz = bw, steep = steep), cdSpectrum(bw))
+            assertEquals(QualityVerdict.AUTHENTIC, report.verdict)
+            assertEquals(0.77f, report.score, 1e-6f)
+            assertEquals(listOf(NO_SHARP_CUTOFF, NO_ENCODER_HOLES), report.codes())
+        }
+    }
+
+    @Test
+    fun `high bitrate encoder edge without holes is likely lossy`() {
+        val features = qualityFeatures(bandwidthHz = 20_123, steep = 23.8f)
+        val report = classify(features, cdSpectrum(20_123, 22), coherence = 0.97f)
+        assertEquals(QualityVerdict.LIKELY_LOSSY, report.verdict)
+        assertEquals(LossySourceGuess.MP3_320_OR_AAC, report.sourceGuess)
+        assertEquals(listOf(SHARP_CUTOFF, QualityEvidenceCode.MIRRORED_BANDS, BIT_DEPTH_UNINFORMATIVE), report.codes())
+        assertEquals(0.60f, report.score, 1e-6f)
+        assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, cdSpectrum(20_123, 16), 0.97f).verdict)
+        assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, null, 0.97f).verdict)
+        assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, ByteArray(10), 0.97f).verdict)
+    }
+
+    @Test
+    fun `a filtered CD with the same cutoff needs independent phase evidence`() {
+        val features = qualityFeatures(bandwidthHz = 20_155, steep = 34.6f)
+        val spectrum = cdSpectrum(20_155, 45)
+        assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, spectrum).verdict)
+        assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, spectrum, 0.349f).verdict)
+        assertEquals(QualityVerdict.LIKELY_LOSSY, classify(features, spectrum, 0.35f).verdict)
+        for (excluded in listOf(
+            features.copy(sampleRateHz = 48_000), features.copy(isFloatSource = true),
+            features.copy(declaredBits = 24, effectiveBits = 24), features.copy(cutoffSteepnessDb = 19.9f)
+        )) {
+            assertEquals(QualityVerdict.INCONCLUSIVE, classify(excluded, spectrum, 0.9f).verdict)
+        }
+    }
+
+    @Test
+    fun `only clean integer CD audio qualifies for the borderline rule`() {
+        val cd = qualityFeatures(bandwidthHz = 20_200)
+        for (features in listOf(
+            cd.copy(bandwidthHz = 19_999), cd.copy(sampleRateHz = 48_000),
+            cd.copy(declaredBits = 24, effectiveBits = 24), cd.copy(isFloatSource = true),
+            cd.copy(holeRatio = 0.05f), cd.copy(cutoffSteepnessDb = 25f)
+        )) {
+            assertEquals(QualityVerdict.INCONCLUSIVE, classify(features, cdSpectrum(features.bandwidthHz)).verdict)
+        }
+    }
 
     @Test
     fun `hi-res with full band and bits is authentic and the score is clamped`() {

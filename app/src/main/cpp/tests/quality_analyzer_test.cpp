@@ -216,8 +216,47 @@ void test_white_noise_hires_is_full_band()
     expect(r[kSlotAnalysedFrames] == static_cast<float>(frames), t, "analysed frames", r[kSlotAnalysedFrames]);
     expect(std::fabs(r[kSlotDurationSec] - 10.0f) < 1e-3f, t, "duration 10 s", r[kSlotDurationSec]);
     expect(r[kSlotIsFloatSource] == 0.0f, t, "integer source", r[kSlotIsFloatSource]);
-    expect(r[kSlotReserved15] == 0.0f, t, "reserved slot 0", r[kSlotReserved15]);
+    expect(r[kSlotMirrorCoherence] == 0.0f, t, "mirror coherence disabled at 96 kHz",
+           r[kSlotMirrorCoherence]);
     expect(r[kSlotClippedSamples] == 0.0f, t, "no clipping", r[kSlotClippedSamples]);
+}
+
+/** Synthesises FFT frames with either coherent or independent phases mirrored around 20 kHz. */
+Pcm mirrored_phase_frames(bool coherent)
+{
+    constexpr int rate = 44'100;
+    constexpr int frame_count = 180;
+    constexpr int center_bin = 1856;
+    std::mt19937 rng(coherent ? 401 : 402);
+    std::uniform_real_distribution<double> phase(0.0, 2.0 * kPi);
+    Pcm pcm;
+    pcm.format = format_of(rate, 1, 24, kQualityEncodingPcm32, frame_count * kN);
+    pcm.bytes.reserve(static_cast<size_t>(frame_count) * kN * 4);
+    for (int frame = 0; frame < frame_count; ++frame) {
+        std::vector<Complex> spectrum(kN, Complex(0.0, 0.0));
+        for (int offset = 2; offset <= 8; ++offset) {
+            const double left_phase = phase(rng);
+            const double right_phase = coherent ? -left_phase : phase(rng);
+            spectrum[center_bin - offset] = std::polar(1.0, left_phase);
+            spectrum[center_bin + offset] = std::polar(1.0, right_phase);
+            spectrum[kN - (center_bin - offset)] = std::conj(spectrum[center_bin - offset]);
+            spectrum[kN - (center_bin + offset)] = std::conj(spectrum[center_bin + offset]);
+        }
+        fft(spectrum, /*inverse=*/true);
+        for (const Complex &sample : spectrum) push_s24_in_s32(pcm.bytes, sample.real() * 0.2);
+    }
+    return pcm;
+}
+
+void test_mirror_coherence_tracks_symmetric_phase()
+{
+    const char *t = "mirror_coherence";
+    const Run coherent = analyse(mirrored_phase_frames(true));
+    const Run independent = analyse(mirrored_phase_frames(false));
+    expect(coherent[kSlotMirrorCoherence] > 0.8f, t, "symmetric mirrored phases are coherent",
+           coherent[kSlotMirrorCoherence]);
+    expect(independent[kSlotMirrorCoherence] < 0.25f, t, "independent mirrored phases are incoherent",
+           independent[kSlotMirrorCoherence]);
 }
 
 void test_low_passed_noise_has_cd_bandwidth_and_steep_cutoff()
@@ -638,6 +677,7 @@ void test_multichannel_odd_chunks_match_one_chunk()
 int main()
 {
     test_white_noise_hires_is_full_band();
+    test_mirror_coherence_tracks_symmetric_phase();
     test_low_passed_noise_has_cd_bandwidth_and_steep_cutoff();
     test_padded_16_bit_reads_16_effective_bits();
     test_fir_brick_wall_cd_master_has_no_holes();

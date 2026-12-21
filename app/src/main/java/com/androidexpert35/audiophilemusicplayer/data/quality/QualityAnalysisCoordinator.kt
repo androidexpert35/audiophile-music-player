@@ -186,7 +186,9 @@ class QualityAnalysisCoordinator @Inject constructor(
             features = result.features,
             declared = track.audioFormat,
             trackId = track.id,
-            analyzedAtMs = System.currentTimeMillis()
+            analyzedAtMs = System.currentTimeMillis(),
+            averageSpectrum = result.spectrogram.average,
+            mirrorCoherence = result.mirrorCoherence
         )
         try {
             withContext(ioDispatcher) {

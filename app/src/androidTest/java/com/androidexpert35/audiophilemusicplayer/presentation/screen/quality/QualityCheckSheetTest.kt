@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityFailure
@@ -107,6 +109,16 @@ class QualityCheckSheetTest {
         compose.onNodeWithText(string(R.string.quality_tab_average)).assertIsSelected()
         assertEquals(QualityCheckUiEvent.SelectTab(QualityTab.AVERAGE), events.last())
         compose.onNodeWithText("0 Hz").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun draggingUpFromSpectrogramScrollsToTheTrackDetails() {
+        show(result(QualityVerdict.AUTHENTIC))
+
+        compose.onNodeWithContentDescription(string(R.string.quality_tab_spectrogram), substring = true)
+            .performTouchInput { swipeUp() }
+
+        compose.onNodeWithText(string(R.string.quality_disclaimer)).assertIsDisplayed()
     }
 
     @Test

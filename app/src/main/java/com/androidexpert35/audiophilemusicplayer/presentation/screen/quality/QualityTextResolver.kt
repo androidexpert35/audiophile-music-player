@@ -10,11 +10,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
-import com.androidexpert35.audiophilemusicplayer.domain.model.quality.AlbumQualitySummary
-import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRowState
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.withStyle
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.AlbumQualitySummary
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.LossySourceGuess
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityConfidenceLevel
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityConfidencePolicy
@@ -24,6 +23,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityFai
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityReport
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityTone
 import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityVerdict
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityAlbumRowState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTab
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -160,6 +160,7 @@ internal object QualityTextResolver {
             QualityEvidenceCode.SHARP_CUTOFF ->
                 if (khz != null) stringResource(R.string.quality_ev_sharp_cutoff, khz)
                 else stringResource(R.string.quality_ev_sharp_cutoff_plain)
+            QualityEvidenceCode.MIRRORED_BANDS -> stringResource(R.string.quality_ev_mirrored_bands)
             QualityEvidenceCode.SPECTRAL_HOLES ->
                 if (khz != null) stringResource(R.string.quality_ev_spectral_holes, khz)
                 else stringResource(R.string.quality_ev_spectral_holes_plain)

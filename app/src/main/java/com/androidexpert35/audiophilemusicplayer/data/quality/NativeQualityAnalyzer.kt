@@ -31,7 +31,7 @@ import kotlin.math.roundToLong
  * none or sample rate ≤ 48 kHz) · 9 noiseFloorDb · 10 dynamicRange (−1 when
  * unknown) · 11 clippedSamples · 12 analysedFrames (PCM frames per channel) ·
  * 13 meanLevelDb · 14 isFloatSource (1 when the decoder delivered 32-bit float
- * samples, `android_pcm_encoding` 4, else 0) · 15 reserved (0).
+ * samples, `android_pcm_encoding` 4, else 0) · 15 mirror coherence (0..1, only at 44.1 kHz).
  *
  * The vector is mapped to the Domain model here, by [toSpectralFeatures], so
  * the slot layout has a single Kotlin owner.
@@ -64,6 +64,9 @@ internal object NativeQualityAnalyzer {
     private const val SLOT_ANALYSED_FRAMES = 12
     private const val SLOT_MEAN_LEVEL_DB = 13
     private const val SLOT_IS_FLOAT_SOURCE = 14
+
+    /** Transient classifier input. Reports retain the finding rather than the raw phase data. */
+    const val SLOT_MIRROR_COHERENCE = 15
 
     init {
         // Same order as FFmpegDecoder: libusb1.0 first (DT_NEEDED of

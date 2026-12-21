@@ -704,6 +704,7 @@
     <string name="quality_ev_sharp_cutoff">taglio netto a %s kHz in tutto il brano</string>
     <string name="quality_ev_sharp_cutoff_plain">taglio netto in tutto il brano</string>
     <string name="quality_ev_spectral_holes">buchi appena sotto %s kHz che cambiano nel tempo</string>
+    <string name="quality_ev_mirrored_bands">frequenze speculari vicino a 20 kHz suggeriscono una codifica MP3</string>
     <string name="quality_ev_spectral_holes_plain">buchi vicino al taglio che cambiano nel tempo</string>
     <string name="quality_ev_bit_depth_uninformative">file a %d bit: la profondità di bit non dice nulla</string>
     <string name="quality_ev_no_content_above_22k">nessun contenuto sopra 22,05 kHz</string>

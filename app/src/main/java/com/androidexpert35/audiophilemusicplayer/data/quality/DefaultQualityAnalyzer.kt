@@ -66,7 +66,7 @@ class DefaultQualityAnalyzer @Inject constructor(
                 nyquistHz = features.sampleRateHz / 2,
                 durationMs = (features.durationSec * 1000f).toLong()
             )
-            return QualityAnalysisResult(features, spectrogram)
+            return QualityAnalysisResult(features, spectrogram, vector[NativeQualityAnalyzer.SLOT_MIRROR_COHERENCE])
         }
 
         override fun close() {
