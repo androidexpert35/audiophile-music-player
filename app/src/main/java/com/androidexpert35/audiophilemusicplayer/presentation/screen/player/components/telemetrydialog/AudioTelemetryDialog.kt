@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -53,6 +51,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetrySta
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.DarkSheetProperties
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.belowTopInset
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberSmoothSheetState
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -91,22 +90,25 @@ internal fun AudioTelemetryDialog(
             topEnd = TelemetryEditorialTokens.SheetCorner,
         ),
         dragHandle = null,
-        // Only the top inset: the surface runs behind the navigation bar and the scrolling
-        // column pads itself for it, so no bottom band or outline shows above the bar.
-        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top) },
+        // No inset padding: the surface runs behind the navigation bar and the scrolling column
+        // pads itself for it, so no bottom band or outline shows above the bar. The top inset
+        // caps the height instead of padding it, so the sheet keeps its height while dragged.
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         properties = DarkSheetProperties,
     ) {
-        TelemetrySheetContent(
-            audioFormat = audioFormat,
-            telemetry = telemetry,
-            albumId = albumId,
-            // The close button slides the sheet out like a swipe, then removes it.
-            onDismiss = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                    if (!sheetState.isVisible) onDismiss()
-                }
-            },
-        )
+        Box(Modifier.belowTopInset(WindowInsets.safeDrawing)) {
+            TelemetrySheetContent(
+                audioFormat = audioFormat,
+                telemetry = telemetry,
+                albumId = albumId,
+                // The close button slides the sheet out like a swipe, then removes it.
+                onDismiss = {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion {
+                        if (!sheetState.isVisible) onDismiss()
+                    }
+                },
+            )
+        }
     }
 }
 

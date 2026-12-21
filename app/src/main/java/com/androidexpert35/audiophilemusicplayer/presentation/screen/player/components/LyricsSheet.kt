@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +34,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.LyricLine
 import com.androidexpert35.audiophilemusicplayer.domain.model.lyrics.Lyrics
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.DarkSheetProperties
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.SmoothModalBottomSheet
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.fixedTopInsetPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileGlassHighlight
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -144,7 +144,8 @@ private fun LyricsSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                // Raw inset: inset padding would shrink by the sheet's offset while dragged.
+                .fixedTopInsetPadding(WindowInsets.safeDrawing)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp),
         ) {

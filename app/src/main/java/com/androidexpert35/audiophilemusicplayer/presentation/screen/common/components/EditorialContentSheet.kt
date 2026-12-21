@@ -71,9 +71,11 @@ internal fun EditorialContentSheet(
         scrimColor = EditorialMenuTokens.SheetScrim,
         dragHandle = null,
         properties = DarkSheetProperties,
-        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top) },
+        // No top-inset padding: the sheet is capped below the top inset instead, so its height
+        // stays fixed while dragged (see `belowTopInset`).
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        AppViewport(Modifier.fillMaxWidth()) {
+        AppViewport(Modifier.fillMaxWidth().belowTopInset(WindowInsets.safeDrawing)) {
             EditorialContentFrame(tag, artwork, fallbackFirst, fallbackSecond,
                 Modifier.fillMaxWidth().padding(top = EditorialMenuTokens.SheetTop)
                     .editorialBackdropSource(LocalEditorialBackdrop.current), padNavigation = true) {
