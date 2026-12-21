@@ -180,6 +180,21 @@ measured dimensions at 360, 384, 390, 411 and 432 dp. Animate dismissal before d
 the accepted action. The ViewModels retain pending playlist sources and serialize playlist writes.
 Generic error dialogs remain in the base screen; the out-of-scope output menu still uses `AppDropdownMenu`.
 
+### Quality check sheet (`screen/quality/`, `viewmodel/quality/`)
+
+- "Verifica qualità" is the last row of the song ⋮ and album ⋯ menus (`TrackOptionsMenu`, album
+  callers pass `albumTracks`) and of the player ⋯ popover. The row is **hidden**, never disabled,
+  for DSD, lossy and unknown tracks and for albums without a verifiable track.
+- `QualityCheckSheetHost` gets `QualityCheckViewModel` with `hiltViewModel(key = "quality-check")`
+  and shows `QualityTrackSheetContent` / `QualityAlbumSheetContent` in an `EditorialContentSheet`
+  (its `AppViewport` is the only one). Opening the sheet starts the analysis; closing it does not
+  cancel. Content composables are stateless and take the UI model.
+- Menu rows read a per-row, read-only projection (`observeRowState(track)`,
+  `observeAlbumRowState(tracks)`) keyed on the row's own `Track`, so a row never shows another
+  target's state. This is the one deliberate exception to "state only through `uiState`".
+- Copy: "probabile", never "falso"; while `QualityConfidencePolicy.SHOW_PERCENT` is false the
+  confidence is a level word (Alta / Media / Bassa), never a percent. Colour never speaks alone.
+
 ### Library "Editorial" layout
 
 Reference: Claude Design artboards `project/Editorial.dc.html` (Panoramica) and

@@ -168,3 +168,38 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_androidexpert35_audiophilemusicplayer_data_playback_engine_audiophile_SueBridge_nativeDestroy(
     JNIEnv *, jclass, jlong) {}
 
+
+
+// ── NativeQualityAnalyzer stubs ──────────────────────────────────────────────
+// The quality check needs the FFmpeg decoder for its own session. Without it
+// nativeOpen returns 0 (no throw, per the JNI contract) and the last error
+// says why, so the Data layer reports a clean analysis failure.
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeOpen(
+    JNIEnv *, jclass, jstring) {
+    ALOGW("NativeQualityAnalyzer.nativeOpen: FFmpeg not bundled — analysis unavailable");
+    return 0L;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeConsumeLastError(
+    JNIEnv *env, jclass) {
+    return env->NewStringUTF("FFmpeg not bundled");
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeStep(
+    JNIEnv *, jclass, jlong, jint) { return -1; }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeSnapshot(
+    JNIEnv *, jclass, jlong, jbyteArray) { return -1; }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeResult(
+    JNIEnv *, jclass, jlong, jfloatArray, jbyteArray, jbyteArray) { return JNI_FALSE; }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_androidexpert35_audiophilemusicplayer_data_quality_NativeQualityAnalyzer_nativeClose(
+    JNIEnv *, jclass, jlong) {}

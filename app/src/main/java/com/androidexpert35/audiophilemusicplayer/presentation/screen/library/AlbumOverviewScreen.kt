@@ -317,6 +317,7 @@ private fun AlbumOverviewContent(
                 AlbumEditorialTopBar(
                     title = model.album?.title.orEmpty(),
                     album = model.album, albumDurationMs = model.tracks.sumOf { it.durationMs },
+                    albumTracks = model.tracks,
                     collapseFraction = topBarAlphaProvider,
                     onBack = { onEvent(AlbumOverviewUiEvent.NavigateBack) },
                     onPlayNext = { onEvent(AlbumOverviewUiEvent.PlayAlbumNext) },

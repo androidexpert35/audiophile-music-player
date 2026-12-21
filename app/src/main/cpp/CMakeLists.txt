@@ -17,9 +17,16 @@
 #   usb_timing_history.cpp     — bounded ISO timing history
 #   usb_timing_report.cpp      — selected session snapshots and JNI export
 #
+# Quality check (full build only):
+#   quality_analyzer.h/.cpp    — pure DSP spectral / bit-depth / DR analysis
+#                                (no FFmpeg, no JNI; host-tested in cpp/tests)
+#   quality_bridge.cpp         — JNI for NativeQualityAnalyzer.kt; opens its own
+#                                FfmpegAudioDecoder session, never playback's
+#   (the stub build exports the same JNI symbols from ffmpeg_bridge_stub.cpp)
+#
 # Two-mode build:
 #  - If app/src/main/jniLibs/<ABI>/libavformat.so exists, the full bridge
-#    (ffmpeg_bridge.cpp + sue_bridge.cpp + Step-15 files) is compiled.
+#    (ffmpeg_bridge.cpp + sue_bridge.cpp + Step-15 files + quality check) is compiled.
 #  - Otherwise, the stub (ffmpeg_bridge_stub.cpp) is compiled so the APK
 #    still assembles. Decoding will fail at runtime with a clear
 #    FFmpegDecoderException.
@@ -111,6 +118,8 @@ if(FFMPEG_AVAILABLE)
         ffmpeg_bridge.cpp
         ffmpeg_audio_decoder.cpp
         sue_bridge.cpp
+        quality_analyzer.cpp
+        quality_bridge.cpp
         ${AUDIPHILE_TRANSPORT_SOURCES}
     )
 

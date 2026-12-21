@@ -646,4 +646,141 @@
     <string name="volume_overlay_dsd_text">Regola il volume dal DAC</string>
     <string name="volume_overlay_state_usb">%1$d%%, %2$s</string>
     <string name="volume_overlay_state_system">%1$d%%</string>
+
+    <!-- Quality check (spectrum analysis of a track) -->
+    <string name="quality_check_action">Verifica qualità</string>
+    <string name="quality_check_hint">Spettro, lossless, hi-res</string>
+    <string name="quality_verdict_authentic">Lossless autentico</string>
+    <string name="quality_verdict_cd_source">Hi-res da sorgente CD</string>
+    <string name="quality_verdict_lossy">Probabile origine lossy</string>
+    <string name="quality_verdict_inconclusive">Inconcludente</string>
+    <string name="quality_confidence_label">fiducia</string>
+    <string name="quality_confidence_high">Alta</string>
+    <string name="quality_confidence_medium">Media</string>
+    <string name="quality_confidence_low">Bassa</string>
+    <string name="quality_progress_label">completato</string>
+    <string name="quality_tab_spectrogram">Spettrogramma</string>
+    <string name="quality_tab_average">Spettro medio</string>
+    <string name="quality_metric_bandwidth">Banda</string>
+    <string name="quality_metric_bits">Bit effettivi</string>
+    <string name="quality_metric_dr">Dynamic range</string>
+    <string name="quality_why">Perché</string>
+    <string name="quality_analyzing">Analisi in corso</string>
+    <string name="quality_analyzing_detail">Calcolo lo spettro…</string>
+    <string name="quality_keep_running">Puoi chiudere la sheet: l\'analisi continua e il risultato comparirà nel menu.</string>
+    <string name="quality_album_progress">Analizzo %1$d di %2$d</string>
+    <string name="quality_album_keep_running">puoi chiudere, l\'analisi continua</string>
+    <string name="quality_album_meta">%1$s · %2$d brani, %3$d verificabili</string>
+    <string name="quality_running">In corso</string>
+    <string name="quality_waiting">In attesa</string>
+    <string name="quality_not_verifiable">Non verificabile</string>
+    <string name="quality_error">Analisi non riuscita</string>
+    <string name="quality_error_unreadable">Il file non è leggibile o è stato spostato</string>
+    <string name="quality_error_failed">Non sono riuscito a completare l\'analisi</string>
+    <string name="quality_disclaimer">Stima euristica, non una certificazione</string>
+    <string name="quality_analyzed_on">Analizzato il %s</string>
+    <string name="quality_reanalyze">Rianalizza</string>
+    <string name="quality_reanalyze_album">Rianalizza album</string>
+    <string name="quality_cancel">Annulla</string>
+    <string name="quality_retry">Riprova</string>
+    <string name="quality_back">Indietro</string>
+    <string name="quality_verdict_sub_authentic">Hi-res vero: contenuto fino a %s kHz</string>
+    <string name="quality_verdict_sub_cd_source">File %1$d/%2$s, ma niente sopra 22 kHz: suona come un CD</string>
+    <string name="quality_verdict_sub_lossy">Taglio netto a %1$s kHz, tipico di %2$s</string>
+    <string name="quality_verdict_sub_lossy_unknown">Taglio netto a %s kHz, tipico di un encoder lossy</string>
+    <string name="quality_verdict_sub_inconclusive">Poca energia in alto: master vecchio o brano molto quieto</string>
+    <string name="quality_guess_mp3_128">un MP3 a ~128 kbps</string>
+    <string name="quality_guess_mp3_160">un MP3 a ~160 kbps</string>
+    <string name="quality_guess_mp3_192_256">un MP3 a ~192-256 kbps</string>
+    <string name="quality_guess_mp3_320_or_aac">un MP3 a 320 kbps o un AAC</string>
+    <string name="quality_word_yes">Sì:</string>
+    <string name="quality_word_suspect">Sospetto:</string>
+    <string name="quality_word_neutral">Neutro:</string>
+    <string name="quality_ev_content_above_22k">contenuto sopra 22 kHz in tutto il brano</string>
+    <string name="quality_ev_no_sharp_cutoff">nessun taglio netto nello spettro</string>
+    <string name="quality_ev_full_bit_depth">%d bit reali: i bit bassi non sono vuoti</string>
+    <string name="quality_ev_low_ultrasonic">poca energia sopra %s kHz, normale per molti microfoni</string>
+    <string name="quality_ev_low_ultrasonic_plain">poca energia sugli ultrasuoni, normale per molti microfoni</string>
+    <string name="quality_ev_sharp_cutoff">taglio netto a %s kHz in tutto il brano</string>
+    <string name="quality_ev_sharp_cutoff_plain">taglio netto in tutto il brano</string>
+    <string name="quality_ev_spectral_holes">buchi appena sotto %s kHz che cambiano nel tempo</string>
+    <string name="quality_ev_spectral_holes_plain">buchi vicino al taglio che cambiano nel tempo</string>
+    <string name="quality_ev_bit_depth_uninformative">file a %d bit: la profondità di bit non dice nulla</string>
+    <string name="quality_ev_no_content_above_22k">nessun contenuto sopra 22,05 kHz</string>
+    <string name="quality_ev_steep_anti_alias">filtro anti-aliasing ripido a %s kHz</string>
+    <string name="quality_ev_steep_anti_alias_plain">filtro anti-aliasing ripido vicino a 22 kHz</string>
+    <string name="quality_ev_padded_low_bits">i bit bassi sono vuoti: sorgente a %d bit</string>
+    <string name="quality_ev_padded_low_bits_plain">i bit bassi sono vuoti: sorgente a risoluzione inferiore</string>
+    <string name="quality_ev_gentle_rolloff">energia in calo da %s kHz, senza un taglio netto</string>
+    <string name="quality_ev_gentle_rolloff_plain">energia in calo graduale, senza un taglio netto</string>
+    <string name="quality_ev_no_encoder_holes">nessun buco tipico degli encoder</string>
+    <string name="quality_ev_quiet_track">brano molto quieto: pochi dati per decidere</string>
+    <string name="quality_ev_short_track">brano molto breve: pochi dati per decidere</string>
+    <string name="quality_chart_description_spectrogram">Spettrogramma: energia fino a %s kHz</string>
+    <string name="quality_chart_description_spectrogram_cut">Spettrogramma: tagliato di netto a %s kHz</string>
+    <string name="quality_chart_description_average">Spettro medio: livello costante fino a %s kHz</string>
+    <string name="quality_chart_description_average_cut">Spettro medio: livello costante, poi un crollo netto a %s kHz</string>
+    <string name="quality_chart_description_progress">Spettrogramma in costruzione, %d per cento completato</string>
+    <string name="quality_chart_missing">Ricostruisco lo spettrogramma…</string>
+    <string name="quality_chart_missing_description">Spettrogramma non ancora disponibile</string>
+    <string name="quality_progress_description">Avanzamento dell\'analisi</string>
+    <string name="quality_tab_row">Tipo di grafico</string>
+    <string name="quality_metric_dr_value">DR %d</string>
+    <string name="quality_value_khz">%s kHz</string>
+    <string name="quality_menu_row_verdict">%1$s · %2$s</string>
+    <string name="quality_menu_row_analysing">%1$s · %2$d%%</string>
+    <string name="quality_ev_full_bit_depth_plain">i bit bassi non sono vuoti: la profondità di bit è reale</string>
+    <string name="quality_ev_bit_depth_uninformative_plain">la profondità di bit non dice nulla per questo file</string>
+    <plurals name="quality_album_hint">
+        <item quantity="one">%d brano lossless da analizzare</item>
+        <item quantity="other">%d brani lossless da analizzare</item>
+    </plurals>
+
+    <!-- Quality check (album) -->
+    <string name="quality_album_row_verdict">%1$s · %2$d di %3$d brani</string>
+    <string name="quality_album_detail">%1$d%% · %2$s</string>
+    <string name="quality_album_row_open">Apri il dettaglio</string>
+    <string name="quality_album_row_cd">%1$s, %2$s. %3$s</string>
+    <string name="quality_album_row_cd_static">%1$s, %2$s</string>
+    <string name="quality_distribution_description">Distribuzione dei verdetti nell\'album</string>
+    <plurals name="quality_album_summary">
+        <item quantity="one">%1$d brano su %2$d</item>
+        <item quantity="other">%1$d brani su %2$d</item>
+    </plurals>
+    <plurals name="quality_album_exc_authentic">
+        <item quantity="one">%d autentico</item>
+        <item quantity="other">%d autentici</item>
+    </plurals>
+    <plurals name="quality_album_exc_cd_source">
+        <item quantity="one">%d da sorgente CD</item>
+        <item quantity="other">%d da sorgente CD</item>
+    </plurals>
+    <plurals name="quality_album_exc_lossy">
+        <item quantity="one">%d con probabile origine lossy</item>
+        <item quantity="other">%d con probabile origine lossy</item>
+    </plurals>
+    <plurals name="quality_album_exc_inconclusive">
+        <item quantity="one">%d inconcludente</item>
+        <item quantity="other">%d inconcludenti</item>
+    </plurals>
+    <plurals name="quality_legend_authentic">
+        <item quantity="one">%d autentico</item>
+        <item quantity="other">%d autentici</item>
+    </plurals>
+    <plurals name="quality_legend_cd_source">
+        <item quantity="one">%d sorgente CD</item>
+        <item quantity="other">%d sorgente CD</item>
+    </plurals>
+    <plurals name="quality_legend_lossy">
+        <item quantity="one">%d probabile lossy</item>
+        <item quantity="other">%d probabile lossy</item>
+    </plurals>
+    <plurals name="quality_legend_inconclusive">
+        <item quantity="one">%d inconcludente</item>
+        <item quantity="other">%d inconcludenti</item>
+    </plurals>
+    <plurals name="quality_legend_not_verifiable">
+        <item quantity="one">%d non verificabile</item>
+        <item quantity="other">%d non verificabili</item>
+    </plurals>
 </resources>

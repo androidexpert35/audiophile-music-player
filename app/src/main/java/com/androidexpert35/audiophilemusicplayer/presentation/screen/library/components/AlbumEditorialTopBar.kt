@@ -40,6 +40,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param onAddToQueue Append the album.
  * @param onAddToPlaylist Open the playlist picker.
  * @param modifier Optional modifier for the bar.
+ * @param albumTracks Tracks of [album], handed to the options menu for the album quality check.
  */
 @Composable
 internal fun AlbumEditorialTopBar(
@@ -52,6 +53,7 @@ internal fun AlbumEditorialTopBar(
     modifier: Modifier = Modifier,
     album: com.androidexpert35.audiophilemusicplayer.domain.model.track.Album? = null,
     albumDurationMs: Long = 0L,
+    albumTracks: List<com.androidexpert35.audiophilemusicplayer.domain.model.track.Track> = emptyList(),
 ) {
     val accent = MaterialTheme.colorScheme.onSurface
     Row(
@@ -83,7 +85,7 @@ internal fun AlbumEditorialTopBar(
                 .graphicsLayer { alpha = collapseFraction() },
         )
         TrackOptionsMenu(
-            album = album, albumDurationMs = albumDurationMs, title = title,
+            album = album, albumDurationMs = albumDurationMs, title = title, albumTracks = albumTracks,
             onPlayNext = onPlayNext,
             onAddToQueue = onAddToQueue,
             onAddToPlaylist = onAddToPlaylist,

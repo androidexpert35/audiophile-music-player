@@ -287,6 +287,24 @@ because `DecoderToRingBridge` deliberately never applies the volume multiply to 
 > expected to rebuild FFmpeg from pinned sources (audio-only config) so upstream
 > security patches are tracked. See `app/src/main/cpp/prebuilt/README.md`.
 
+### Quality check analyzer (not on the playback path)
+
+The "Verifica qualità" sheet measures lossless files offline; it never touches playback.
+- `quality_analyzer.h/.cpp`: pure DSP (no FFmpeg, no JNI, host-testable). In-file radix-2 real
+  FFT, Hann N = 4096, hop = N; features, 256×128 spectrogram, 512-point average. Deviations from
+  the spec (floor from the stopband, hole test outside the transition band, unknown-duration
+  column merging) are documented in the header.
+- `quality_bridge.cpp`: JNI for `data/quality/NativeQualityAnalyzer` — `nativeOpen`,
+  `nativeConsumeLastError`, `nativeStep`, `nativeSnapshot`, `nativeResult`, `nativeClose`.
+  Opens its **own** `FfmpegAudioDecoder` session, rejects DSD, reads the duration through a
+  separate demux-only context (pread on a dup'd fd, the decoder's offset never moves). Handles
+  are single-owner and validated; nothing throws through JNI; no paths in logs.
+- **Thread rule:** called only on the Data layer's single `@QualityAnalysisDispatcher` thread
+  (`THREAD_PRIORITY_BACKGROUND`). `FfmpegAudioDecoder::open` raises the caller to playback decode
+  priority and pins its affinity, so `nativeOpen` restores background priority and all-CPU
+  affinity right after opening.
+- `ffmpeg_bridge_stub.cpp` exports the same symbols and fails with "FFmpeg not bundled".
+
 ---
 
 ## Rules for native changes

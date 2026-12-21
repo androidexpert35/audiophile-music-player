@@ -13,6 +13,11 @@ Real, committed tests already cover representative logic — follow their style:
 - **ViewModels**: `LibraryViewModelTest`, `OnboardingViewModelTest`,
   `SettingsViewModelTest`.
 - **Use cases / repositories**: `PlaybackRepositoryImplTest`.
+- **Quality check**: `QualityClassifierTest`, `AlbumQualityAggregatorTest`,
+  `QualityEligibilityTest`, `QualityUseCasesTest` (Domain); `SpectrogramFileCacheTest`,
+  `QualityReportMapperTest`, `QualityAnalysisCoordinatorTest`, `QualityRepositoryImplTest`,
+  `Migration17To18Test` (Data); `QualityCheckViewModelTest`; androidTest
+  `QualityAnalyzerInstrumentedTest` and `QualityCheckSheetTest`.
 - **Pure logic**: `TrackArtistParserTest`, `SeekBarStateResolverTest`,
   `PlayerSignalLineFormatterTest`, `PlayerOutputRouteTest`, `PlayerTimeFormatterTest`,
   `TelemetryDialogMappersTest` (audio-details output verdict, hero format row and spec line,
@@ -139,6 +144,20 @@ sanitizer runtime add `-DAUDIPHILE_ENABLE_SANITIZERS=OFF` when configuring.
 cmake -S app/src/main/cpp/tests -B app/build/usb-host-tests
 cmake --build app/build/usb-host-tests --config Debug
 ctest --test-dir app/build/usb-host-tests -C Debug --output-on-failure
+```
+
+The suite includes `quality_analyzer_test` (quality check DSP: bandwidth, steepness, holes,
+padded bits, DR, silence, unknown duration, multichannel chunking). Without a host compiler,
+cross-compile the same `tests/` project with the NDK toolchain for `x86_64` and run it on the
+emulator with `LD_PRELOAD=libclang_rt.asan-x86_64-android.so` (UBSan vptr reports inside
+libc++ `<locale>`/`<ios>` are an NDK artifact).
+
+Quality check, instrumented (needs the full FFmpeg build and a device or emulator); it writes
+synthetic WAVs into `cacheDir`, asserts the four verdicts and logs the time for a 5-minute
+96 kHz/24-bit file under tag `QualityAnalyzerPerf`:
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.androidexpert35.audiophilemusicplayer.data.quality.QualityAnalyzerInstrumentedTest,com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityCheckSheetTest"
 ```
 
 For a physical comparison, keep the same phone, DAC, cable, file, gain and
