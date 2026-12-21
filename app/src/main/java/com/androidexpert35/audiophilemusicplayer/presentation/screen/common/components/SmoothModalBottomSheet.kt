@@ -24,9 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.DialogWindowProvider
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 
@@ -118,6 +121,35 @@ internal fun SmoothModalBottomSheet(
  */
 private fun Color.withWindowDim(dim: Float): Color =
     if (dim <= 0f) this else copy(alpha = 1f - (1f - alpha) * (1f - dim))
+
+/*
+ * Material wraps a modal sheet in `consumeWindowInsets` by its current offset, so inside the
+ * sheet any inset *padding* (including `contentWindowInsets`) shrinks while the sheet is
+ * dragged: a tall sheet then changes height or shifts its content under the finger and jumps.
+ * These modifiers read the raw inset in measure instead (`getTop` ignores consumption), so
+ * sheet geometry stays fixed during a drag. Pass `contentWindowInsets` without the top side.
+ */
+
+/** Caps the height at the incoming maximum less the top of [insets], so the sheet stops below it. */
+internal fun Modifier.belowTopInset(insets: WindowInsets): Modifier = layout { measurable, constraints ->
+    val topInsetPx = insets.getTop(this)
+    val capped = if (constraints.hasBoundedHeight) {
+        constraints.copy(maxHeight = (constraints.maxHeight - topInsetPx).coerceAtLeast(constraints.minHeight))
+    } else {
+        constraints
+    }
+    val placeable = measurable.measure(capped)
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** Pads the top by the raw top of [insets], for content drawn under the status bar. */
+internal fun Modifier.fixedTopInsetPadding(insets: WindowInsets): Modifier = layout { measurable, constraints ->
+    val top = insets.getTop(this)
+    val inner = constraints.offset(vertical = -top)
+    val placeable = measurable.measure(inner)
+    val height = constraints.constrainHeight(placeable.height + top)
+    layout(placeable.width, height) { placeable.place(0, top) }
+}
 
 /** Keeps system-bar icons light over sheets that are always dark, whatever the app theme. */
 @OptIn(ExperimentalMaterial3Api::class)

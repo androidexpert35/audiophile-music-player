@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -72,10 +71,8 @@ internal fun EditorialContentSheet(
         scrimColor = EditorialMenuTokens.SheetScrim,
         dragHandle = null,
         properties = DarkSheetProperties,
-        // Material consumes the top inset by the sheet's offset, so a top-inset padding shrinks
-        // as soon as a tall sheet is dragged: its height then changes under the finger, the
-        // expanded anchor moves and the sheet jumps while scrolling or swiping it closed. Keep
-        // the height fixed instead: no inset padding, and the sheet capped below the top inset.
+        // No top-inset padding: the sheet is capped below the top inset instead, so its height
+        // stays fixed while dragged (see `belowTopInset`).
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         AppViewport(Modifier.fillMaxWidth().belowTopInset(WindowInsets.safeDrawing)) {
@@ -86,22 +83,6 @@ internal fun EditorialContentSheet(
             }
         }
     }
-}
-
-/**
- * Caps the height at the incoming maximum less the top of [insets], so the sheet stops below it.
- * The inset is read in measure (like inset padding, so the first frame already has it) and raw:
- * `getTop` ignores the sheet's offset-based consumption, unlike inset padding modifiers.
- */
-private fun Modifier.belowTopInset(insets: WindowInsets): Modifier = layout { measurable, constraints ->
-    val topInsetPx = insets.getTop(this)
-    val capped = if (constraints.hasBoundedHeight) {
-        constraints.copy(maxHeight = (constraints.maxHeight - topInsetPx).coerceAtLeast(constraints.minHeight))
-    } else {
-        constraints
-    }
-    val placeable = measurable.measure(capped)
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** Draws the sheet background, handle and content independently of its window. */

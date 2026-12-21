@@ -457,7 +457,11 @@ in immediately.
   spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
   the spring at 1 px, so a dismissed sheet stops blocking touches at once. It also clears the
   platform window dim that Material's sheet window inherits from the dialog theme (folding its
-  amount into the scrim), because that dim outlived a swipe dismiss as a grey veil. Material3 1.5.0
+  amount into the scrim), because that dim outlived a swipe dismiss as a grey veil. Material
+  consumes the top inset inside a sheet by its offset, so inset padding there shrinks while the
+  sheet is dragged and the sheet jumps: sheets leave the top out of `contentWindowInsets` and use
+  `belowTopInset` (cap the height) or `fixedTopInsetPadding` (content under the status bar), which
+  read the raw inset in measure. Material3 1.5.0
   ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
   125 dp/s fling threshold. A sheet that wraps short content (the queue) passes
   `rememberSmoothSheetState(dismissDistance = MotionTokens.SwipeDismissShortSheetDistance)`,
