@@ -43,8 +43,8 @@ android {
         // ── Versioning (single source of truth) ──
         // Bump these three values for each release; versionCode is derived automatically.
         val major = 2
-        val minor = 0
-        val patch = 1
+        val minor = 1
+        val patch = 0
         // The +1 keeps 2.0.0 above its release candidate, which shipped as 20000.
         versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.1.3 → 20104
         versionName = "$major.$minor.$patch"
