@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direct USB DAC playback</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;800&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #6AE7D4; font-family: Roboto, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 1096px; width: 1080px; height: 8px; background: #0A0D14"></div><div aria-hidden="true" style="position: absolute; left: 535px; top: 780px; width: 10px; height: 270px; background: #0A0D14"></div><div aria-hidden="true" style="position: absolute; left: 508px; top: 812px; width: 64px; height: 84px; border-radius: 14px 14px 22px 22px; background: #0A0D14"></div><div aria-hidden="true" style="position: absolute; left: 520px; top: 796px; width: 40px; height: 20px; background: #8FA3A8"></div><div style="position: absolute; left: 676px; top: 856px; width: 324px; height: 108px; box-sizing: border-box; border: 4px dashed #14554C; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #0F463F"><span style="font-size: 32px; line-height: 38px; font-weight: 800">Android mixer</span><span style="font-size: 28px; line-height: 34px; font-weight: 500">bypassed</span></div><div style="position: absolute; left: 180px; top: -780px; width: 700px; height: 1556px; box-sizing: content-box; border: 10px solid #05070A; border-radius: 70px; background: #05070A; box-shadow: 0 0 0 2px rgba(255,255,255,0.16), 0 40px 90px rgba(0,0,0,0.38); overflow: hidden"><img src="screens/player_hires.png" alt="Now playing screen with the output set to USB DAC, bit-perfect" style="display: block; width: 700px; height: 1556px; border-radius: 60px"></div><div role="img" aria-label="USB DAC showing 192 kHz, 24 bit" style="position: absolute; left: 130px; top: 1030px; width: 820px; height: 320px; box-sizing: border-box; border-radius: 40px; background: #12161F; border: 3px solid #2C3442; box-shadow: 0 36px 70px rgba(4,40,36,0.4); padding: 44px; display: flex; align-items: center; gap: 40px">
+<div style="width: 420px; height: 226px; box-sizing: border-box; border-radius: 20px; background: #05070A; border: 2px solid #262D3A; padding: 26px 30px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; justify-content: space-between; align-items: center; font-family: 'Roboto Mono', monospace; font-size: 30px; line-height: 36px; color: #6AE7D4"><span>USB</span><span>PCM</span></div>
+<div style="display: flex; align-items: baseline; gap: 14px; color: #F4F7FF"><span style="font-size: 104px; line-height: 92px; font-weight: 800; letter-spacing: -4px">192</span><span style="font-size: 40px; line-height: 44px; font-weight: 500; color: #BCC6D8">kHz</span></div>
+<div style="font-family: 'Roboto Mono', monospace; font-size: 30px; line-height: 36px; color: #F0C96C">24 bit</div>
+</div>
+<div style="width: 170px; height: 170px; flex: none; box-sizing: border-box; border-radius: 50%; background: #1E2531; border: 6px solid #3A4456; position: relative"><div style="position: absolute; left: 75px; top: 12px; width: 8px; height: 40px; border-radius: 4px; background: #6AE7D4"></div></div>
+<div style="width: 62px; height: 62px; flex: none; box-sizing: border-box; border-radius: 50%; background: #05070A; border: 10px solid #4A5568"></div>
+</div><div style="position: absolute; left: 72px; top: 1490px; width: 936px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 104px; line-height: 104px; font-weight: 800; letter-spacing: -3.3px; color: #0A0D14">Past Android.<br>Into your DAC.</h1>
+<p style="margin: 0; font-size: 38px; line-height: 50px; font-weight: 500; color: #0F463F; text-wrap: pretty">A direct USB path that skips the system mixer.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

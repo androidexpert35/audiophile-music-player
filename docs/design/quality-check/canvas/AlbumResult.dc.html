@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Album, risultato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;family=Roboto+Mono:wght@100..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:940px;position:relative;overflow:hidden;background:#090B10;font-family:Roboto,Arial,sans-serif;color:#F4F7FF">
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(5,7,10,0.62)"></div>
+<div role="dialog" aria-label="Verifica qualità dell’album Night Sessions" style="position:absolute;left:0;top:64px;right:0;bottom:0;background:#090B10;border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,0.08)">
+<div aria-hidden="true" style="position:absolute;left:177px;top:10px;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.20)"></div>
+<p style="position:absolute;left:20px;top:33px;margin:0;font-size:13px;font-weight:600;line-height:15px;color:#6AE7D4">Verifica qualità</p>
+<p style="position:absolute;left:20px;top:50px;margin:0;font-size:32px;font-weight:800;letter-spacing:-0.9px;line-height:38px">Night Sessions</p>
+<button aria-label="Chiudi" style="position:absolute;left:326px;top:34px;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,0.12);background:rgba(30,36,48,0.55);color:#F4F7FF;padding:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<p style="position:absolute;left:20px;top:94px;margin:0;font-size:13px;line-height:16px;color:#BCC6D8">Aria Lenz · 9 brani, 8 verificabili</p>
+
+<div style="position:absolute;left:20px;top:124px;width:350px;height:96px;border-radius:22px;box-sizing:border-box;background:rgba(106,231,212,0.12);border:1px solid rgba(106,231,212,0.30)">
+<p style="position:absolute;left:18px;top:16px;width:230px;margin:0;font-size:19px;font-weight:800;letter-spacing:-0.4px;line-height:24px;color:#6AE7D4">Lossless autentico</p>
+<p style="position:absolute;left:18px;top:44px;width:228px;margin:0;font-size:13px;line-height:18px;color:#BCC6D8">7 brani su 8 · 1 con probabile origine lossy</p>
+<p style="position:absolute;left:246px;top:14px;width:86px;margin:0;text-align:right;font-size:32px;font-weight:800;letter-spacing:-0.9px;line-height:38px">93%</p>
+<p style="position:absolute;left:246px;top:54px;width:86px;margin:0;text-align:right;font-size:12px;line-height:14px;color:#BCC6D8">fiducia</p>
+</div>
+
+<div role="img" aria-label="7 brani autentici, 1 probabile lossy, 1 non verificabile" style="position:absolute;left:20px;top:236px;width:350px;height:8px;display:flex;gap:2px">
+<span style="flex:7;height:8px;border-radius:4px 0 0 4px;background:#6AE7D4"></span>
+<span style="flex:1;height:8px;background:#FF9E8A"></span>
+<span style="flex:1;height:8px;border-radius:0 4px 4px 0;background:#3A4150"></span>
+</div>
+<p style="position:absolute;left:20px;top:252px;width:350px;margin:0;font-size:12px;line-height:14px;color:#BCC6D8"><span style="color:#6AE7D4;font-weight:600">7 autentici</span> · <span style="color:#FF9E8A;font-weight:600">1 probabile lossy</span> · 1 non verificabile</p>
+
+<ul style="position:absolute;left:20px;top:284px;width:350px;margin:0;padding:0;list-style:none">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<li style="position:relative;height:56px;border-top:1px solid rgba(255,255,255,0.06)">
+<sc-if value="{{r.tappable}}" hint-placeholder-val="{{ true }}">
+<a href="#" aria-label="{{r.aria}}" style="position:absolute;inset:0;text-decoration:none;color:#F4F7FF">
+<span style="position:absolute;left:0;top:19px;width:22px;font-family:'Roboto Mono',monospace;font-size:12px;line-height:14px;color:#9EA7B8">{{r.n}}</span>
+<span style="position:absolute;left:30px;top:9px;font-size:15px;font-weight:600;line-height:18px">{{r.title}}</span>
+<span style="{{r.subStyle}}">{{r.sub}}</span>
+<svg style="position:absolute;right:4px;top:20px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</sc-if>
+<sc-if value="{{r.locked}}" hint-placeholder-val="{{ false }}">
+<span style="position:absolute;left:0;top:19px;width:22px;font-family:'Roboto Mono',monospace;font-size:12px;line-height:14px;color:#9EA7B8">{{r.n}}</span>
+<span style="position:absolute;left:30px;top:9px;font-size:15px;font-weight:600;line-height:18px;color:#BCC6D8">{{r.title}}</span>
+<span style="{{r.subStyle}}">{{r.sub}}</span>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+
+<p style="position:absolute;left:20px;top:806px;width:350px;margin:0;font-size:12px;line-height:18px;color:#9EA7B8">Stima euristica, non una certificazione<br>Analizzato il 21 dic · <a href="#" style="color:#6AE7D4;font-weight:600;text-decoration:none">Rianalizza album</a></p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":940}}'>
+class Component extends DCLogic {
+renderVals() {
+const C = { ok: '#6AE7D4', bad: '#FF9E8A', neutral: '#9EA7B8' };
+const rows = [
+['1', 'Overture for Neon', 'ok', 'Lossless autentico · 95%'],
+['2', 'Nocturne in Blue', 'ok', 'Lossless autentico · 93%'],
+['3', 'Blue Hour', 'ok', 'Lossless autentico · 94%'],
+['4', 'Streetlamp Waltz', 'ok', 'Lossless autentico · 92%'],
+['5', 'Glass Harbor', 'ok', 'Lossless autentico · 96%'],
+['6', 'Midnight Ferry', 'ok', 'Lossless autentico · 90%'],
+['7', 'Copper Rain', 'bad', 'Probabile origine lossy · 78%'],
+['8', 'Last Tram', 'ok', 'Lossless autentico · 94%'],
+['9', 'Afterglow (demo)', 'neutral', 'Non verificabile · MP3']
+];
+return {
+rows: rows.map((r) => ({
+n: r[0], title: r[1], sub: r[3],
+tappable: r[2] !== 'neutral',
+locked: r[2] === 'neutral',
+aria: r[1] + ', ' + r[3] + '. Apri il dettaglio',
+subStyle: 'position:absolute;left:30px;top:30px;font-size:12px;line-height:14px;font-weight:600;color:' + C[r[2]]
+}))
+};
+}
+}
+</script>
+</body>
+</html>

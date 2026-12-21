@@ -112,6 +112,10 @@ dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
+- Tapping the tab that is already open does not navigate: `AppShellViewModel` emits
+  `AppShellUiEffect.DestinationReselected` and `AppShell` republishes it through
+  `LocalShellReselections` (a `Flow<BottomNavDestination>`); a tab's root screen filters
+  for its own destination (Search uses it to open the keyboard).
 - The Editorial panel uses a translucent 30 dp frosted surface, a 60 dp mini-player row
   and a 56 dp icon-only tab row, all measured by `ShellEditorialTokens`. The mini-player
   shows indexed quality text and compact format details. The teal play/pause button and
@@ -157,8 +161,10 @@ leaves the saved order lost until the next settings edit. It patches `UIState.da
 
 - `EditorialPanelSheet` hosts compact floating options and playlist/queue confirmations.
 - `EditorialPopover` anchors sort and player destination menus to screen-space trigger bounds.
-- `EditorialContentSheet` hosts the playlist picker, playback queue and DSP explanation sheets with
-  the shared `EditorialArtworkWash`.
+- `EditorialContentSheet` hosts the playlist picker, playback queue, DSP explanation and quality-check sheets with
+  the shared `EditorialArtworkWash`. It applies no top-inset padding (Material consumes that inset
+  by the sheet's offset, so a tall sheet would change height and jump while dragged) and caps its
+  height below the raw top inset instead.
 - Panels and popovers share the bottom panel's glass through `frostedSurface`. Because each menu is
   its own window, `AppNavigator` provides `LocalEditorialBackdrop`: `editorialBackdropSource` captures
   the app (and any open `EditorialContentSheet`) only while a menu is sampling it, in screen space.
@@ -175,6 +181,21 @@ Keep the content frame independent of the window so `EditorialMenuGeometryTest` 
 measured dimensions at 360, 384, 390, 411 and 432 dp. Animate dismissal before dispatching
 the accepted action. The ViewModels retain pending playlist sources and serialize playlist writes.
 Generic error dialogs remain in the base screen; the out-of-scope output menu still uses `AppDropdownMenu`.
+
+### Quality check sheet (`screen/quality/`, `viewmodel/quality/`)
+
+- "Verifica qualità" is the last row of the song ⋮ and album ⋯ menus (`TrackOptionsMenu`, album
+  callers pass `albumTracks`) and of the player ⋯ popover. The row is **hidden**, never disabled,
+  for DSD, lossy and unknown tracks and for albums without a verifiable track.
+- `QualityCheckSheetHost` gets `QualityCheckViewModel` with `hiltViewModel(key = "quality-check")`
+  and shows `QualityTrackSheetContent` / `QualityAlbumSheetContent` in an `EditorialContentSheet`
+  (its `AppViewport` is the only one). Opening the sheet starts the analysis; closing it does not
+  cancel. Content composables are stateless and take the UI model.
+- Menu rows read a per-row, read-only projection (`observeRowState(track)`,
+  `observeAlbumRowState(tracks)`) keyed on the row's own `Track`, so a row never shows another
+  target's state. This is the one deliberate exception to "state only through `uiState`".
+- Copy: "probabile", never "falso"; while `QualityConfidencePolicy.SHOW_PERCENT` is false the
+  confidence is a level word (Alta / Media / Bassa), never a percent. Colour never speaks alone.
 
 ### Library "Editorial" layout
 
@@ -229,7 +250,8 @@ Reference: `docs/design/search-editorial/` (idle, results and no-results mockups
 `SearchScreen` applies the 390 dp viewport once; `SearchPage` draws one `LazyColumn` inside it.
 
 - The title and `SearchInputBar` (a `BasicTextField` pill) scroll with the content. The keyboard
-  opens only on a tap; the Search key, a finger drag and opening a result close it, the clear
+  opens only on a tap, or when the Search tab is tapped again while open (the list returns
+  to the top and the field takes the focus); the Search key, a finger drag and opening a result close it, the clear
   cross keeps the focus. A new query returns the list to the top.
 - **Idle:** up to three recent items and the genre tiles. **Results:** artists, album covers,
   `EditorialTrackRow` without menu actions (no ⋮ is drawn). While the library loads only the
@@ -433,7 +455,13 @@ in immediately.
   `PlayerSnapBackStiffness`. Modal sheets use `SmoothModalBottomSheet`
   (`screen/common/components/`) instead of a bare `ModalBottomSheet`: it gives the sheet that
   spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
-  the spring at 1 px, so a dismissed sheet stops blocking touches at once. Material3 1.5.0
+  the spring at 1 px, so a dismissed sheet stops blocking touches at once. It also clears the
+  platform window dim that Material's sheet window inherits from the dialog theme (folding its
+  amount into the scrim), because that dim outlived a swipe dismiss as a grey veil. Material
+  consumes the top inset inside a sheet by its offset, so inset padding there shrinks while the
+  sheet is dragged and the sheet jumps: sheets leave the top out of `contentWindowInsets` and use
+  `belowTopInset` (cap the height) or `fixedTopInsetPadding` (content under the status bar), which
+  read the raw inset in measure. Material3 1.5.0
   ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
   125 dp/s fling threshold. A sheet that wraps short content (the queue) passes
   `rememberSmoothSheetState(dismissDistance = MotionTokens.SwipeDismissShortSheetDistance)`,
@@ -461,8 +489,9 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
 
 - `PlayerDragHandle`, then `PlayerHeader`: chevron (closes the sheet through
   `onDismissRequest`), "From the album" + album title (hidden when blank), and a "more"
-  menu with Go to album and Go to artist (one entry per artist when the credit names
-  several).
+  menu with Go to album (album cover) and Go to artist (one entry per artist when the
+  credit names several, each with the artist photo from `PlayerViewModel.artistImagesFlow`,
+  resolved through `GetArtistImageUseCase` and kept out of `PlayerUiModel`).
 - `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
   element: a square that takes the leftover height, so short screens and large font
   scales shrink the artwork before any text or control. Spare height opens above the

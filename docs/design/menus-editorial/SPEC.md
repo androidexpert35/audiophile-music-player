@@ -146,7 +146,8 @@ song, or the album (title, artist, artwork, song count, duration).
 - Tiles, in order: Prossimo, In coda, Playlist. One per non-null callback, equal widths, gap 8 (playlist
   detail has two). Fill `#F4F7FF` 7 %, icon teal. Spoken label = the existing full sentence
   (`track_play_next_action`, `track_add_to_queue_action`, `playlist_add_track_action`).
-- Rows "Vai all'album" and "Vai all'artista" with the real name under them; omitted when null. No rows →
+- Rows "Vai all'album" and "Vai all'artista" with the real name under them, 4 apart when both show
+  (`OptionNavGap`); omitted when null. No rows →
   the panel ends after the tiles, as in `album-options`.
 - Tiles and rows: hide the panel, then run the action once, so two modal windows never overlap.
 
@@ -192,8 +193,10 @@ row and compose the window only while it is open: list scrolling must not get sl
 
 ## 6. Player "go to" (`player-go-to`)
 Popover width 276 from the ⋯ of `PlayerHeader`; trigger when open: circle `#F4F7FF` 12 %, teal dots. Row 60:
-album cover 44 + title + "Vai all'album"; hairline; one row per name in `artistChoices`, person icon in a
-44 circle, name + "Vai all'artista". Album row and hairline only if `canOpenAlbum`. Events unchanged.
+album cover 44 + title + "Vai all'album"; hairline with 10 above and below (`GoToDividerGap`); one row per
+name in `artistChoices`, 4 apart (`GoToRowGap`): the artist photo in a 44 circle (person icon until it loads
+or when there is none), name + "Vai all'artista". Album row and hairline only if `canOpenAlbum`. Events
+unchanged.
 
 ## 7. Queue (`queue`, `queue-edit`, `queue-clear`)
 Restyle of `PlaybackQueueSheet`; all behaviour stays (reorder, scroll to current, clear, select).

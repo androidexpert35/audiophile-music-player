@@ -43,10 +43,11 @@ android {
         // ── Versioning (single source of truth) ──
         // Bump these three values for each release; versionCode is derived automatically.
         val major = 2
-        val minor = 0
-        val patch = 0
-        // The +1 keeps 2.0.0 above its release candidate, which shipped as 20000.
-        versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.1.3 → 20104
+        val minor = 1
+        val patch = 1
+        // The +1 keeps a final release above its release candidate. For a candidate drop the +1
+        // and add the -RC suffix (2.1.1-RC → 20101, 2.1.1 → 20102).
+        versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.1.1 → 20102
         versionName = "$major.$minor.$patch"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

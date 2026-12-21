@@ -41,6 +41,46 @@ subscription, no premium tier, no ads. Built by [an audiophile, for audiophiles]
 
 ---
 
+## Is your lossless really lossless?
+
+<p align="center">
+  <img src="docs/design/play-store/quality-hero.png" width="100%" alt="Three FLAC files and their spectrograms: one genuine with content up to 42.75 kHz, one hi-res file with nothing above 22 kHz, one cut sharply at 16.82 kHz" />
+</p>
+
+A `.flac` extension says how a file is packed, not where the music came from. A CD can be
+upsampled and sold as 24/96, and an MP3 can be saved again as FLAC. The label still says
+hi-res or lossless; the missing sound does not come back.
+
+**Quality check** decodes the entire track on your phone, draws its spectrogram and tells
+you what it found, with the evidence next to the verdict.
+
+<p align="center">
+  <img src="docs/design/play-store/8-quality-track.png" width="36%" alt="A 24/96 FLAC reported as hi-res from a CD source" />
+  <img src="docs/design/play-store/9-quality-album.png" width="36%" alt="Album quality check with one verdict per track" />
+</p>
+
+| Verdict | What it means |
+|---|---|
+| 🟢 **Genuine lossless** | The spectrum and bit depth match what the file claims |
+| 🟡 **Hi-res from a CD source** | A hi-res container with CD-quality audio inside |
+| 🔴 **Likely lossy source** | The sharp cutoff an MP3 or AAC encoder leaves behind |
+| ⚪ **Inconclusive** | Not enough evidence, so the app doesn't guess |
+
+- **See it yourself:** full-track spectrogram and average spectrum.
+- **Measured, not read from tags:** real bandwidth, effective bits and dynamic range.
+- **Every verdict explains itself:** open *Why* to read the evidence.
+- **One track or a whole album**, analysed in the background.
+- **Nothing is uploaded:** the analysis runs entirely on the device.
+
+**Try it:** open the ⋮ menu of a song or album and tap **Quality check**. It works with
+FLAC, ALAC, WAV, AIFF and WMA Lossless.
+
+The verdict is a heuristic estimate, not a certification: an old or dark recording can
+have little treble and still be genuine. That is why you always get the spectrogram too.
+[How it works →](docs/FEATURES.md#9-quality-check--is-the-file-what-it-claims)
+
+---
+
 ## Screenshots
 
 <p align="center">
@@ -60,6 +100,7 @@ subscription, no premium tier, no ads. Built by [an audiophile, for audiophiles]
 
 ## Table of contents
 
+- [Is your lossless really lossless?](#is-your-lossless-really-lossless)
 - [Screenshots](#screenshots)
 - [Why this is different](#why-this-is-different)
 - [Highlights](#highlights)
@@ -94,6 +135,9 @@ Read the full technical breakdown in **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ## Highlights
 
+- 🔬 **Quality check** — finds hi-res files made from a CD and lossless files that likely
+  came from an MP3, with the spectrogram to prove it, for one track or a whole album.
+  [See it above ↑](#is-your-lossless-really-lossless)
 - 🎯 **Dual playback engine** — a battery-friendly ExoPlayer engine for everyday
   listening, and a custom **FFmpeg (JNI) decoder** engine for bit-perfect / hi-res /
   DSD playback, hot-swappable without losing your place in the track.

@@ -56,6 +56,8 @@ internal object EditorialMenuTokens {
     val OptionHeaderGap = 14.dp
     val OptionSmallGap = 6.dp
     val OptionTrackGap = 8.dp
+    /** Air between stacked "Go to album" / "Go to artist" rows. */
+    val OptionNavGap = 4.dp
     val OptionCover = 60.dp
     val OptionCoverRadius = 12.dp
     val OptionTileHeight = 76.dp
@@ -120,6 +122,10 @@ internal object EditorialMenuTokens {
     val GoToWidth = 276.dp
     val GoToRow = 60.dp
     val GoToCover = 44.dp
+    /** Space above and below the hairline between the album and the artist rows. */
+    val GoToDividerGap = 10.dp
+    /** Space between consecutive artist rows of a multi-artist credit. */
+    val GoToRowGap = 4.dp
     val QueueRow = 62.dp
     val QueueCover = 46.dp
     val QueueCorner = 14.dp

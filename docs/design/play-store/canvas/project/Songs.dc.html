@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Songs by quality</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;800&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #E3ECEA; font-family: Roboto, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 1096px; width: 540px; height: 8px; background: #0E5A5C"></div><div aria-hidden="true" style="position: absolute; left: 44px; top: 1074px; width: 36px; height: 36px; border: 8px solid #0E5A5C; border-radius: 50%; background: #E3ECEA"></div><div style="position: absolute; left: 72px; top: 84px; width: 936px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 100px; line-height: 100px; font-weight: 800; letter-spacing: -3.2px; color: #0A0D14">Every format,<br>one library.</h1>
+<p style="margin: 0; font-size: 38px; line-height: 50px; font-weight: 500; color: #33433F; text-wrap: pretty">Filter by Hi-Res, DSD, lossless or lossy.</p>
+</div><div style="position: absolute; left: 120px; top: 420px; width: 820px; height: 1822px; box-sizing: content-box; border: 10px solid #05070A; border-radius: 80px; background: #05070A; box-shadow: 0 0 0 2px rgba(255,255,255,0.16), 0 40px 90px rgba(0,0,0,0.38); overflow: hidden"><img src="screens/songs.png" alt="Songs list with quality filters" style="display: block; width: 820px; height: 1822px; border-radius: 70px"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

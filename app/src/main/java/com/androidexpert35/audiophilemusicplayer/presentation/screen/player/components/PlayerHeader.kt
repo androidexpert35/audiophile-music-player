@@ -49,7 +49,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.quality.QualityEligibility
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.extractNavigableArtistNames
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityCheckSheetHost
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.QualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rememberQualityMenuRowStyle
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppDropdownMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
@@ -70,6 +76,12 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  * @param onDismiss Callback closing the player sheet.
  * @param onEvent Callback emitting the navigation intents.
  * @param modifier Optional [Modifier] for the 48 dp-tall row.
+ * @param artwork Cover of the current album, drawn in the "Go to album" row.
+ * @param artistImages Photos of the credited artists keyed by navigable name, drawn in
+ *   their "Go to artist" rows; an artist without one keeps the person placeholder. Called
+ *   only while the menu is open, so a caller collecting a flow there subscribes only then.
+ * @param track Current track; when its file can be quality-checked (lossless, not DSD) the menu
+ *   gains a "Verifica qualità" row that opens the quality sheet.
  */
 @Composable
 internal fun PlayerHeader(
@@ -80,6 +92,8 @@ internal fun PlayerHeader(
     onEvent: (PlayerUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     artwork: Any? = null,
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() },
+    track: Track? = null,
 ) {
     // Splitting the artist credit is O(n): once per credit, not per recomposition.
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
@@ -87,6 +101,8 @@ internal fun PlayerHeader(
     var menuExpanded by remember { mutableStateOf(false) }
     val menuProgress = remember { Animatable(0f) }
     var anchor by remember { mutableStateOf(Rect.Zero) }
+    var qualityTarget by remember { mutableStateOf<QualityTarget?>(null) }
+    val verifiableTrack = track?.takeIf { QualityEligibility.isVerifiable(it) }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -148,7 +164,7 @@ internal fun PlayerHeader(
         }) {
             PlayerIconButton(onClick = { menuExpanded = true },
                 contentDescription = stringResource(R.string.cd_player_more_actions),
-                enabled = canOpenAlbum || artistChoices.isNotEmpty()) {
+                enabled = canOpenAlbum || artistChoices.isNotEmpty() || verifiableTrack != null) {
                 Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),
                     tint = AudiophileOnSurface)
             }
@@ -160,24 +176,37 @@ internal fun PlayerHeader(
                         Icon(Icons.Rounded.MoreHoriz,null,Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),tint=lerp(AudiophileOnSurface, AudiophilePrimary, menuProgress.value))
                     }
                 }) { close ->
-                PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork,
+                PlayerGoToContent(albumTitle, canOpenAlbum, artistChoices, artwork, artistImages(),
                     { close { onEvent(PlayerUiEvent.NavigateToAlbum(albumId)) } },
-                    { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } })
+                    { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } },
+                    qualityRow = verifiableTrack?.let { rememberQualityMenuRowStyle(it) },
+                    onQuality = verifiableTrack?.let { source -> { close { qualityTarget = QualityTarget.OfTrack(source) } } })
             }
         }
+        // The popover has finished its own close animation before the sheet opens.
+        qualityTarget?.let { source -> QualityCheckSheetHost(source) { qualityTarget = null } }
     }
 }
 
 /** Displays the currently available navigation destinations. */
 @Composable
 internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artistChoices: List<String>, artwork: Any?,
-    onAlbum: () -> Unit, onArtist: (String) -> Unit) {
+    artistImages: Map<String, String>, onAlbum: () -> Unit, onArtist: (String) -> Unit,
+    qualityRow: QualityMenuRowStyle? = null, onQuality: (() -> Unit)? = null) {
     if (canOpenAlbum) {
         DestinationRow(albumTitle, stringResource(R.string.track_go_to_album_action), true, artwork, onAlbum)
-        if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=6.dp,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
+        if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
     }
-    artistChoices.forEach { artist ->
-        DestinationRow(artist, stringResource(R.string.track_go_to_artist_action),false,null,{onArtist(artist)})
+    artistChoices.forEachIndexed { index, artist ->
+        if (index > 0) Spacer(Modifier.height(EditorialMenuTokens.GoToRowGap))
+        DestinationRow(artist, stringResource(R.string.track_go_to_artist_action), false, artistImages[artist], { onArtist(artist) })
+    }
+    if (qualityRow != null && onQuality != null) {
+        if (canOpenAlbum || artistChoices.isNotEmpty()) {
+            HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
+        }
+        OptionNavigationRow(EditorialMenuIcons.Spectrum, stringResource(R.string.quality_check_action), qualityRow.subtitle, onQuality,
+            valueColor = qualityRow.color, valueWeight = qualityRow.weight, valueMaxLines = 2)
     }
 }
 
@@ -189,7 +218,8 @@ private fun DestinationRow(name: String, caption: String, album: Boolean, artwor
         Box(Modifier.size(t.GoToCover).then(if (album) Modifier.testTag("editorial-cover:$name") else Modifier).clip(if(album) RoundedCornerShape(10.dp) else CircleShape)
             .background(AudiophileSurfaceContainer),contentAlignment=Alignment.Center) {
             Icon(if(album) EditorialMenuIcons.Album else EditorialMenuIcons.Person,null,Modifier.size(20.dp),tint=AudiophileOnSurfaceVariant)
-            if(album && artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+            // Album cover or artist photo; until it loads (or when there is none) the icon shows.
+            if(artwork!=null) AsyncImage(artwork,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         }
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Text(name,style=editorialMenuTextStyle(15.sp,18.sp,FontWeight.SemiBold),color=AudiophileOnSurface,maxLines=1,overflow=TextOverflow.Ellipsis)

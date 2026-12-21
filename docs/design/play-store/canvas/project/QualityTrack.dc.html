@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quality check: track</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;800&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #FF9E8A; font-family: Roboto, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 1096px; width: 1080px; height: 8px; background: #0A0D14"></div><div style="position: absolute; left: 72px; top: 84px; width: 936px; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: 100px; line-height: 100px; font-weight: 800; letter-spacing: -3.2px; color: #0A0D14">Hi-res label.<br>CD inside.</h1>
+<p style="margin: 0; font-size: 38px; line-height: 50px; font-weight: 500; color: #4A1D12; text-wrap: pretty">The spectrum shows what the file really holds.</p>
+</div><div style="position: absolute; left: 100px; top: 400px; width: 860px; height: 1911px; box-sizing: content-box; border: 10px solid #05070A; border-radius: 83px; background: #05070A; box-shadow: 0 0 0 2px rgba(255,255,255,0.16), 0 40px 90px rgba(0,0,0,0.38); overflow: hidden"><img src="screens/quality_cd_source.png" alt="Quality check: a 24/96 FLAC with nothing above 22 kHz, reported as hi-res from a CD source" style="display: block; width: 860px; height: 1911px; border-radius: 73px"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

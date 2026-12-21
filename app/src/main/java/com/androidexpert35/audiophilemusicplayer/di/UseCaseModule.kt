@@ -9,6 +9,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.repository.MusicReposito
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackPersistenceRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaylistRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.QualityRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentSearchRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentlyPlayedRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RemoteImageRepository
@@ -54,6 +55,12 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PausePlaybackUse
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayNextUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTrackUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTracksNextUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.CancelQualityCheckUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.LoadSpectrogramUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityReportUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityReportsUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityRunUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.StartQualityCheckUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentSearchUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RecordRecentlyPlayedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.RefreshUsbAudioDevicesUseCase
@@ -667,4 +674,45 @@ object UseCaseModule {
     ): SetHiResRemasterEnabledUseCase =
         SetHiResRemasterEnabledUseCase(settingsRepository)
 
+    /** Provides [ObserveQualityReportUseCase] backed by [QualityRepository]: observes the valid stored quality report of one track. */
+    @Provides
+    fun provideObserveQualityReportUseCase(
+        qualityRepository: QualityRepository
+    ): ObserveQualityReportUseCase =
+        ObserveQualityReportUseCase(qualityRepository)
+
+    /** Provides [ObserveQualityReportsUseCase] backed by [QualityRepository]: observes the valid stored quality reports of a set of tracks (an album). */
+    @Provides
+    fun provideObserveQualityReportsUseCase(
+        qualityRepository: QualityRepository
+    ): ObserveQualityReportsUseCase =
+        ObserveQualityReportsUseCase(qualityRepository)
+
+    /** Provides [ObserveQualityRunUseCase] backed by [QualityRepository]: observes the background quality analysis. */
+    @Provides
+    fun provideObserveQualityRunUseCase(
+        qualityRepository: QualityRepository
+    ): ObserveQualityRunUseCase =
+        ObserveQualityRunUseCase(qualityRepository)
+
+    /** Provides [StartQualityCheckUseCase] backed by [QualityRepository]: queues quality checks for a track or an album. */
+    @Provides
+    fun provideStartQualityCheckUseCase(
+        qualityRepository: QualityRepository
+    ): StartQualityCheckUseCase =
+        StartQualityCheckUseCase(qualityRepository)
+
+    /** Provides [CancelQualityCheckUseCase] backed by [QualityRepository]: cancels the running quality check and clears its queue. */
+    @Provides
+    fun provideCancelQualityCheckUseCase(
+        qualityRepository: QualityRepository
+    ): CancelQualityCheckUseCase =
+        CancelQualityCheckUseCase(qualityRepository)
+
+    /** Provides [LoadSpectrogramUseCase] backed by [QualityRepository]: loads the cached spectrogram of an analysed track. */
+    @Provides
+    fun provideLoadSpectrogramUseCase(
+        qualityRepository: QualityRepository
+    ): LoadSpectrogramUseCase =
+        LoadSpectrogramUseCase(qualityRepository)
 }

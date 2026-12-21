@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Sheet Verifica qualità</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;family=Roboto+Mono:wght@100..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(5,7,10,0.62)"></div>
+
+<div role="dialog" aria-label="Verifica qualità di Blue Hour" style="position:absolute;left:0;top:64px;right:0;bottom:0;background:#090B10;border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,0.08)">
+<div aria-hidden="true" style="position:absolute;left:177px;top:10px;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.20)"></div>
+<p style="position:absolute;left:20px;top:33px;margin:0;font-size:13px;font-weight:600;line-height:15px;color:#6AE7D4">Verifica qualità</p>
+<p style="position:absolute;left:20px;top:50px;margin:0;font-size:32px;font-weight:800;letter-spacing:-0.9px;line-height:38px;color:#F4F7FF">{{titleText}}</p>
+<button aria-label="{{closeLabel}}" style="position:absolute;left:326px;top:34px;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,0.12);background:rgba(30,36,48,0.55);color:#F4F7FF;padding:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<p style="position:absolute;left:20px;top:94px;margin:0;font-size:13px;line-height:16px;color:#BCC6D8">Aria Lenz · <span style="font-family:'Roboto Mono',monospace;font-size:12px">{{formatText}}</span></p>
+
+<div style="{{cardStyle}}">
+<p style="position:absolute;left:18px;top:16px;width:240px;margin:0;font-size:19px;font-weight:800;letter-spacing:-0.4px;line-height:24px;color:{{accent}}">{{verdict}}</p>
+<p style="position:absolute;left:18px;top:44px;width:228px;margin:0;font-size:13px;line-height:18px;color:#BCC6D8">{{verdictSub}}</p>
+<p style="position:absolute;left:246px;top:14px;width:86px;margin:0;text-align:right;font-size:32px;font-weight:800;letter-spacing:-0.9px;line-height:38px;color:#F4F7FF">{{pct}}</p>
+<p style="position:absolute;left:246px;top:54px;width:86px;margin:0;text-align:right;font-size:12px;line-height:14px;color:#BCC6D8">{{pctLabel}}</p>
+<sc-if value="{{isAnalyzing}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position:absolute;left:18px;top:80px;width:314px;height:4px;border-radius:2px;background:rgba(244,247,255,0.12)"></div>
+<div role="progressbar" aria-label="Avanzamento analisi" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" style="position:absolute;left:18px;top:80px;width:132px;height:4px;border-radius:2px;background:#6AE7D4"></div>
+</sc-if>
+</div>
+
+<sc-if value="{{showBody}}" hint-placeholder-val="{{ true }}">
+<div role="tablist" aria-label="Vista" style="position:absolute;left:20px;top:236px;width:350px;height:36px;border-radius:18px;background:rgba(244,247,255,0.07)">
+<button role="tab" aria-selected="{{specSelected}}" style="{{tabSpecStyle}}">Spettrogramma</button>
+<button role="tab" aria-selected="{{avgSelected}}" style="{{tabAvgStyle}}">Spettro medio</button>
+</div>
+
+<div style="position:absolute;left:20px;top:288px;width:350px;height:180px;border-radius:14px;overflow:hidden;background:#0B0E14;border:1px solid rgba(255,255,255,0.08);box-sizing:border-box">
+<sc-if value="{{showImage}}" hint-placeholder-val="{{ true }}">
+<div style="{{imgClipStyle}}"><img src="{{imgSrc}}" alt="{{imgAlt}}" style="position:absolute;left:0;top:0;width:348px;height:178px;object-fit:cover;opacity:{{imgOpacity}}"></div>
+</sc-if>
+<sc-if value="{{isAnalyzing}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position:absolute;left:146px;top:0;width:2px;height:178px;background:#F4F7FF"></div>
+</sc-if>
+<sc-if value="{{isAverage}}" hint-placeholder-val="{{ false }}">
+<svg role="img" aria-label="Spettro medio: livello costante fino a 16 kHz, poi un crollo netto" width="348" height="178" viewBox="0 0 348 178" style="position:absolute;left:0;top:0">
+<path d="M0 44.5H348M0 89H348M0 133.5H348" stroke="rgba(255,255,255,0.06)" stroke-width="1"></path>
+<path d="M0 28 C40 34 80 44 120 52 C160 60 200 68 236 74 L250 78 L253 172 L348 172 L348 178 L0 178 Z" fill="rgba(106,231,212,0.16)"></path>
+<path d="M0 28 C40 34 80 44 120 52 C160 60 200 68 236 74 L250 78 L253 172 L348 172" fill="none" stroke="#6AE7D4" stroke-width="2"></path>
+<path d="M252 0V178" stroke="#F0C96C" stroke-width="1.5" stroke-dasharray="5 4"></path>
+</svg>
+<p style="position:absolute;left:8px;top:6px;margin:0;font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#9EA7B8">0 dB</p>
+<p style="position:absolute;left:8px;top:156px;margin:0;font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#9EA7B8">−120</p>
+<p style="position:absolute;left:258px;top:8px;margin:0;padding:1px 5px;border-radius:4px;background:rgba(9,11,16,0.75);font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#F0C96C">16,0 kHz</p>
+</sc-if>
+<sc-if value="{{showMarker}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="{{markerStyle}}"></div>
+<p style="{{markerLabelStyle}}">{{markerLabel}}</p>
+</sc-if>
+<sc-if value="{{showFreqLabels}}" hint-placeholder-val="{{ true }}">
+<p style="position:absolute;right:8px;top:6px;margin:0;padding:1px 5px;border-radius:4px;background:rgba(9,11,16,0.75);font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#F4F7FF">{{topLabel}}</p>
+<p style="position:absolute;right:8px;bottom:6px;margin:0;padding:1px 5px;border-radius:4px;background:rgba(9,11,16,0.75);font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#F4F7FF">0</p>
+</sc-if>
+</div>
+
+<p style="position:absolute;left:20px;top:476px;margin:0;font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#9EA7B8">{{axisLeft}}</p>
+<sc-if value="{{showLegend}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:118px;top:477px;width:154px;height:12px;display:flex;align-items:center;gap:6px">
+<span style="font-family:'Roboto Mono',monospace;font-size:10px;line-height:12px;color:#9EA7B8">−120</span>
+<span aria-hidden="true" style="flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,#090B10 0%,#121E30 21%,#164E60 42%,#40BEB2 60%,#6AE7D4 75%,#F0C96C 87%,#FAF6E8 100%)"></span>
+<span style="font-family:'Roboto Mono',monospace;font-size:10px;line-height:12px;color:#9EA7B8">0 dB</span>
+</div>
+</sc-if>
+<p style="position:absolute;right:20px;top:476px;margin:0;font-family:'Roboto Mono',monospace;font-size:11px;line-height:13px;color:#9EA7B8">{{axisRight}}</p>
+
+<div style="position:absolute;left:20px;top:508px;width:350px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px">
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="3">
+<div style="height:64px;border-radius:16px;background:rgba(244,247,255,0.07);padding:11px 12px;box-sizing:border-box">
+<p style="margin:0;font-size:12px;line-height:14px;color:#BCC6D8">{{m.label}}</p>
+<p style="margin:6px 0 0;font-size:16px;font-weight:700;line-height:19px;color:#F4F7FF">{{m.value}}</p>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{isAnalyzing}}" hint-placeholder-val="{{ false }}">
+<button style="position:absolute;left:20px;top:596px;width:350px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,0.14);background:none;color:#F4F7FF;font-family:inherit;font-size:15px;font-weight:600">Annulla</button>
+<p style="position:absolute;left:20px;top:660px;width:350px;margin:0;font-size:13px;line-height:18px;color:#9EA7B8;text-align:center">Puoi chiudere la sheet: l’analisi continua e il risultato comparirà nel menu.</p>
+</sc-if>
+
+<sc-if value="{{showWhy}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position:absolute;left:20px;top:588px;width:350px;height:1px;background:rgba(255,255,255,0.08)"></div>
+<button aria-expanded="{{whyOpen}}" style="position:absolute;left:20px;top:589px;width:350px;height:48px;border:0;background:none;padding:0;color:#F4F7FF;font-family:inherit;text-align:left">
+<span style="position:absolute;left:0;top:15px;font-size:15px;font-weight:600;line-height:18px">{{whyTitle}}</span>
+<svg style="{{chevronStyle}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+<sc-if value="{{whyOpen}}" hint-placeholder-val="{{ false }}">
+<ul style="position:absolute;left:20px;top:640px;width:350px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{why}}" as="w" hint-placeholder-count="3">
+<li style="display:flex;gap:10px;align-items:flex-start">
+<span style="{{w.dotStyle}}">{{w.mark}}</span>
+<span style="font-size:14px;line-height:20px;color:#F4F7FF"><span style="{{w.wordStyle}}">{{w.word}}</span> {{w.text}}</span>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+<p style="{{footerStyle}}">Stima euristica, non una certificazione<br>Analizzato il 21 dic · <a href="#" style="color:#6AE7D4;font-weight:600;text-decoration:none">Rianalizza</a></p>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+<button style="position:absolute;left:20px;top:236px;width:350px;height:48px;border-radius:24px;border:0;background:#6AE7D4;color:#06231F;font-family:inherit;font-size:15px;font-weight:700">Riprova</button>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["analyzing","authentic","lossy","average","upsampled","inconclusive","error"],"default":"authentic"},"whyOpen":{"editor":"boolean","default":false},"screenH":{"editor":"int","default":844,"min":844,"max":1200},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.variant ?? 'authentic';
+const whyOpen = !!(this.props.whyOpen ?? false);
+const H = this.props.screenH ?? 844;
+const REAL = '/_blob/9a703b55477079484a4d5df7670ecb6c';
+const MP3 = '/_blob/82bd12cc12872957f8ac326928533d1d';
+const UPS = '/_blob/8cbfab8468b7b1d6ff12acbf348a2316';
+const C = { ok: '#6AE7D4', warn: '#F0C96C', bad: '#FF9E8A', neutral: '#9EA7B8', white: '#F4F7FF' };
+const tint = { ok: 'rgba(106,231,212,0.12)', warn: 'rgba(240,201,108,0.12)', bad: 'rgba(255,158,138,0.12)', neutral: 'rgba(158,167,184,0.12)', white: 'rgba(244,247,255,0.06)' };
+const D = {
+analyzing: { tone: 'white', verdict: 'Analisi in corso', sub: 'Calcolo lo spettro…', pct: '42%', pctLabel: 'completato', img: REAL, alt: 'Spettrogramma che si disegna da sinistra durante l’analisi', top: '48k', marker: null, metrics: [['Banda', '—'], ['Bit effettivi', '—'], ['Dynamic range', '—']], why: [], fmt: 'FLAC · 24 bit · 96 kHz' },
+authentic: { tone: 'ok', verdict: 'Lossless autentico', sub: 'Hi-res vero: contenuto fino a 40 kHz', pct: '94%', pctLabel: 'fiducia', img: REAL, alt: 'Spettrogramma con energia fino in alto, che sfuma nel rumore', top: '48k', marker: [0.54, '22,05k'], metrics: [['Banda', '40,2 kHz'], ['Bit effettivi', '24'], ['Dynamic range', 'DR 11']], why: [['ok', 'contenuto sopra 22 kHz in tutto il brano'], ['ok', 'nessun taglio netto nello spettro'], ['ok', '24 bit reali: gli 8 bit bassi non sono vuoti'], ['neutral', 'poca energia sopra 40 kHz, normale per molti microfoni']], fmt: 'FLAC · 24 bit · 96 kHz' },
+lossy: { tone: 'bad', verdict: 'Probabile origine lossy', sub: 'Taglio netto a 16 kHz, tipico di un MP3 a ~128 kbps', pct: '91%', pctLabel: 'fiducia', img: MP3, alt: 'Spettrogramma tagliato di netto a 16 kHz, con buchi appena sotto', top: '22k', marker: [0.274, '16,0k'], metrics: [['Banda', '16,0 kHz'], ['Bit effettivi', '16'], ['Dynamic range', 'DR 8']], why: [['bad', 'taglio netto a 16,0 kHz in tutto il brano'], ['bad', 'buchi tra 14,5 e 16 kHz che cambiano nel tempo'], ['neutral', 'file 16/44,1: la profondità di bit non dice nulla']], fmt: 'FLAC · 16 bit · 44,1 kHz' },
+average: { tone: 'bad', verdict: 'Probabile origine lossy', sub: 'Taglio netto a 16 kHz, tipico di un MP3 a ~128 kbps', pct: '91%', pctLabel: 'fiducia', img: null, alt: '', top: '', marker: null, metrics: [['Banda', '16,0 kHz'], ['Bit effettivi', '16'], ['Dynamic range', 'DR 8']], why: [['bad', 'taglio netto a 16,0 kHz in tutto il brano'], ['bad', 'buchi tra 14,5 e 16 kHz che cambiano nel tempo'], ['neutral', 'file 16/44,1: la profondità di bit non dice nulla']], fmt: 'FLAC · 16 bit · 44,1 kHz' },
+upsampled: { tone: 'warn', verdict: 'Hi-res da sorgente CD', sub: 'File 24/96, ma niente sopra 22 kHz: suona come un CD', pct: '88%', pctLabel: 'fiducia', img: UPS, alt: 'Spettrogramma vuoto sopra 22 kHz pur essendo a 96 kHz', top: '48k', marker: [0.54, '22,05k'], metrics: [['Banda', '21,8 kHz'], ['Bit effettivi', '16'], ['Dynamic range', 'DR 10']], why: [['warn', 'nessun contenuto sopra 22,05 kHz'], ['warn', 'filtro anti-aliasing ripido a 21,8 kHz'], ['warn', 'gli 8 bit bassi sono vuoti: sorgente a 16 bit']], fmt: 'FLAC · 24 bit · 96 kHz' },
+inconclusive: { tone: 'neutral', verdict: 'Inconcludente', sub: 'Poca energia in alto: master vecchio o brano molto quieto', pct: 'Bassa', pctLabel: 'fiducia', img: REAL, alt: 'Spettrogramma con poca energia nelle alte frequenze', top: '22k', marker: null, metrics: [['Banda', '15,2 kHz'], ['Bit effettivi', '16'], ['Dynamic range', 'DR 14']], why: [['neutral', 'energia in calo da 12 kHz, senza un taglio netto'], ['ok', 'nessun buco tipico degli encoder'], ['neutral', 'brano molto quieto: pochi dati per decidere']], fmt: 'FLAC · 16 bit · 44,1 kHz' },
+error: { tone: 'neutral', verdict: 'Analisi non riuscita', sub: 'Il file non è leggibile o è stato spostato', pct: '', pctLabel: '', img: null, alt: '', top: '', marker: null, metrics: [], why: [], fmt: 'FLAC · 24 bit · 96 kHz' }
+}[v] || null;
+const d = D;
+const isAnalyzing = v === 'analyzing';
+const isAverage = v === 'average';
+const isError = v === 'error';
+const accent = C[d.tone];
+const markLook = { ok: ['✓', 'Sì:'], bad: ['!', 'Sospetto:'], warn: ['!', 'Sospetto:'], neutral: ['–', 'Neutro:'] };
+const tab = (on) => 'position:absolute;top:2px;height:32px;border:0;border-radius:16px;font-family:inherit;font-size:13px;font-weight:600;' + (on ? 'background:#F4F7FF;color:#090B10;' : 'background:none;color:#BCC6D8;');
+const footerTop = whyOpen ? 640 + d.why.length * 52 + 16 : 652;
+const my = d.marker ? Math.round(d.marker[0] * 178) : 0;
+return {
+rootStyle: 'width:390px;height:' + H + 'px;position:relative;overflow:hidden;background:#090B10;font-family:Roboto,Arial,sans-serif;color:#F4F7FF',
+titleText: 'Blue Hour',
+closeLabel: 'Chiudi',
+formatText: d.fmt,
+accent: accent,
+cardStyle: 'position:absolute;left:20px;top:124px;width:350px;height:96px;border-radius:22px;box-sizing:border-box;background:' + tint[d.tone] + ';border:1px solid ' + (d.tone === 'white' ? 'rgba(255,255,255,0.10)' : accent + '4D'),
+verdict: d.verdict,
+verdictSub: d.sub,
+pct: d.pct,
+pctLabel: d.pctLabel,
+isAnalyzing: isAnalyzing,
+isAverage: isAverage,
+isError: isError,
+showBody: !isError,
+showImage: !!d.img,
+imgSrc: d.img || '',
+imgAlt: d.alt,
+imgOpacity: v === 'inconclusive' ? '0.55' : '1',
+imgClipStyle: 'position:absolute;left:0;top:0;height:178px;overflow:hidden;width:' + (isAnalyzing ? '146px' : '348px'),
+showMarker: !!d.marker,
+markerStyle: 'position:absolute;left:0;width:348px;height:0;border-top:1.5px dashed #F0C96C;top:' + my + 'px',
+markerLabelStyle: 'position:absolute;right:8px;margin:0;padding:1px 5px;border-radius:4px;background:rgba(9,11,16,0.75);font-family:Roboto Mono,monospace;font-size:11px;line-height:13px;color:#F0C96C;top:' + (my + 5) + 'px',
+markerLabel: d.marker ? d.marker[1] : '',
+showFreqLabels: !!d.img,
+topLabel: d.top,
+showLegend: !isAverage,
+axisLeft: isAverage ? '0 Hz' : '0:00',
+axisRight: isAverage ? '22 kHz' : '5:12',
+specSelected: isAverage ? 'false' : 'true',
+avgSelected: isAverage ? 'true' : 'false',
+tabSpecStyle: tab(!isAverage) + 'left:2px;width:173px',
+tabAvgStyle: tab(isAverage) + 'left:175px;width:173px',
+metrics: d.metrics.map((m) => ({ label: m[0], value: m[1] })),
+showWhy: !isAnalyzing,
+whyOpen: whyOpen,
+whyTitle: d.pct && d.pct.endsWith('%') ? 'Perché ' + d.pct : 'Perché',
+chevronStyle: 'position:absolute;right:4px;top:16px;transform:rotate(' + (whyOpen ? '180deg' : '0deg') + ')',
+why: d.why.map((w) => ({
+mark: markLook[w[0]][0],
+word: markLook[w[0]][1],
+text: w[1],
+dotStyle: 'flex:none;width:20px;height:20px;border-radius:10px;margin-top:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#090B10;background:' + C[w[0]],
+wordStyle: 'font-weight:700;color:' + C[w[0]]
+})),
+footerStyle: 'position:absolute;left:20px;width:350px;margin:0;font-size:12px;line-height:18px;color:#9EA7B8;top:' + footerTop + 'px'
+};
+}
+}
+</script>
+</body>
+</html>

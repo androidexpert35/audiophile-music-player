@@ -148,7 +148,10 @@ fun PlayerScreen(
                             lyricsState = lyricsState,
                             snackbarHostState = snackbarHostState,
                             onDismissRequest = onDismissRequest,
-                            onEvent = viewModel::onEvent
+                            onEvent = viewModel::onEvent,
+                            // Collected only inside the open "Go to" menu: the lookups run
+                            // while it shows, and a photo landing never recomposes the player.
+                            artistImages = { viewModel.artistImagesFlow.collectAsStateWithLifecycle().value }
                         )
                     }
                 )
@@ -186,6 +189,8 @@ fun PlayerScreen(
  * @param snackbarHostState Host for displaying transient error messages.
  * @param onDismissRequest Callback closing the player sheet (header chevron).
  * @param onEvent Callback emitting user intents to the ViewModel.
+ * @param artistImages Photos of the credited artists keyed by name; called only inside the
+ *   header's open "Go to" menu, so the lookups behind it run only while the menu shows.
  */
 @Composable
 private fun PlayerContent(
@@ -195,7 +200,8 @@ private fun PlayerContent(
     lyricsState: State<LyricsState>,
     snackbarHostState: SnackbarHostState,
     onDismissRequest: () -> Unit,
-    onEvent: (PlayerUiEvent) -> Unit
+    onEvent: (PlayerUiEvent) -> Unit,
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() }
 ) {
     val currentTrack = model.playbackState.currentTrack
 
@@ -273,6 +279,8 @@ private fun PlayerContent(
                                 artwork = com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.rememberTrackArtworkData(track),
                                 onDismiss = onDismissRequest,
                                 onEvent = onEvent,
+                                artistImages = artistImages,
+                                track = track,
                                 modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
                             )
 

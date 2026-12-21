@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Album, analisi in corso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;family=Roboto+Mono:wght@100..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#090B10;font-family:Roboto,Arial,sans-serif;color:#F4F7FF">
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(5,7,10,0.62)"></div>
+<div role="dialog" aria-label="Verifica qualità dell’album Night Sessions" style="position:absolute;left:0;top:64px;right:0;bottom:0;background:#090B10;border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,0.08)">
+<div aria-hidden="true" style="position:absolute;left:177px;top:10px;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.20)"></div>
+<p style="position:absolute;left:20px;top:33px;margin:0;font-size:13px;font-weight:600;line-height:15px;color:#6AE7D4">Verifica qualità</p>
+<p style="position:absolute;left:20px;top:50px;margin:0;font-size:32px;font-weight:800;letter-spacing:-0.9px;line-height:38px">Night Sessions</p>
+<button aria-label="Chiudi" style="position:absolute;left:326px;top:34px;width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,0.12);background:rgba(30,36,48,0.55);color:#F4F7FF;padding:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<p style="position:absolute;left:20px;top:94px;margin:0;font-size:13px;line-height:16px;color:#BCC6D8">Aria Lenz · 9 brani, 8 verificabili</p>
+
+<div style="position:absolute;left:20px;top:124px;width:350px;height:96px;border-radius:22px;box-sizing:border-box;background:rgba(244,247,255,0.06);border:1px solid rgba(255,255,255,0.10)">
+<p style="position:absolute;left:18px;top:16px;margin:0;font-size:19px;font-weight:800;letter-spacing:-0.4px;line-height:24px">Analizzo 4 di 8</p>
+<p style="position:absolute;left:18px;top:44px;width:210px;margin:0;font-size:13px;line-height:18px;color:#BCC6D8">38% · puoi chiudere, l’analisi continua</p>
+<button style="position:absolute;left:238px;top:18px;width:94px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,0.14);background:none;color:#F4F7FF;font-family:inherit;font-size:13px;font-weight:600">Annulla</button>
+<div aria-hidden="true" style="position:absolute;left:18px;top:80px;width:314px;height:4px;border-radius:2px;background:rgba(244,247,255,0.12)"></div>
+<div role="progressbar" aria-label="Avanzamento album" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" style="position:absolute;left:18px;top:80px;width:119px;height:4px;border-radius:2px;background:#6AE7D4"></div>
+</div>
+
+<ul style="position:absolute;left:20px;top:236px;width:350px;margin:0;padding:0;list-style:none">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<li style="{{r.rowStyle}}">
+<span style="position:absolute;left:0;top:19px;width:22px;font-family:'Roboto Mono',monospace;font-size:12px;line-height:14px;color:#9EA7B8">{{r.n}}</span>
+<span style="position:absolute;left:30px;top:9px;font-size:15px;font-weight:600;line-height:18px;color:#F4F7FF">{{r.title}}</span>
+<span style="{{r.subStyle}}">{{r.sub}}</span>
+<sc-if value="{{r.running}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="position:absolute;left:250px;top:26px;width:70px;height:4px;border-radius:2px;background:rgba(244,247,255,0.12)"></span>
+<span aria-hidden="true" style="position:absolute;left:250px;top:26px;width:29px;height:4px;border-radius:2px;background:#6AE7D4"></span>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const C = { ok: '#6AE7D4', bad: '#FF9E8A', warn: '#F0C96C', neutral: '#9EA7B8', run: '#F4F7FF', wait: '#9EA7B8' };
+const rows = [
+['1', 'Overture for Neon', 'ok', 'Lossless autentico · 95%'],
+['2', 'Nocturne in Blue', 'ok', 'Lossless autentico · 93%'],
+['3', 'Blue Hour', 'ok', 'Lossless autentico · 94%'],
+['4', 'Streetlamp Waltz', 'run', 'In corso'],
+['5', 'Glass Harbor', 'wait', 'In attesa'],
+['6', 'Midnight Ferry', 'wait', 'In attesa'],
+['7', 'Copper Rain', 'wait', 'In attesa'],
+['8', 'Last Tram', 'wait', 'In attesa'],
+['9', 'Afterglow (demo)', 'neutral', 'Non verificabile · MP3']
+];
+return {
+rows: rows.map((r) => ({
+n: r[0], title: r[1], sub: r[3], running: r[2] === 'run',
+rowStyle: 'position:relative;height:56px;border-top:1px solid rgba(255,255,255,0.06)',
+subStyle: 'position:absolute;left:30px;top:30px;font-size:12px;line-height:14px;font-weight:' + (r[2] === 'wait' ? '400' : '600') + ';color:' + C[r[2]]
+}))
+};
+}
+}
+</script>
+</body>
+</html>
