@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Menu album con Verifica qualità</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100..900&amp;family=Roboto+Mono:wght@100..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#090B10;font-family:Roboto,Arial,sans-serif;color:#F4F7FF">
+<div aria-hidden="true" style="position:absolute;left:0;top:0;width:390px;opacity:0.35">
+<div style="position:absolute;left:75px;top:104px;width:240px;height:240px;border-radius:24px;background:#0B1424;overflow:hidden"><div style="position:absolute;left:115px;top:31px;width:168px;height:168px;border-radius:84px;background:#7A5A26"></div></div>
+<p style="position:absolute;left:0;top:364px;width:390px;margin:0;text-align:center;font-size:11px;font-weight:700;letter-spacing:2px;color:#BCC6D8">ALBUM · 2024</p>
+<p style="position:absolute;left:0;top:384px;width:390px;margin:0;text-align:center;font-size:30px;font-weight:800;letter-spacing:-1px">Night Sessions</p>
+<p style="position:absolute;left:0;top:426px;width:390px;margin:0;text-align:center;font-size:15px;font-weight:600;color:#6AE7D4">Aria Lenz</p>
+<p style="position:absolute;left:24px;top:480px;margin:0;font-size:15px;font-weight:600">1   Overture for Neon</p>
+<p style="position:absolute;left:24px;top:532px;margin:0;font-size:15px;font-weight:600">2   Nocturne in Blue</p>
+</div>
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(5,7,10,0.62)"></div>
+
+<div role="menu" aria-label="Opzioni album" style="position:absolute;left:10px;top:596px;width:370px;height:234px;box-sizing:border-box;background:rgba(27,32,43,0.94);border:1px solid rgba(255,255,255,0.10);border-radius:30px">
+<div style="position:absolute;left:17px;top:17px;width:60px;height:60px;border-radius:12px;background:#17284A;overflow:hidden"><div style="position:absolute;left:26px;top:8px;width:44px;height:44px;border-radius:22px;background:#D9A64E"></div></div>
+<p style="position:absolute;left:91px;top:15px;margin:0;font-size:19px;font-weight:800;letter-spacing:-0.4px;line-height:24px">Night Sessions</p>
+<p style="position:absolute;left:91px;top:41px;margin:0;font-size:13px;line-height:15px;color:#BCC6D8">Aria Lenz</p>
+<p style="position:absolute;left:91px;top:62px;margin:0;font-size:12px;line-height:14px;color:#BCC6D8">9 brani · 58 min</p>
+
+<button style="position:absolute;left:9px;top:91px;width:112px;height:76px;border:0;border-radius:22px;background:rgba(244,247,255,0.07);color:#F4F7FF;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6AE7D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h12M3 12h8M3 18h12M16 10l5 3-5 3z"></path></svg><span style="font-size:13px;font-weight:600">Prossimo</span></button>
+<button style="position:absolute;left:129px;top:91px;width:112px;height:76px;border:0;border-radius:22px;background:rgba(244,247,255,0.07);color:#F4F7FF;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6AE7D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 12h10M3 18h8M18 14v8M14 18h8"></path></svg><span style="font-size:13px;font-weight:600">In coda</span></button>
+<button style="position:absolute;left:249px;top:91px;width:112px;height:76px;border:0;border-radius:22px;background:rgba(244,247,255,0.07);color:#F4F7FF;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6AE7D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h8M19 4v12"></path><circle cx="16.5" cy="17" r="2.5"></circle></svg><span style="font-size:13px;font-weight:600">Playlist</span></button>
+
+<button role="menuitem" style="position:absolute;left:9px;top:173px;width:352px;height:52px;border:0;border-radius:22px;background:none;color:#F4F7FF;font-family:inherit;text-align:left;padding:0">
+<svg style="position:absolute;left:12px;top:15px" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"></path></svg>
+<span style="position:absolute;left:48px;top:8px;font-size:15px;font-weight:600;line-height:18px">Verifica qualità</span>
+<span style="position:absolute;left:48px;top:28px;font-size:12px;line-height:14px;color:#BCC6D8">8 brani lossless da analizzare</span>
+<svg style="position:absolute;left:324px;top:18px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
