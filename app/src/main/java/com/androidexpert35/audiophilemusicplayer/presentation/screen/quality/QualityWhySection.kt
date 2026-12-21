@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -89,12 +88,12 @@ private fun WhyItem(evidence: QualityEvidence) {
     val colour = QualityTextResolver.toneColor(evidence.tone)
     val word = QualityTextResolver.evidenceWord(evidence.tone)
     val text = QualityTextResolver.evidenceText(evidence)
-    val spoken = "$word $text"
+    // One node per line: the word and the sentence are its text; the glyph is decoration.
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = spoken },
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(t.WhyDotGap)
     ) {
-        Box(Modifier.size(t.WhyDot).background(colour, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(t.WhyDot).background(colour, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Text(
                 QualityTextResolver.toneGlyph(evidence.tone), color = t.Ground,
                 style = editorialMenuTextStyle(t.WhyDotGlyph, t.WhyDotGlyph, FontWeight.ExtraBold)
@@ -106,7 +105,7 @@ private fun WhyItem(evidence: QualityEvidence) {
                 append(" ")
                 append(text)
             },
-            Modifier.weight(1f).clearAndSetSemantics {},
+            Modifier.weight(1f),
             color = t.Text,
             style = editorialMenuTextStyle(t.WhyText, t.WhyLine)
         )

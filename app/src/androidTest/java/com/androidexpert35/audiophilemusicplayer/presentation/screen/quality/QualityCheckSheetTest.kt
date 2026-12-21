@@ -1,10 +1,16 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.quality
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -42,7 +48,7 @@ class QualityCheckSheetTest {
 
     private fun show(initial: QualityCheckUiModel) {
         compose.setContent {
-            var model by mutableStateOf(initial)
+            var model by remember { mutableStateOf(initial) }
             Sheet(model) { event ->
                 events += event
                 if (event is QualityCheckUiEvent.SelectTab) model = model.copy(tab = event.tab)
@@ -54,7 +60,7 @@ class QualityCheckSheetTest {
     @Composable
     private fun Sheet(model: QualityCheckUiModel, onEvent: (QualityCheckUiEvent) -> Unit) {
         AudiophileMusicPlayerTheme {
-            EditorialContentFrame("quality-check") {
+            EditorialContentFrame("quality-check", modifier = Modifier.height(640.dp)) {
                 QualityTrackSheetContent(QualityCheckSampleData.track(), model, onEvent, {})
             }
         }
@@ -88,7 +94,8 @@ class QualityCheckSheetTest {
         show(result(QualityVerdict.AUTHENTIC))
         compose.onNodeWithText(string(R.string.quality_word_yes), substring = true).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.quality_why)).performScrollTo().performClick()
-        compose.onNodeWithText(string(R.string.quality_word_yes), substring = true).assertExists()
+        // Three of the four sample findings are positive; each line carries its word.
+        compose.onAllNodesWithText(string(R.string.quality_word_yes), substring = true).assertCountEquals(3)
         assertEquals(QualityCheckUiEvent.ToggleWhy, events.last())
     }
 
@@ -99,7 +106,7 @@ class QualityCheckSheetTest {
         compose.onNodeWithText(string(R.string.quality_tab_average)).performClick()
         compose.onNodeWithText(string(R.string.quality_tab_average)).assertIsSelected()
         assertEquals(QualityCheckUiEvent.SelectTab(QualityTab.AVERAGE), events.last())
-        compose.onNodeWithText("0 Hz").assertIsDisplayed()
+        compose.onNodeWithText("0 Hz").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -146,9 +153,9 @@ class QualityCheckSheetTest {
     @Test
     fun albumRowOpensTheTrackSheetAndBackReturns() {
         compose.setContent {
-            var model by mutableStateOf(albumModel())
+            var model by remember { mutableStateOf(albumModel()) }
             AudiophileMusicPlayerTheme {
-                EditorialContentFrame("quality-check") {
+                EditorialContentFrame("quality-check", modifier = Modifier.height(640.dp)) {
                     val onEvent: (QualityCheckUiEvent) -> Unit = { event ->
                         events += event
                         if (event is QualityCheckUiEvent.OpenTrack) model = albumModel(drilled = true)
@@ -163,13 +170,13 @@ class QualityCheckSheetTest {
                 }
             }
         }
-        compose.onNodeWithText(string(R.string.quality_waiting)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.quality_running)).assertIsDisplayed()
-        compose.onNodeWithText(QualityCheckSampleData.albumTracks()[0].title).performClick()
+        compose.onNodeWithContentDescription(string(R.string.quality_waiting), substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.quality_running), substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(QualityCheckSampleData.albumTracks()[0].title, substring = true).performScrollTo().performClick()
         assertEquals(QualityCheckUiEvent.OpenTrack(QualityCheckSampleData.albumTracks()[0]), events.last())
         compose.onNodeWithText(string(R.string.quality_verdict_lossy)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.quality_back)).performClick()
         assertEquals(QualityCheckUiEvent.BackToAlbum, events.last())
-        compose.onNodeWithText(string(R.string.quality_waiting)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.quality_waiting), substring = true).performScrollTo().assertIsDisplayed()
     }
 }
