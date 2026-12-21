@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components
 
+import android.view.WindowManager
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,14 +15,19 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 
 /**
@@ -68,6 +74,8 @@ internal fun SmoothModalBottomSheet(
 ) {
     val appMotionScheme = MaterialTheme.motionScheme
     val sheetMotionScheme = remember(appMotionScheme) { SmoothSheetMotionScheme(appMotionScheme) }
+    // Dim the platform applied behind the sheet's window before it was cleared (see below).
+    var windowDim by remember { mutableFloatStateOf(0f) }
 
     MaterialTheme(motionScheme = sheetMotionScheme) {
         ModalBottomSheet(
@@ -76,12 +84,24 @@ internal fun SmoothModalBottomSheet(
             sheetState = sheetState,
             shape = shape,
             containerColor = containerColor,
-            scrimColor = scrimColor,
+            scrimColor = scrimColor.withWindowDim(windowDim),
             dragHandle = dragHandle,
             contentWindowInsets = contentWindowInsets,
             properties = properties,
         ) {
             val sheetScope = this
+            // Material's sheet window inherits `backgroundDimEnabled` from the platform dialog
+            // theme, so the window manager dims the screen on top of the scrim. The scrim fades
+            // with the sheet, but that dim stays until the window is gone and then fades on its
+            // own, leaving a grey veil after a swipe dismiss. Fold it into the scrim instead.
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect {
+                if (window != null && window.attributes.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0) {
+                    windowDim = window.attributes.dimAmount.coerceIn(0f, 1f)
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                    window.setDimAmount(0f)
+                }
+            }
             // Restore the app's motion and viewport for everything inside the separate window.
             MaterialTheme(motionScheme = appMotionScheme) {
                 RestoreViewportDensity {
@@ -91,6 +111,13 @@ internal fun SmoothModalBottomSheet(
         }
     }
 }
+
+/**
+ * This scrim with a black window dim of [dim] composited in, so the sheet looks as dark as
+ * before the dim was cleared: `1 - (1 - a)(1 - dim)`.
+ */
+private fun Color.withWindowDim(dim: Float): Color =
+    if (dim <= 0f) this else copy(alpha = 1f - (1f - alpha) * (1f - dim))
 
 /** Keeps system-bar icons light over sheets that are always dark, whatever the app theme. */
 @OptIn(ExperimentalMaterial3Api::class)

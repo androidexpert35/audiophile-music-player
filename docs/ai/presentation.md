@@ -161,8 +161,10 @@ leaves the saved order lost until the next settings edit. It patches `UIState.da
 
 - `EditorialPanelSheet` hosts compact floating options and playlist/queue confirmations.
 - `EditorialPopover` anchors sort and player destination menus to screen-space trigger bounds.
-- `EditorialContentSheet` hosts the playlist picker, playback queue and DSP explanation sheets with
-  the shared `EditorialArtworkWash`.
+- `EditorialContentSheet` hosts the playlist picker, playback queue, DSP explanation and quality-check sheets with
+  the shared `EditorialArtworkWash`. It applies no top-inset padding (Material consumes that inset
+  by the sheet's offset, so a tall sheet would change height and jump while dragged) and caps its
+  height below the raw top inset instead.
 - Panels and popovers share the bottom panel's glass through `frostedSurface`. Because each menu is
   its own window, `AppNavigator` provides `LocalEditorialBackdrop`: `editorialBackdropSource` captures
   the app (and any open `EditorialContentSheet`) only while a menu is sampling it, in screen space.
@@ -453,7 +455,9 @@ in immediately.
   `PlayerSnapBackStiffness`. Modal sheets use `SmoothModalBottomSheet`
   (`screen/common/components/`) instead of a bare `ModalBottomSheet`: it gives the sheet that
   spring through a sheet-only `MotionScheme` (its content keeps the app's motion) and stops
-  the spring at 1 px, so a dismissed sheet stops blocking touches at once. Material3 1.5.0
+  the spring at 1 px, so a dismissed sheet stops blocking touches at once. It also clears the
+  platform window dim that Material's sheet window inherits from the dialog theme (folding its
+  amount into the scrim), because that dim outlived a swipe dismiss as a grey veil. Material3 1.5.0
   ignores `SheetState.velocityThreshold`, so modal sheets still dismiss on Material's own
   125 dp/s fling threshold. A sheet that wraps short content (the queue) passes
   `rememberSmoothSheetState(dismissDistance = MotionTokens.SwipeDismissShortSheetDistance)`,
