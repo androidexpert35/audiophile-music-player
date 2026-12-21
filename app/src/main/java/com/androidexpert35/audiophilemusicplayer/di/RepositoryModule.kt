@@ -8,6 +8,9 @@ import com.androidexpert35.audiophilemusicplayer.data.repository.MusicRepository
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaybackPersistenceRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaybackRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.PlaylistRepositoryImpl
+import com.androidexpert35.audiophilemusicplayer.data.quality.DefaultQualityAnalyzer
+import com.androidexpert35.audiophilemusicplayer.data.quality.QualityAnalyzer
+import com.androidexpert35.audiophilemusicplayer.data.repository.QualityRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.RecentSearchRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.RecentlyPlayedRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.RemoteImageRepositoryImpl
@@ -21,6 +24,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.repository.MusicReposito
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackPersistenceRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaybackRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.PlaylistRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.QualityRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentSearchRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RecentlyPlayedRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.RemoteImageRepository
@@ -42,6 +46,20 @@ abstract class RepositoryModule {
     abstract fun bindBugReportRepository(
         impl: com.androidexpert35.audiophilemusicplayer.data.repository.BugReportRepositoryImpl
     ): com.androidexpert35.audiophilemusicplayer.domain.repository.BugReportRepository
+
+    /** Binds [QualityRepositoryImpl] as the singleton [QualityRepository] provider. */
+    @Binds
+    @Singleton
+    abstract fun bindQualityRepository(
+        impl: QualityRepositoryImpl
+    ): QualityRepository
+
+    /** Binds the native-backed [DefaultQualityAnalyzer] as the [QualityAnalyzer] the coordinator uses. */
+    @Binds
+    @Singleton
+    abstract fun bindQualityAnalyzer(
+        impl: DefaultQualityAnalyzer
+    ): QualityAnalyzer
 
     /**
      * Binds [MusicRepositoryImpl] as the singleton [MusicRepository] provider.

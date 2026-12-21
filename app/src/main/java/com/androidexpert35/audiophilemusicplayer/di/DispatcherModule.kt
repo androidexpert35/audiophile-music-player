@@ -46,3 +46,11 @@ annotation class ApplicationScope
 @Retention(AnnotationRetention.BINARY)
 annotation class LrcLibRetrofit
 
+
+/**
+ * Qualifier for the single dedicated background-priority thread the audio quality analysis runs
+ * on. The native analyzer must only ever be driven from this dispatcher, never from Default or IO.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class QualityAnalysisDispatcher

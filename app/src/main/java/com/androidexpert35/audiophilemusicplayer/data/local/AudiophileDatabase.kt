@@ -26,6 +26,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.dao.LikedSongDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.ArtistImageCacheDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.LyricsCacheDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.PlaybackStateDao
+import com.androidexpert35.audiophilemusicplayer.data.local.dao.QualityReportDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.RecentSearchDao
 import com.androidexpert35.audiophilemusicplayer.data.local.dao.RecentlyPlayedDao
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.AlbumEntity
@@ -36,6 +37,7 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.LikedSongEnti
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.ArtistImageCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.LyricsCacheEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.PlaybackStateEntity
+import com.androidexpert35.audiophilemusicplayer.data.local.entity.QualityReportEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.RecentSearchEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.RecentlyPlayedEntity
 import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
@@ -74,6 +76,8 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
  * - Version 16: added the `recent_searches` table via [MIGRATION_15_16], the items opened from Search.
  * - Version 17: added the `artist_image_cache` table via [MIGRATION_16_17], so a Deezer artist
  *   photo is looked up once for any name, including artists without a library row.
+ * - Version 18: added the `quality_reports` table via [MIGRATION_17_18], the stored verdict of each
+ *   audio quality check; spectrogram pictures live in files, not in Room.
  */
 @Database(
     entities = [
@@ -88,8 +92,9 @@ import com.androidexpert35.audiophilemusicplayer.data.local.entity.TrackEntity
         ImportedPlaylistEntity::class,
         RecentSearchEntity::class,
         ArtistImageCacheEntity::class,
+        QualityReportEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 @TypeConverters(LongListTypeConverter::class, StringListTypeConverter::class)
@@ -118,6 +123,9 @@ abstract class AudiophileDatabase : RoomDatabase() {
 
     /** DAO for the shared artist-photo lookup cache. */
     abstract fun artistImageCacheDao(): ArtistImageCacheDao
+
+    /** @return DAO for the stored audio quality-check reports. */
+    abstract fun qualityReportDao(): QualityReportDao
 
     companion object {
         /** File name used for the Room database on disk. */
@@ -430,6 +438,38 @@ abstract class AudiophileDatabase : RoomDatabase() {
                         `imageUrl` TEXT,
                         `resolvedAt` INTEGER NOT NULL,
                         PRIMARY KEY(`nameKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /** Adds the empty `quality_reports` table; every existing row and the index are kept. */
+        val MIGRATION_17_18: Migration = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `quality_reports` (
+                        `trackId` INTEGER NOT NULL,
+                        `uri` TEXT NOT NULL,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `durationMs` INTEGER NOT NULL,
+                        `analyzerVersion` INTEGER NOT NULL,
+                        `verdict` TEXT NOT NULL,
+                        `score` REAL NOT NULL,
+                        `sourceGuess` TEXT,
+                        `sampleRateHz` INTEGER NOT NULL,
+                        `declaredBits` INTEGER NOT NULL,
+                        `effectiveBits` INTEGER NOT NULL,
+                        `bandwidthHz` INTEGER NOT NULL,
+                        `cutoffSteepnessDb` REAL NOT NULL,
+                        `holeRatio` REAL NOT NULL,
+                        `dynamicRange` INTEGER,
+                        `clippedSamples` INTEGER NOT NULL,
+                        `meanLevelDb` REAL NOT NULL,
+                        `evidence` TEXT NOT NULL,
+                        `analyzedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`trackId`)
                     )
                     """.trimIndent()
                 )
