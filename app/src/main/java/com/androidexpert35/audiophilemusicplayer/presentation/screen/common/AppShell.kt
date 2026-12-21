@@ -16,6 +16,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,25 +81,33 @@ fun AppShell(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val model = uiState.data ?: AppShellUiModel()
     val snackbarHostState = remember { SnackbarHostState() }
+    // One slot is enough: a re-tap landing while the previous one is handled is redundant.
+    val reselections = remember {
+        MutableSharedFlow<BottomNavDestination>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    }
 
-    // Collect one-shot effects (playback errors from mini-player)
+    // Collect one-shot effects (playback errors from mini-player, tab re-taps)
     LaunchedEffect(Unit) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is AppShellUiEffect.PlaybackError -> {
+                // Launched so a showing snackbar never holds back a later effect.
+                is AppShellUiEffect.PlaybackError -> launch {
                     snackbarHostState.showSnackbar(effect.message)
                 }
+                is AppShellUiEffect.DestinationReselected -> reselections.tryEmit(effect.destination)
             }
         }
     }
 
-    AppShellContent(
-        model = model,
-        showShellChrome = showShellChrome,
-        snackbarHostState = snackbarHostState,
-        onEvent = viewModel::onEvent,
-        content = content
-    )
+    CompositionLocalProvider(LocalShellReselections provides reselections) {
+        AppShellContent(
+            model = model,
+            showShellChrome = showShellChrome,
+            snackbarHostState = snackbarHostState,
+            onEvent = viewModel::onEvent,
+            content = content
+        )
+    }
 }
 
 /**

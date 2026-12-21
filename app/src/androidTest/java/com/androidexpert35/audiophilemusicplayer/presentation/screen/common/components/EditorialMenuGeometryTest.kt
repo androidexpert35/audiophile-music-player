@@ -288,7 +288,7 @@ class EditorialMenuGeometryTest {
     fun playerGoToMatchesArtboard() {
         checkGeometry("player-go-to") {
             EditorialPopoverFrame("player-go-to",Modifier.width(276.dp)) {
-                com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerGoToContent("Night Sessions",true,listOf("Aria Lenz","Tomas Rehn"),null,{},{})
+                com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerGoToContent("Night Sessions",true,listOf("Aria Lenz","Tomas Rehn"),null,emptyMap(),{},{})
             }
         }
     }

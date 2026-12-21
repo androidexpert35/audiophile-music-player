@@ -112,6 +112,10 @@ dialog bounds. `RestoreViewportDensity` restores the same scale inside Android's
   `AppTopBar`, `ShellBottomPanel`, `AudioOutputControl`, `UsbVolumeOverlay`,
   `FeaturePlaceholderScreen` — don't recreate chrome per screen.
 - Respect `LocalShellBottomPadding` so content clears the floating panel.
+- Tapping the tab that is already open does not navigate: `AppShellViewModel` emits
+  `AppShellUiEffect.DestinationReselected` and `AppShell` republishes it through
+  `LocalShellReselections` (a `Flow<BottomNavDestination>`); a tab's root screen filters
+  for its own destination (Search uses it to open the keyboard).
 - The Editorial panel uses a translucent 30 dp frosted surface, a 60 dp mini-player row
   and a 56 dp icon-only tab row, all measured by `ShellEditorialTokens`. The mini-player
   shows indexed quality text and compact format details. The teal play/pause button and
@@ -229,7 +233,8 @@ Reference: `docs/design/search-editorial/` (idle, results and no-results mockups
 `SearchScreen` applies the 390 dp viewport once; `SearchPage` draws one `LazyColumn` inside it.
 
 - The title and `SearchInputBar` (a `BasicTextField` pill) scroll with the content. The keyboard
-  opens only on a tap; the Search key, a finger drag and opening a result close it, the clear
+  opens only on a tap, or when the Search tab is tapped again while open (the list returns
+  to the top and the field takes the focus); the Search key, a finger drag and opening a result close it, the clear
   cross keeps the focus. A new query returns the list to the top.
 - **Idle:** up to three recent items and the genre tiles. **Results:** artists, album covers,
   `EditorialTrackRow` without menu actions (no ⋮ is drawn). While the library loads only the
@@ -461,8 +466,9 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
 
 - `PlayerDragHandle`, then `PlayerHeader`: chevron (closes the sheet through
   `onDismissRequest`), "From the album" + album title (hidden when blank), and a "more"
-  menu with Go to album and Go to artist (one entry per artist when the credit names
-  several).
+  menu with Go to album (album cover) and Go to artist (one entry per artist when the
+  credit names several, each with the artist photo from `PlayerViewModel.artistImagesFlow`,
+  resolved through `GetArtistImageUseCase` and kept out of `PlayerUiModel`).
 - `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
   element: a square that takes the leftover height, so short screens and large font
   scales shrink the artwork before any text or control. Spare height opens above the

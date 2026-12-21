@@ -118,6 +118,10 @@ fun PlayerScreen(
     val lyricsState: State<LyricsState> =
         viewModel.lyricsFlow.collectAsStateWithLifecycle()
 
+    // Read only by the header's "Go to" menu, so a photo landing never recomposes the player.
+    val artistImagesState: State<Map<String, String>> =
+        viewModel.artistImagesFlow.collectAsStateWithLifecycle()
+
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
@@ -148,7 +152,8 @@ fun PlayerScreen(
                             lyricsState = lyricsState,
                             snackbarHostState = snackbarHostState,
                             onDismissRequest = onDismissRequest,
-                            onEvent = viewModel::onEvent
+                            onEvent = viewModel::onEvent,
+                            artistImages = { artistImagesState.value }
                         )
                     }
                 )
@@ -186,6 +191,8 @@ fun PlayerScreen(
  * @param snackbarHostState Host for displaying transient error messages.
  * @param onDismissRequest Callback closing the player sheet (header chevron).
  * @param onEvent Callback emitting user intents to the ViewModel.
+ * @param artistImages Photos of the credited artists keyed by name; read only by the
+ *   header's "Go to" menu.
  */
 @Composable
 private fun PlayerContent(
@@ -195,7 +202,8 @@ private fun PlayerContent(
     lyricsState: State<LyricsState>,
     snackbarHostState: SnackbarHostState,
     onDismissRequest: () -> Unit,
-    onEvent: (PlayerUiEvent) -> Unit
+    onEvent: (PlayerUiEvent) -> Unit,
+    artistImages: () -> Map<String, String> = { emptyMap() }
 ) {
     val currentTrack = model.playbackState.currentTrack
 
@@ -273,6 +281,7 @@ private fun PlayerContent(
                                 artwork = com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.rememberTrackArtworkData(track),
                                 onDismiss = onDismissRequest,
                                 onEvent = onEvent,
+                                artistImages = artistImages,
                                 modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
                             )
 

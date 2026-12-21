@@ -108,8 +108,12 @@ class AppShellViewModel @Inject constructor(
             is AppShellUiEvent.BottomNavDestinationSelected -> {
                 // Player-flagged destinations open the now-playing overlay instead of
                 // navigating; all other destinations use standard route navigation.
+                // Tapping the tab that is already open is reported to its screen instead of
+                // navigating again (the Search page answers by opening the keyboard).
                 if (event.destination.isPlayerDestination) {
                     _isPlayerOpen.value = true
+                } else if (uiState.value.data?.currentRoute == event.destination.route) {
+                    emitEffect(AppShellUiEffect.DestinationReselected(event.destination))
                 } else {
                     navigateToRoute(event.destination.route)
                 }

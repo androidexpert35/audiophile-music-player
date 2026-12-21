@@ -44,13 +44,15 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSu
 /**
  * Search field of the Editorial design: a 48 dp pill with the magnifier, the text and a clear cross.
  *
- * The keyboard opens only when the field is tapped, so recents and genres stay visible on entry.
+ * The keyboard opens only when the field is tapped (or the Search tab is tapped again, through
+ * [focusRequester]), so recents and genres stay visible on entry.
  *
  * @param query Current search text managed by the caller.
  * @param onQueryChanged Invoked on every text change.
  * @param onClearQuery Invoked when the clear cross is tapped; the field keeps the focus.
  * @param onSearch Invoked by the Search key of the keyboard.
  * @param modifier Optional [Modifier] for the field.
+ * @param focusRequester Lets the page focus the field from outside.
  */
 @Composable
 internal fun SearchInputBar(
@@ -59,8 +61,8 @@ internal fun SearchInputBar(
     onClearQuery: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    val focusRequester = remember { FocusRequester() }
     val fieldName = stringResource(R.string.cd_search_library)
     val shape = RoundedCornerShape(SearchEditorialTokens.FieldCorner)
     val primary = MaterialTheme.colorScheme.primary

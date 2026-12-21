@@ -1,6 +1,6 @@
 {
  "track-options": [
-  {"k":"surface","n":"Opzioni brano","screen":[10,530,370,300],"fill":"#1B202B@94%","r":30},
+  {"k":"surface","n":"Opzioni brano","screen":[10,530,370,304],"fill":"#1B202B@94%","r":30},
   {"k":"image","n":"Copertina di Night Sessions","b":[17,18,60,60],"fill":"#17284A","r":12},
   {"k":"text","n":"Blue Hour","b":[91,17,81.5,23],"f":[19,800,-0.4],"c":"#F4F7FF"},
   {"k":"text","n":"Aria Lenz","b":[91,42,54,15],"f":[13,400,0],"c":"#BCC6D8"},
@@ -22,11 +22,11 @@
   {"k":"text","n":"Vai all'album","b":[57,187,85,18],"f":[15,600,0],"c":"#F4F7FF"},
   {"k":"text","n":"Night Sessions","b":[57,207,80,14],"f":[12,400,0],"c":"#BCC6D8"},
   {"k":"icon","n":"","b":[333,196,16,16]},
-  {"k":"control","n":"Vai all'artistaAria Lenz","b":[9,233,352,58],"r":22},
-  {"k":"icon","n":"","b":[21,251,22,22]},
-  {"k":"text","n":"Vai all'artista","b":[57,245,86.5,18],"f":[15,600,0],"c":"#F4F7FF"},
-  {"k":"text","n":"Aria Lenz","b":[57,265,49.5,14],"f":[12,400,0],"c":"#BCC6D8"},
-  {"k":"icon","n":"","b":[333,254,16,16]}
+  {"k":"control","n":"Vai all'artistaAria Lenz","b":[9,237,352,58],"r":22},
+  {"k":"icon","n":"","b":[21,255,22,22]},
+  {"k":"text","n":"Vai all'artista","b":[57,249,86.5,18],"f":[15,600,0],"c":"#F4F7FF"},
+  {"k":"text","n":"Aria Lenz","b":[57,269,49.5,14],"f":[12,400,0],"c":"#BCC6D8"},
+  {"k":"icon","n":"","b":[333,258,16,16]}
  ],
  "album-options": [
   {"k":"surface","n":"Opzioni album","screen":[10,654,370,176],"fill":"#1B202B@94%","r":30},
@@ -99,22 +99,22 @@
   {"k":"icon","n":"","b":[154,233.5,17,17]}
  ],
  "player-go-to": [
-  {"k":"surface","n":"Vai a","screen":[98,112,276,207],"fill":"#1B202B@94%","r":22},
+  {"k":"surface","n":"Vai a","screen":[98,112,276,219],"fill":"#1B202B@94%","r":22},
   {"k":"control","n":"Night SessionsVai all'album","b":[7,7,262,60],"r":16},
   {"k":"image","n":"Copertina di Night Sessions","b":[15,15,44,44],"fill":"#17284A","r":10},
   {"k":"text","n":"Night Sessions","b":[71,20,101.5,18],"f":[15,600,0],"c":"#F4F7FF"},
   {"k":"text","n":"Vai all'album","b":[71,40,67.5,14],"f":[12,400,0],"c":"#BCC6D8"},
   {"k":"icon","n":"","b":[241,29,16,16]},
-  {"k":"control","n":"Aria LenzVai all'artista","b":[7,80,262,60],"r":16},
-  {"k":"icon","n":"","b":[27,100,20,20]},
-  {"k":"text","n":"Aria Lenz","b":[71,93,63.5,18],"f":[15,600,0],"c":"#F4F7FF"},
-  {"k":"text","n":"Vai all'artista","b":[71,113,68.5,14],"f":[12,400,0],"c":"#BCC6D8"},
-  {"k":"icon","n":"","b":[241,102,16,16]},
-  {"k":"control","n":"Tomas RehnVai all'artista","b":[7,140,262,60],"r":16},
-  {"k":"icon","n":"","b":[27,160,20,20]},
-  {"k":"text","n":"Tomas Rehn","b":[71,153,83.5,18],"f":[15,600,0],"c":"#F4F7FF"},
-  {"k":"text","n":"Vai all'artista","b":[71,173,68.5,14],"f":[12,400,0],"c":"#BCC6D8"},
-  {"k":"icon","n":"","b":[241,162,16,16]}
+  {"k":"control","n":"Aria LenzVai all'artista","b":[7,88,262,60],"r":16},
+  {"k":"icon","n":"","b":[27,108,20,20]},
+  {"k":"text","n":"Aria Lenz","b":[71,101,63.5,18],"f":[15,600,0],"c":"#F4F7FF"},
+  {"k":"text","n":"Vai all'artista","b":[71,121,68.5,14],"f":[12,400,0],"c":"#BCC6D8"},
+  {"k":"icon","n":"","b":[241,110,16,16]},
+  {"k":"control","n":"Tomas RehnVai all'artista","b":[7,152,262,60],"r":16},
+  {"k":"icon","n":"","b":[27,172,20,20]},
+  {"k":"text","n":"Tomas Rehn","b":[71,165,83.5,18],"f":[15,600,0],"c":"#F4F7FF"},
+  {"k":"text","n":"Vai all'artista","b":[71,185,68.5,14],"f":[12,400,0],"c":"#BCC6D8"},
+  {"k":"icon","n":"","b":[241,174,16,16]}
  ],
  "playlist-picker": [
   {"k":"surface","n":"Aggiungi alla playlist","screen":[0,150,390,694],"fill":"#090B10","r":28},

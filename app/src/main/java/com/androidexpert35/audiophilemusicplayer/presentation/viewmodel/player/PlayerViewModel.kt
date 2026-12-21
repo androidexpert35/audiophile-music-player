@@ -4,7 +4,9 @@ import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
+import com.androidexpert35.audiophilemusicplayer.domain.model.track.extractNavigableArtistNames
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearQueueUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetArtistImageUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetLyricsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.MoveQueueItemUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
@@ -31,6 +33,7 @@ import com.tony.coreui.presentation.error.UiErrorMapper
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +46,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -78,6 +82,8 @@ import javax.inject.Inject
  * @property observeLikedSongIdsUseCase Live stream of liked track IDs, used to
  *   keep the heart icon in the now-playing panel in sync with the library.
  * @property getLyricsUseCase Fetches synchronized or plain-text lyrics from LRCLIB.
+ * @property getArtistImageUseCase Resolves (or returns the cached) photo of each artist
+ *   credited on the current track, shown in the header's "Go to artist" menu.
  */
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
@@ -97,6 +103,7 @@ class PlayerViewModel @Inject constructor(
     private val toggleLikeSongUseCase: ToggleLikeSongUseCase,
     private val observeLikedSongIdsUseCase: ObserveLikedSongIdsUseCase,
     private val getLyricsUseCase: GetLyricsUseCase,
+    private val getArtistImageUseCase: GetArtistImageUseCase,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
     uiErrorMapper: UiErrorMapper
@@ -197,6 +204,37 @@ class PlayerViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = AudioTelemetry.IDLE
+        )
+
+    /**
+     * Photos of the artists credited on the current track, keyed by navigable artist name.
+     *
+     * Served independently from [PlayerUiModel] (like [lyricsFlow]) so a photo landing
+     * never rebuilds the player tree; only the header's "Go to" menu reads it. The map is
+     * cleared as soon as the credit changes, so a previous track's portrait never shows
+     * next to a new artist, and fills one artist at a time as each lookup resolves. Lookups
+     * are served from the Room cache after the first one, and a failed or missing photo
+     * simply leaves the person placeholder in place.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val artistImagesFlow: StateFlow<Map<String, String>> = sharedPlaybackFlow
+        .map { state -> state.currentTrack?.artistName.orEmpty() }
+        .distinctUntilChanged()
+        .transformLatest { credit ->
+            emit(emptyMap())
+            var images = emptyMap<String, String>()
+            extractNavigableArtistNames(credit).forEach { artist ->
+                val result = getArtistImageUseCase(artist)
+                if (result is Resource.Success && result.data.isNotBlank()) {
+                    images = images + (artist to result.data)
+                    emit(images)
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyMap()
         )
 
     init {

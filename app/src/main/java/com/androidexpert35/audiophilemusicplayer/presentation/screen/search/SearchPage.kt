@@ -25,6 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellReselections
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.BottomNavDestination
+import kotlinx.coroutines.flow.filter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -74,6 +80,19 @@ internal fun SearchPage(
     val listState = rememberLazyListState()
     val albumRowState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
+    val fieldFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val reselections = LocalShellReselections.current
+    // Tapping the Search tab again while here scrolls back to the field and opens the keyboard.
+    LaunchedEffect(reselections) {
+        reselections.filter { it == BottomNavDestination.SEARCH }.collect {
+            listState.scrollToItem(0)
+            // The field item may have just been composed by the scroll: wait for that frame.
+            withFrameNanos { }
+            fieldFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
     // Clearing the focus also hides the keyboard.
     val dismissKeyboard: () -> Unit = { focusManager.clearFocus() }
     val openFromSearch: (SearchUiEvent) -> Unit = { event ->
@@ -118,6 +137,7 @@ internal fun SearchPage(
                         onQueryChanged = { onEvent(SearchUiEvent.QueryChanged(it)) },
                         onClearQuery = { onEvent(SearchUiEvent.ClearSearch) },
                         onSearch = dismissKeyboard,
+                        focusRequester = fieldFocus,
                         modifier = Modifier.padding(
                             start = LibraryEditorialTokens.PagePadding,
                             end = LibraryEditorialTokens.PagePadding,
