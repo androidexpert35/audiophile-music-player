@@ -9,6 +9,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.Pla
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.OnboardingScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.search.SearchScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.AboutSettingsScreen
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.EqualizerScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.AudioEngineSettingsScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.LibraryFoldersSettingsScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.LibrarySectionsSettingsScreen
@@ -93,6 +94,9 @@ fun NavGraphBuilder.mainNavGraph() {
             }
             destination(AppRoutes.SettingsAudioEngine) {
                 AudioEngineSettingsScreen()
+            }
+            destination(AppRoutes.SettingsEqualizer) {
+                EqualizerScreen()
             }
             destination(AppRoutes.SettingsUsb) {
                 UsbSettingsScreen()

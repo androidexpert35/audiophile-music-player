@@ -99,7 +99,8 @@ fun AppNavigator(
     val defaultRoute = if (startsOnMain) AppRoutes.Library.route else AppRoutes.Onboarding.route
     val activeRoute = currentRoute ?: defaultRoute
 
-    val showShellChrome = activeRoute != AppRoutes.Onboarding.route
+    val showShellChrome = activeRoute != AppRoutes.Onboarding.route &&
+        activeRoute != AppRoutes.SettingsEqualizer.route
 
     LaunchedEffect(playerOverlayManager) {
         playerOverlayManager.openRequests.collect {

@@ -10,6 +10,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.SueStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.PlaybackResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudiophileEngineEnabledUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqualizerEnabledUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqState
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveHiResRemasterEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveSueEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetAudiophileEngineEnabledUseCase
@@ -43,6 +46,11 @@ class AudioEngineSettingsViewModelTest {
     private val setSueEnabledUseCase = mockk<SetSueEnabledUseCase>()
     private val setHiResRemasterEnabledUseCase = mockk<SetHiResRemasterEnabledUseCase>()
     private val navigationManager = FakeNavigationManager()
+    private val equalizerFlow = MutableStateFlow(EqState.DEFAULT)
+    private val observeEqualizerUseCase = mockk<ObserveEqualizerUseCase> {
+        every { this@mockk.invoke() } returns equalizerFlow
+    }
+    private val setEqualizerEnabledUseCase = mockk<SetEqualizerEnabledUseCase>(relaxed = true)
 
     private val audiophileEnabledFlow = MutableStateFlow(false)
     private val sueEnabledFlow = MutableStateFlow(true)
@@ -133,6 +141,8 @@ class AudioEngineSettingsViewModelTest {
         setSueEnabledUseCase = setSueEnabledUseCase,
         setHiResRemasterEnabledUseCase = setHiResRemasterEnabledUseCase,
         navigationManager = navigationManager,
+        observeEqualizerUseCase = observeEqualizerUseCase,
+        setEqualizerEnabledUseCase = setEqualizerEnabledUseCase,
         stringResolver = TestStringResolver,
         uiErrorMapper = TestUiErrorMapper,
     )

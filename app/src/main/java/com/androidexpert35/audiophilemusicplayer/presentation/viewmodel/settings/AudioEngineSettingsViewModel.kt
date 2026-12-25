@@ -2,12 +2,16 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.setting
 
 import androidx.lifecycle.viewModelScope
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.toUserMessage
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudiophileEngineEnabledUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveHiResRemasterEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveSueEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetAudiophileEngineEnabledUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqualizerEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetHiResRemasterEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetSueEnabledUseCase
 import com.tony.coreui.data.strings.StringResolver
@@ -39,6 +43,8 @@ import javax.inject.Inject
  * @property setAudiophileEngineEnabledUseCase Writes the new preference value.
  * @property setSueEnabledUseCase Writes the SUE preference.
  * @property setHiResRemasterEnabledUseCase Writes the Hi-Res Remaster preference.
+ * @property observeEqualizerUseCase Source of truth for the equalizer card.
+ * @property setEqualizerEnabledUseCase Writes the equalizer switch.
  */
 @HiltViewModel
 class AudioEngineSettingsViewModel @Inject constructor(
@@ -49,6 +55,8 @@ class AudioEngineSettingsViewModel @Inject constructor(
     private val setAudiophileEngineEnabledUseCase: SetAudiophileEngineEnabledUseCase,
     private val setSueEnabledUseCase: SetSueEnabledUseCase,
     private val setHiResRemasterEnabledUseCase: SetHiResRemasterEnabledUseCase,
+    observeEqualizerUseCase: ObserveEqualizerUseCase,
+    private val setEqualizerEnabledUseCase: SetEqualizerEnabledUseCase,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
     uiErrorMapper: UiErrorMapper
@@ -87,7 +95,26 @@ class AudioEngineSettingsViewModel @Inject constructor(
         observeAudioTelemetryUseCase()
             .onEach { telemetry ->
                 val current = uiState.value.data ?: return@onEach
-                setSuccessState(current.copy(sueStatus = telemetry.sueStatus))
+                val stream = telemetry.streamInfo
+                setSuccessState(
+                    current.copy(
+                        sueStatus = telemetry.sueStatus,
+                        equalizerStatus = telemetry.eqStatus,
+                        isEqualizerLocked = stream is OutputStreamInfo.Dsd && !stream.isResampled,
+                    )
+                )
+            }
+            .launchIn(viewModelScope)
+
+        observeEqualizerUseCase()
+            .onEach { equalizer ->
+                val current = uiState.value.data ?: return@onEach
+                setSuccessState(
+                    current.copy(
+                        equalizerEnabled = equalizer.isEnabled,
+                        equalizerBandCount = equalizer.curve.bands.size,
+                    )
+                )
             }
             .launchIn(viewModelScope)
     }
@@ -99,6 +126,8 @@ class AudioEngineSettingsViewModel @Inject constructor(
             is AudioEngineSettingsUiEvent.SetSueEnabled -> handleSetSueEnabled(event.enabled)
             is AudioEngineSettingsUiEvent.SetHiResRemasterEnabled ->
                 handleSetHiResRemasterEnabled(event.enabled)
+            is AudioEngineSettingsUiEvent.SetEqualizerEnabled -> setEqualizerEnabledUseCase(event.enabled)
+            AudioEngineSettingsUiEvent.OpenEqualizer -> navigateToRoute(AppRoutes.SettingsEqualizer.route)
             AudioEngineSettingsUiEvent.NavigateBack -> navigateUp()
         }
     }

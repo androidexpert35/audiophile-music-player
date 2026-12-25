@@ -911,4 +911,5 @@
         <item quantity="one">%1$d banda reconocida</item>
         <item quantity="other">%1$d bandas reconocidas</item>
     </plurals>
+    <string name="equalizer_card_description">Da forma al sonido con hasta 8 filtros en la señal PCM.</string>
 </resources>

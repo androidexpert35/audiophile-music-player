@@ -896,4 +896,5 @@
         <item quantity="one">%1$d band recognised</item>
         <item quantity="other">%1$d bands recognised</item>
     </plurals>
+    <string name="equalizer_card_description">Shape the sound with up to 8 filters on the PCM signal.</string>
 </resources>

@@ -875,4 +875,5 @@
         <item quantity="one">%1$d banda riconosciuta</item>
         <item quantity="other">%1$d bande riconosciute</item>
     </plurals>
+    <string name="equalizer_card_description">Modella il suono con fino a 8 filtri sul segnale PCM.</string>
 </resources>
