@@ -34,6 +34,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.c
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerGraph
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerHeader
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerPreampRow
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerSheets
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerToolbar
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.EqualizerTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.equalizerPresetName
@@ -133,6 +134,7 @@ internal fun EqualizerContent(
                 )
             }
         }
+        EqualizerSheets(model = model, onEvent = dispatch)
         if (snackbarHostState != null) {
             SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }

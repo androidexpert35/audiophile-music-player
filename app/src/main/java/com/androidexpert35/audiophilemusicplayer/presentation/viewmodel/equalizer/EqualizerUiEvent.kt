@@ -48,4 +48,12 @@ sealed interface EqualizerUiEvent {
     data class SavePreset(val name: String) : EqualizerUiEvent
     data class RenamePreset(val id: String, val name: String) : EqualizerUiEvent
     data class DeletePreset(val id: String) : EqualizerUiEvent
+
+    /** "Import a file" in the preset sheet. */
+    data object RequestImport : EqualizerUiEvent
+
+    /** The system picker answered; null when nothing was picked or no picker exists. */
+    data class DocumentPicked(val uri: String?) : EqualizerUiEvent
+
+    data class ConfirmImport(val text: String) : EqualizerUiEvent
 }

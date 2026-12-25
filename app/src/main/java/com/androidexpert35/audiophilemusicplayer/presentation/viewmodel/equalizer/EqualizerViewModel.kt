@@ -6,6 +6,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemet
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqBand
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqCurve
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqParseResult
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqLimits
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreamp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreset
@@ -14,9 +15,11 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqState
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.preampDb
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.sanitized
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ImportEqCurveUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ManageEqPresetsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReadTextDocumentUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqComparingUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqualizerEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.UpdateEqCurveUseCase
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -50,6 +54,8 @@ class EqualizerViewModel @Inject constructor(
     private val updateEqCurveUseCase: UpdateEqCurveUseCase,
     private val setEqComparingUseCase: SetEqComparingUseCase,
     private val manageEqPresetsUseCase: ManageEqPresetsUseCase,
+    private val importEqCurveUseCase: ImportEqCurveUseCase,
+    private val readTextDocumentUseCase: ReadTextDocumentUseCase,
     observeAudioTelemetryUseCase: ObserveAudioTelemetryUseCase,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
@@ -62,7 +68,11 @@ class EqualizerViewModel @Inject constructor(
 
     private data class Playback(val availability: EqAvailability, val sampleRateHz: Int)
 
-    private data class ScreenState(val selectedBandId: Int? = null, val canUndo: Boolean = false)
+    private data class ScreenState(
+        val selectedBandId: Int? = null,
+        val canUndo: Boolean = false,
+        val sheet: EqSheet? = null,
+    )
 
     private val history = EqUndoHistory()
     private val screen = MutableStateFlow(ScreenState())
@@ -126,7 +136,11 @@ class EqualizerViewModel @Inject constructor(
             is EqualizerUiEvent.SavePreset -> manageEqPresetsUseCase.save(event.name)
             is EqualizerUiEvent.RenamePreset -> rename(event)
             is EqualizerUiEvent.DeletePreset -> manageEqPresetsUseCase.delete(event.id)
-            EqualizerUiEvent.OpenPresets, EqualizerUiEvent.CloseSheet -> Unit
+            EqualizerUiEvent.OpenPresets -> unlessLocked { show(EqSheet.Presets) }
+            EqualizerUiEvent.CloseSheet -> show(null)
+            EqualizerUiEvent.RequestImport -> emitEffect(EqualizerUiEffect.OpenDocumentPicker)
+            is EqualizerUiEvent.DocumentPicked -> openImport(event.uri)
+            is EqualizerUiEvent.ConfirmImport -> unlessLocked { import(event.text) }
         }
     }
 
@@ -171,6 +185,7 @@ class EqualizerViewModel @Inject constructor(
             preampDb = preamp,
             peakAfterPreampDb = EqResponse.peakDb(curve.bands, rate) + preamp,
             compareLevelDb = if (isComparing) preamp + EqResponse.levelMatchDb(curve.bands, rate) else 0.0,
+            sheet = screen.sheet,
         )
     }
 
@@ -257,6 +272,7 @@ class EqualizerViewModel @Inject constructor(
         if (state.curve != step.curve || state.activePresetId != step.activePresetId) history.record(step)
         select(selectedIn(state.curve, null))
         refreshUndo()
+        show(null)
     }
 
     private fun undo() {
@@ -265,6 +281,33 @@ class EqualizerViewModel @Inject constructor(
         updateEqCurveUseCase(step.curve, presetId)
         select(step.selectedBandId)
         refreshUndo()
+    }
+
+    private fun show(sheet: EqSheet?) = screen.update { it.copy(sheet = sheet) }
+
+    private fun openImport(uri: String?) {
+        if (uri == null) {
+            // Nothing picked: the sheet still opens, so a curve can be pasted.
+            show(EqSheet.Import())
+            return
+        }
+        viewModelScope.launch {
+            val text = readTextDocumentUseCase(uri)
+            show(if (text == null) EqSheet.Import(isUnreadable = true) else EqSheet.Import(text))
+        }
+    }
+
+    private fun import(text: String) {
+        val step = currentStep()
+        val name = EqPresetNaming.unused(
+            base = resolveString(R.string.equalizer_imported_name),
+            taken = manageEqPresetsUseCase.observe().value.map { it.name },
+        )
+        if (importEqCurveUseCase(text, name) !is EqParseResult.Success) return
+        history.record(step)
+        select(selectedIn(observeEqualizerUseCase().value.curve, null))
+        refreshUndo()
+        show(null)
     }
 
     private fun rename(event: EqualizerUiEvent.RenamePreset) {

@@ -846,4 +846,33 @@
         <item quantity="one">%1$d banda su %2$d</item>
         <item quantity="other">%1$d bande su %2$d</item>
     </plurals>
+    <string name="equalizer_imported_name">Curva importata</string>
+    <string name="equalizer_no_bands">Nessuna banda</string>
+    <string name="equalizer_in_use">in uso</string>
+    <string name="equalizer_in_use_modified">in uso, modificato</string>
+    <string name="equalizer_preset_options">Opzioni per %1$s</string>
+    <string name="equalizer_rename">Rinomina</string>
+    <string name="equalizer_delete">Elimina</string>
+    <string name="equalizer_presets_title">Preset</string>
+    <string name="equalizer_new_preset_name">Nome del nuovo preset</string>
+    <string name="equalizer_new_preset_hint">Salva questa curva come…</string>
+    <string name="equalizer_save">Salva</string>
+    <string name="equalizer_import_file">Importa un file ParametricEQ</string>
+    <string name="equalizer_import_title">Importa una curva</string>
+    <string name="equalizer_import_description">Funziona con i file di testo ParametricEQ di AutoEq ed Equalizer APO.</string>
+    <string name="equalizer_import_content">Contenuto del file</string>
+    <string name="equalizer_import_unreadable">Impossibile leggere il file.</string>
+    <string name="equalizer_import_too_many">Il file ha %1$d bande: qui se ne possono modificare al massimo %2$d.</string>
+    <string name="equalizer_import_no_bands">Nessuna banda riconosciuta: controlla che sia un file ParametricEQ.</string>
+    <string name="equalizer_import_preamp">preamp %1$s dB</string>
+    <string name="equalizer_cancel">Annulla</string>
+    <string name="equalizer_import">Importa</string>
+    <plurals name="equalizer_band_count">
+        <item quantity="one">%1$d banda</item>
+        <item quantity="other">%1$d bande</item>
+    </plurals>
+    <plurals name="equalizer_import_recognised">
+        <item quantity="one">%1$d banda riconosciuta</item>
+        <item quantity="other">%1$d bande riconosciute</item>
+    </plurals>
 </resources>

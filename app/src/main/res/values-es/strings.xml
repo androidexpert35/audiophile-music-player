@@ -882,4 +882,33 @@
         <item quantity="one">%1$d banda de %2$d</item>
         <item quantity="other">%1$d bandas de %2$d</item>
     </plurals>
+    <string name="equalizer_imported_name">Curva importada</string>
+    <string name="equalizer_no_bands">Sin bandas</string>
+    <string name="equalizer_in_use">en uso</string>
+    <string name="equalizer_in_use_modified">en uso, modificado</string>
+    <string name="equalizer_preset_options">Opciones de %1$s</string>
+    <string name="equalizer_rename">Cambiar nombre</string>
+    <string name="equalizer_delete">Eliminar</string>
+    <string name="equalizer_presets_title">Preajustes</string>
+    <string name="equalizer_new_preset_name">Nombre del nuevo preajuste</string>
+    <string name="equalizer_new_preset_hint">Guardar esta curva como…</string>
+    <string name="equalizer_save">Guardar</string>
+    <string name="equalizer_import_file">Importar un archivo ParametricEQ</string>
+    <string name="equalizer_import_title">Importar una curva</string>
+    <string name="equalizer_import_description">Funciona con los archivos de texto ParametricEQ de AutoEq y Equalizer APO.</string>
+    <string name="equalizer_import_content">Contenido del archivo</string>
+    <string name="equalizer_import_unreadable">No se ha podido leer el archivo.</string>
+    <string name="equalizer_import_too_many">El archivo tiene %1$d bandas: aquí se pueden editar como máximo %2$d.</string>
+    <string name="equalizer_import_no_bands">No se ha reconocido ninguna banda: comprueba que sea un archivo ParametricEQ.</string>
+    <string name="equalizer_import_preamp">preamp %1$s dB</string>
+    <string name="equalizer_cancel">Cancelar</string>
+    <string name="equalizer_import">Importar</string>
+    <plurals name="equalizer_band_count">
+        <item quantity="one">%1$d banda</item>
+        <item quantity="other">%1$d bandas</item>
+    </plurals>
+    <plurals name="equalizer_import_recognised">
+        <item quantity="one">%1$d banda reconocida</item>
+        <item quantity="other">%1$d bandas reconocidas</item>
+    </plurals>
 </resources>

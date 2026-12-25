@@ -13,12 +13,15 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqFactory
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqFilterType
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreamp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ImportEqCurveUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ManageEqPresetsUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReadTextDocumentUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqComparingUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqualizerEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.UpdateEqCurveUseCase
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +45,8 @@ class EqualizerViewModelTest {
     private val telemetry = MutableStateFlow(AudioTelemetry.IDLE)
     private val observeTelemetry = mockk<ObserveAudioTelemetryUseCase> { every { this@mockk.invoke() } returns telemetry }
 
+    private val readTextDocument = mockk<ReadTextDocumentUseCase>()
+
     private fun TestScope.viewModel(): EqualizerViewModel {
         val repository = EqualizerRepositoryImpl(mockk<SharedPreferences>(relaxed = true), backgroundScope)
         return EqualizerViewModel(
@@ -50,6 +55,8 @@ class EqualizerViewModelTest {
             updateEqCurveUseCase = UpdateEqCurveUseCase(repository),
             setEqComparingUseCase = SetEqComparingUseCase(repository),
             manageEqPresetsUseCase = ManageEqPresetsUseCase(repository),
+            importEqCurveUseCase = ImportEqCurveUseCase(repository),
+            readTextDocumentUseCase = readTextDocument,
             observeAudioTelemetryUseCase = observeTelemetry,
             navigationManager = FakeNavigationManager(),
             stringResolver = TestStringResolver,
@@ -243,5 +250,36 @@ class EqualizerViewModelTest {
 
         assertEquals(EqCurve.FLAT, modelOf(viewModel).curve)
         assertEquals(EqFactoryPresets.FLAT_ID, modelOf(viewModel).activePresetId)
+    }
+
+    @Test
+    fun `given a picked file then it is previewed, imported as a new preset and can be undone`() = runTest {
+        val text = "Preamp: -3 dB\nFilter 1: ON PK Fc 1000 Hz Gain 3 dB Q 1"
+        coEvery { readTextDocument.invoke("content://eq") } returns text
+        val viewModel = viewModel()
+
+        viewModel.onEvent(EqualizerUiEvent.DocumentPicked("content://eq"))
+        assertEquals(EqSheet.Import(text), modelOf(viewModel).sheet)
+
+        viewModel.onEvent(EqualizerUiEvent.ConfirmImport(text))
+        val first = modelOf(viewModel)
+        assertNull(first.sheet)
+        assertEquals(1, first.curve.bands.size)
+
+        viewModel.onEvent(EqualizerUiEvent.ConfirmImport(text))
+        assertEquals(2, modelOf(viewModel).presets.count { !it.isFactory })
+
+        viewModel.onEvent(EqualizerUiEvent.Undo)
+        assertEquals(first.activePresetId, modelOf(viewModel).activePresetId)
+    }
+
+    @Test
+    fun `given an unreadable file then the import sheet says so`() = runTest {
+        coEvery { readTextDocument.invoke("content://eq") } returns null
+        val viewModel = viewModel()
+
+        viewModel.onEvent(EqualizerUiEvent.DocumentPicked("content://eq"))
+
+        assertEquals(EqSheet.Import(isUnreadable = true), modelOf(viewModel).sheet)
     }
 }

@@ -120,4 +120,10 @@ class EqScreenHelpersTest {
         assertEquals(10, history.undo()?.selectedBandId)
         assertTrue(history.canUndo)
     }
+
+    @Test
+    fun `given taken names then an import gets the next free number`() {
+        assertEquals("Curve", EqPresetNaming.unused("Curve", listOf("Mine")))
+        assertEquals("Curve 3", EqPresetNaming.unused("Curve", listOf("curve", "Curve 2")))
+    }
 }

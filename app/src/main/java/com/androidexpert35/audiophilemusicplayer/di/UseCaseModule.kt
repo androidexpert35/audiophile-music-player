@@ -1,5 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.di
 
+import com.androidexpert35.audiophilemusicplayer.domain.repository.TextDocumentRepository
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReadTextDocumentUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.repository.AudioTelemetryRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.EqualizerRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.LikedSongsRepository
@@ -764,4 +766,11 @@ object UseCaseModule {
         equalizerRepository: EqualizerRepository
     ): ImportEqCurveUseCase =
         ImportEqCurveUseCase(equalizerRepository)
+
+    /** Provides [ReadTextDocumentUseCase] backed by [TextDocumentRepository]: reads a picked file. */
+    @Provides
+    fun provideReadTextDocumentUseCase(
+        textDocumentRepository: TextDocumentRepository
+    ): ReadTextDocumentUseCase =
+        ReadTextDocumentUseCase(textDocumentRepository)
 }

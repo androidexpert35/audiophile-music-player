@@ -867,4 +867,33 @@
         <item quantity="one">%1$d band of %2$d</item>
         <item quantity="other">%1$d bands of %2$d</item>
     </plurals>
+    <string name="equalizer_imported_name">Imported curve</string>
+    <string name="equalizer_no_bands">No bands</string>
+    <string name="equalizer_in_use">in use</string>
+    <string name="equalizer_in_use_modified">in use, modified</string>
+    <string name="equalizer_preset_options">Options for %1$s</string>
+    <string name="equalizer_rename">Rename</string>
+    <string name="equalizer_delete">Delete</string>
+    <string name="equalizer_presets_title">Presets</string>
+    <string name="equalizer_new_preset_name">Name of the new preset</string>
+    <string name="equalizer_new_preset_hint">Save this curve as…</string>
+    <string name="equalizer_save">Save</string>
+    <string name="equalizer_import_file">Import a ParametricEQ file</string>
+    <string name="equalizer_import_title">Import a curve</string>
+    <string name="equalizer_import_description">Works with the ParametricEQ text files of AutoEq and Equalizer APO.</string>
+    <string name="equalizer_import_content">File content</string>
+    <string name="equalizer_import_unreadable">The file could not be read.</string>
+    <string name="equalizer_import_too_many">The file has %1$d bands: at most %2$d can be edited here.</string>
+    <string name="equalizer_import_no_bands">No bands recognised: check that it is a ParametricEQ file.</string>
+    <string name="equalizer_import_preamp">preamp %1$s dB</string>
+    <string name="equalizer_cancel">Cancel</string>
+    <string name="equalizer_import">Import</string>
+    <plurals name="equalizer_band_count">
+        <item quantity="one">%1$d band</item>
+        <item quantity="other">%1$d bands</item>
+    </plurals>
+    <plurals name="equalizer_import_recognised">
+        <item quantity="one">%1$d band recognised</item>
+        <item quantity="other">%1$d bands recognised</item>
+    </plurals>
 </resources>

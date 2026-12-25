@@ -21,6 +21,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreset
  * @property preampDb Level change applied before the filters.
  * @property peakAfterPreampDb Highest point of the curve once the preamp is applied.
  * @property compareLevelDb Level applied to the original while comparing.
+ * @property sheet The bottom sheet on screen, null when none.
  */
 data class EqualizerUiModel(
     val isEnabled: Boolean = false,
@@ -36,6 +37,7 @@ data class EqualizerUiModel(
     val preampDb: Double = 0.0,
     val peakAfterPreampDb: Double = 0.0,
     val compareLevelDb: Double = 0.0,
+    val sheet: EqSheet? = null,
 ) {
     val selectedBand: EqBand? get() = curve.bands.firstOrNull { it.id == selectedBandId }
 

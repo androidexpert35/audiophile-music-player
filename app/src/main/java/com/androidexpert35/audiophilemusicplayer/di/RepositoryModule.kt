@@ -1,5 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.di
 
+import com.androidexpert35.audiophilemusicplayer.data.repository.TextDocumentRepositoryImpl
+import com.androidexpert35.audiophilemusicplayer.domain.repository.TextDocumentRepository
 import com.androidexpert35.audiophilemusicplayer.data.repository.AudioTelemetryRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.EqualizerRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.LyricsRepositoryImpl
@@ -203,4 +205,11 @@ abstract class RepositoryModule {
     abstract fun bindEqualizerRepository(
         impl: EqualizerRepositoryImpl
     ): EqualizerRepository
+
+    /** Binds [TextDocumentRepositoryImpl], which reads documents picked by the listener. */
+    @Binds
+    @Singleton
+    abstract fun bindTextDocumentRepository(
+        impl: TextDocumentRepositoryImpl
+    ): TextDocumentRepository
 }

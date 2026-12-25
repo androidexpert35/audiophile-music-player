@@ -4,4 +4,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.equaliz
 sealed interface EqualizerUiEffect {
     /** A short explanation shown in a snackbar. */
     data class Message(val text: String) : EqualizerUiEffect
+
+    /** Opens the system document picker for a ParametricEQ text file. */
+    data object OpenDocumentPicker : EqualizerUiEffect
 }
