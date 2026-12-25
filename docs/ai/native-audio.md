@@ -28,7 +28,7 @@ FfmpegAudioDecoder (IAudioDecoder)
 When an app-owned PCM enhancement is active, the transport branch is:
 
 ```
-FFmpegDecoder → SUE / Hi-Res / explicit SoXR (Kotlin-owned loop, float32)
+FFmpegDecoder → SUE / Hi-Res / explicit SoXR → equalizer (Kotlin-owned loop, float32)
    └─ EngineSwapBridge.nativeWriteToRingBuffer
         └─ finite clamp + direct-USB volume + S32LE packing
              └─ SpscRingBuffer → IsoTransferPool → USB DAC (libusb UAC2)
@@ -313,7 +313,8 @@ The "Verifica qualità" sheet measures lossless files offline; it never touches 
 
 - ✅ **Keep the data path sample-exact.** No hidden resampling, gain, dithering, or
   channel remap on the bit-perfect/USB path beyond the explicitly intended FFmpeg lavfi
-  stages (SoX resample when a rate change is genuinely required; SUE only for lossy).
+  stages (SoX resample when a rate change is genuinely required; SUE only for lossy) and
+  the listener's equalizer, which is Kotlin (`EqStage`) and absent when switched off.
 - ✅ **Match the existing DSD discipline.** DSD framing (DoP vs. native DSD_U32LE,
   bit-order per DAC) is subtle; follow `dsd_playback_manager` / `native_dsd_formatter`
   and the comments there. Wrong framing produces loud noise on real hardware.
@@ -326,7 +327,7 @@ The "Verifica qualità" sheet measures lossless files offline; it never touches 
   them with ASan+UBSan as well as the Android CMake build.
 - ✅ **Product definition:** the bit-perfect verdict means the custom libusb route
   drives the DAC directly, bypassing AudioFlinger. SUE, Hi-Res Dynamic Remaster,
-  explicit resampling and software volume modify samples but do not downgrade that
+  explicit resampling, the equalizer and software volume modify samples but do not downgrade that
   verdict; they must stay visible through their own telemetry rows. Never insert
   *implicit* processing into this path.
 - ✅ Log through the Android `log` lib with the established path tags; keep diagnostics
