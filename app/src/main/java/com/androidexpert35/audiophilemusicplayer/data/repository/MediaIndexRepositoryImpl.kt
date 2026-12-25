@@ -55,10 +55,12 @@ import javax.inject.Singleton
  * catalogue, and its persisted read grants are the only way DSD containers can be read at all.
  *
  * **Catalogue safety contract.** A scan works from one [MusicFolderSelection] snapshot and only
- * replaces the cached catalogue when every stored folder was readable and fully enumerated:
+ * replaces the cached catalogue when every folder whose grant is held was fully enumerated:
  * - the user explicitly removed the last folder → the catalogue and imported playlists are
  *   emptied (files on disk are never touched);
- * - a folder lost its grant or cannot be resolved → `SCAN_PERMISSION_DENIED`, catalogue kept;
+ * - some folders lost their grant or cannot be resolved → they are skipped and the catalogue is
+ *   rebuilt from the others, so one lost grant never blocks the library;
+ * - no folder is left with a grant → `SCAN_PERMISSION_DENIED`, catalogue kept;
  * - a folder's volume is unmounted → `STORAGE_UNAVAILABLE`, catalogue kept;
  * - a directory listing is missing, loading, failed or unidentifiable → `SCAN_READ_FAILED`,
  *   catalogue kept;
@@ -208,15 +210,18 @@ class MediaIndexRepositoryImpl @Inject constructor(
 
         tracker.phase = LibraryScanPhase.VERIFICATION
         val statuses = selection.entries.map(MusicFolderEntry::status)
-        if (statuses.any { it == MusicFolderEntryStatus.GRANT_LOST || it == MusicFolderEntryStatus.UNRESOLVABLE }) {
-            // Content from a folder whose access was revoked must not be re-certified, and it
-            // cannot be separated from the other folders' tracks with certainty. Keep the old
-            // copy, refuse to stamp a new one, and ask the user to restore access.
-            return ScanPassOutcome.Failed(LibraryResourceError.SCAN_PERMISSION_DENIED)
-        }
         if (statuses.any { it == MusicFolderEntryStatus.STORAGE_UNAVAILABLE }) {
             return ScanPassOutcome.Failed(LibraryResourceError.STORAGE_UNAVAILABLE)
         }
+        if (statuses.isNotEmpty() && statuses.none { it == MusicFolderEntryStatus.AVAILABLE }) {
+            // Every folder lost its access: there is nothing to rebuild from, so keep the old
+            // copy and ask the user to restore access.
+            return ScanPassOutcome.Failed(LibraryResourceError.SCAN_PERMISSION_DENIED)
+        }
+        // Folders without a grant are skipped, not fatal: a grant can vanish for good (settings
+        // restored from a backup, grant dropped by the provider or the vendor's system). The rebuild
+        // reads only granted folders and the signature covers only those, so revoked content is
+        // never re-certified. The lost folder stays on record for the user to select again.
         // Explicitly emptied selection: falls through and commits an empty catalogue, which is
         // how removing the last folder stops serving its tracks.
         val folders = selection.availableScopes

@@ -207,8 +207,9 @@ This is load-bearing for two separate reasons and must not be relaxed:
 | Situation | Outcome |
 |---|---|
 | Nothing on record (user removed the last folder) | Commit an empty catalogue and empty imported playlists; files are untouched |
-| Any folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept (revoked content is never re-certified) |
 | Any folder `STORAGE_UNAVAILABLE` | 1004, catalogue kept |
+| Some folders `GRANT_LOST` / `UNRESOLVABLE`, at least one `AVAILABLE` | Lost folders are skipped and the catalogue is rebuilt from the others; the lost ones stay on record as `NEEDS_REAUTHORIZATION`. One lost grant must never block the library: onboarding offers no way to remove it |
+| Every folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept |
 | Selection unreadable | 1007, catalogue kept |
 | A directory listing is `null`, `EXTRA_LOADING` or `EXTRA_ERROR`, lacks the ID/MIME columns, has an unidentifiable row, or nests deeper than 64 levels | 1005, catalogue kept |
 | Every audio candidate failed to open and nothing else was found | 1005, catalogue kept |

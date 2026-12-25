@@ -28,6 +28,7 @@ import com.androidexpert35.audiophilemusicplayer.data.scanner.MusicFolderScope
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.tony.coreui.domain.resource.Resource
 import io.mockk.CapturingSlot
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -382,10 +383,52 @@ class MediaIndexRepositoryImplTest {
     }
 
     @Test
-    fun `given a folder whose grant was revoked when scanning then the catalogue is kept and access is requested`() =
+    fun `given one folder lost its grant when scanning then the readable folders are still indexed`() =
+        runTest {
+            for (lost in listOf(MusicFolderEntryStatus.GRANT_LOST, MusicFolderEntryStatus.UNRESOLVABLE)) {
+                clearMocks(walker, libraryIndexDao, answers = false)
+                val readable = entry()
+                val entries = listOf(readable, entry(status = lost, documentId = "1A2B-3C4D:Music"))
+                arrangeSelection(selection(entries).copy(signature = MusicFolderRegistry.signatureOf(entries)))
+
+                val state = slot<LibraryIndexStateEntity>()
+                coEvery { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), capture(state)) } returns Unit
+
+                val emissions = createRepository().scanAndIndexMedia().toList()
+
+                coVerify(exactly = 1) { walker.walk(listOfNotNull(readable.scope)) }
+                coVerify(exactly = 1) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+                assertTrue(emissions.none { it is Resource.Error })
+                // Stamped with the readable folder only, so the next launch reuses this index.
+                assertEquals(MusicFolderRegistry.signatureOf(listOf(readable)), state.captured.folderSignature)
+            }
+        }
+
+    @Test
+    fun `given a lost grant and an unmounted folder when scanning then storage is reported and the catalogue kept`() =
         runTest {
             arrangeSelection(
-                selection(entry(), entry(status = MusicFolderEntryStatus.GRANT_LOST, documentId = "1A2B-3C4D:Music"))
+                selection(
+                    entry(),
+                    entry(status = MusicFolderEntryStatus.GRANT_LOST, documentId = "primary:Old"),
+                    entry(status = MusicFolderEntryStatus.STORAGE_UNAVAILABLE, documentId = "1A2B-3C4D:Music"),
+                )
+            )
+
+            val emissions = createRepository().scanAndIndexMedia().toList()
+
+            coVerify(exactly = 0) { libraryIndexDao.replaceIndexedLibrary(any(), any(), any(), any()) }
+            assertEquals(Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE), emissions.last())
+        }
+
+    @Test
+    fun `given every folder lost its grant when scanning then the catalogue is kept and access is requested`() =
+        runTest {
+            arrangeSelection(
+                selection(
+                    entry(status = MusicFolderEntryStatus.GRANT_LOST),
+                    entry(status = MusicFolderEntryStatus.UNRESOLVABLE, documentId = "1A2B-3C4D:Music"),
+                )
             )
 
             val emissions = createRepository().scanAndIndexMedia().toList()
