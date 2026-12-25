@@ -282,4 +282,16 @@ class EqualizerViewModelTest {
 
         assertEquals(EqSheet.Import(isUnreadable = true), modelOf(viewModel).sheet)
     }
+
+    @Test
+    fun `given a comparison when the DAC turns out unsupported then the comparison ends`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(EqualizerUiEvent.SetEnabled(true))
+        viewModel.onEvent(EqualizerUiEvent.ToggleCompare)
+        assertTrue(modelOf(viewModel).isComparing)
+
+        telemetry.value = AudioTelemetry(eqStatus = EqStatus.UnsupportedByDac)
+
+        assertFalse(modelOf(viewModel).isComparing)
+    }
 }

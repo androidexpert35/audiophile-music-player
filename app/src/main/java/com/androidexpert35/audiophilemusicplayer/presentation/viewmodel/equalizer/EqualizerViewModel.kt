@@ -83,7 +83,11 @@ class EqualizerViewModel @Inject constructor(
             .onStart { emit(AudioTelemetry.IDLE) }
             .map(::playbackOf)
             .distinctUntilChanged()
-            .onEach { playback = it }
+            .onEach {
+                playback = it
+                // Where the curve cannot act there is nothing to compare, and no button to stop it.
+                if (it.availability != EqAvailability.AVAILABLE) setEqComparingUseCase(false)
+            }
 
         combine(
             observeEqualizerUseCase(),
