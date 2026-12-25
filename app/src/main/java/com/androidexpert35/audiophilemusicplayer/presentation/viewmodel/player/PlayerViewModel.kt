@@ -8,7 +8,10 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.ClearQueueUseCas
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetArtistImageUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetLyricsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.MoveQueueItemUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ManageEqPresetsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.equalizer.EqAvailability
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveLikedSongIdsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObservePlaybackStateUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveQueueStateUseCase
@@ -103,6 +106,8 @@ class PlayerViewModel @Inject constructor(
     private val observeLikedSongIdsUseCase: ObserveLikedSongIdsUseCase,
     private val getLyricsUseCase: GetLyricsUseCase,
     private val getArtistImageUseCase: GetArtistImageUseCase,
+    observeEqualizerUseCase: ObserveEqualizerUseCase,
+    manageEqPresetsUseCase: ManageEqPresetsUseCase,
     navigationManager: NavigationManager,
     stringResolver: StringResolver,
     uiErrorMapper: UiErrorMapper
@@ -227,6 +232,25 @@ class PlayerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyMap()
         )
+
+    /**
+     * State of the equalizer shown in the header's "Go to" menu.
+     *
+     * Served independently from [PlayerUiModel] like [artistImagesFlow]: only the open menu
+     * collects it, so a preset or telemetry change never rebuilds the player tree.
+     */
+    val equalizerFlow: StateFlow<PlayerEqualizerState> = combine(
+        observeEqualizerUseCase(),
+        manageEqPresetsUseCase.observe(),
+        telemetryFlow.map(EqAvailability::of).distinctUntilChanged(),
+        PlayerEqualizerState::of,
+    ).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = PlayerEqualizerState.of(
+            observeEqualizerUseCase().value, manageEqPresetsUseCase.observe().value, EqAvailability.of(telemetryFlow.value)
+        )
+    )
 
     init {
         updateUiData(PlayerUiModel())

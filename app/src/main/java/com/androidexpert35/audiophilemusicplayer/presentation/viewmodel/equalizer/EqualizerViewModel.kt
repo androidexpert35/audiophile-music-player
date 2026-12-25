@@ -12,7 +12,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreamp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreset
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqResponse
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqState
-import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.preampDb
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.sanitized
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ImportEqCurveUseCase
@@ -155,14 +154,9 @@ class EqualizerViewModel @Inject constructor(
 
     private fun playbackOf(telemetry: AudioTelemetry): Playback {
         val stream = telemetry.streamInfo
-        val availability = when {
-            stream is OutputStreamInfo.Dsd && !stream.isResampled -> EqAvailability.DSD_TRANSPORT
-            telemetry.eqStatus == EqStatus.UnsupportedByDac -> EqAvailability.UNSUPPORTED_BY_DAC
-            else -> EqAvailability.AVAILABLE
-        }
         val rate = (stream as? OutputStreamInfo.Pcm)?.sampleRateHz
             ?: (stream as? OutputStreamInfo.Dsd)?.pcmOutput?.sampleRateHz
-        return Playback(availability, rate?.takeIf { it > 0 } ?: EqualizerUiModel.DEFAULT_SAMPLE_RATE_HZ)
+        return Playback(EqAvailability.of(telemetry), rate?.takeIf { it > 0 } ?: EqualizerUiModel.DEFAULT_SAMPLE_RATE_HZ)
     }
 
     private fun render(

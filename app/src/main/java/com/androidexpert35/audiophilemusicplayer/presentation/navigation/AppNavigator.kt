@@ -156,7 +156,8 @@ fun AppNavigator(
                 if (composePlayer) {
                     PlayerScreen(
                         isOpen = isPlayerOpen,
-                        onDismissRequest = { shellViewModel.onEvent(AppShellUiEvent.ClosePlayer) }
+                        onDismissRequest = { shellViewModel.onEvent(AppShellUiEvent.ClosePlayer) },
+                        onOpenEqualizer = { shellViewModel.onEvent(AppShellUiEvent.OpenEqualizerFromPlayer) }
                     )
                 }
             }

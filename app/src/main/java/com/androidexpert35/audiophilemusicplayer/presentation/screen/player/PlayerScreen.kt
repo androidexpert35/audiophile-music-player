@@ -73,6 +73,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.LyricsState
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerEqualizerState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiModel
@@ -96,12 +97,14 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
  * @param isOpen Whether the player overlay is logically visible. Used by
  *   [PlayerBottomSheet] to reset its internal drag offset when the player reopens.
  * @param onDismissRequest Callback closing the sheet and returning to the previous destination.
+ * @param onOpenEqualizer Callback showing the equalizer in place of the player.
  * @param viewModel Hilt-provided ViewModel instance.
  */
 @Composable
 fun PlayerScreen(
     isOpen: Boolean,
     onDismissRequest: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,7 +154,9 @@ fun PlayerScreen(
                             onEvent = viewModel::onEvent,
                             // Collected only inside the open "Go to" menu: the lookups run
                             // while it shows, and a photo landing never recomposes the player.
-                            artistImages = { viewModel.artistImagesFlow.collectAsStateWithLifecycle().value }
+                            artistImages = { viewModel.artistImagesFlow.collectAsStateWithLifecycle().value },
+                            equalizerState = { viewModel.equalizerFlow.collectAsStateWithLifecycle().value },
+                            onOpenEqualizer = onOpenEqualizer
                         )
                     }
                 )
@@ -191,6 +196,8 @@ fun PlayerScreen(
  * @param onEvent Callback emitting user intents to the ViewModel.
  * @param artistImages Photos of the credited artists keyed by name; called only inside the
  *   header's open "Go to" menu, so the lookups behind it run only while the menu shows.
+ * @param equalizerState State of the equalizer; called only inside the same open menu.
+ * @param onOpenEqualizer Callback showing the equalizer in place of the player.
  */
 @Composable
 private fun PlayerContent(
@@ -201,7 +208,9 @@ private fun PlayerContent(
     snackbarHostState: SnackbarHostState,
     onDismissRequest: () -> Unit,
     onEvent: (PlayerUiEvent) -> Unit,
-    artistImages: @Composable () -> Map<String, String> = { emptyMap() }
+    artistImages: @Composable () -> Map<String, String> = { emptyMap() },
+    equalizerState: @Composable () -> PlayerEqualizerState = { PlayerEqualizerState.Off },
+    onOpenEqualizer: () -> Unit = {}
 ) {
     val currentTrack = model.playbackState.currentTrack
 
@@ -280,6 +289,8 @@ private fun PlayerContent(
                                 onDismiss = onDismissRequest,
                                 onEvent = onEvent,
                                 artistImages = artistImages,
+                                equalizerState = equalizerState,
+                                onOpenEqualizer = onOpenEqualizer,
                                 track = track,
                                 modifier = Modifier.padding(horizontal = PlayerLayoutTokens.TouchRowPadding)
                             )
