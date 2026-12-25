@@ -3,10 +3,14 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophil
 import android.media.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.data.playback.dsd.DsdCapabilityDetector
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbDsdAudioSink
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmAudioSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmEnhancedSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbAudioDeviceState
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbAudioSinkFactory
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdOutputMode
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdRate
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -85,6 +89,86 @@ class BitPerfectSinkRouterTest {
         verify(exactly = 0) { usbAudioSinkFactory.createLibusbPcmSink(any(), any()) }
     }
 
+    @Test
+    fun `given no enhancement and libusb dac when selecting sink then the native pump gets the untouched format`() {
+        val format = sourceFormat()
+        val nativePump = mockk<LibusbPcmAudioSink>()
+        givenLibusbDac()
+        every { usbAudioSinkFactory.createLibusbPcmSink(format, SOURCE_PATH) } returns nativePump
+
+        val selected = router.createSinkForTrackFormat(format, dsdPlaybackContext = null, sourcePath = SOURCE_PATH)
+
+        assertSame(nativePump, selected)
+        verify(exactly = 1) { usbAudioSinkFactory.createLibusbPcmSink(format, SOURCE_PATH) }
+        verify(exactly = 0) { usbAudioSinkFactory.createLibusbPcmEnhancedSink(any()) }
+        verify(exactly = 0) { usbAudioSinkFactory.create(any()) }
+    }
+
+    @Test
+    fun `given an enhancement that failed to start and libusb dac when selecting sink then the native pump is used`() {
+        val format = sourceFormat()
+        val nativePump = mockk<LibusbPcmAudioSink>()
+        val sueStage = mockk<SueStage> { every { isActive } returns false }
+        givenLibusbDac()
+        every { usbAudioSinkFactory.createLibusbPcmSink(format, SOURCE_PATH) } returns nativePump
+
+        assertSame(nativePump, router.createSinkForTrackFormat(format, null, SOURCE_PATH, sueStage))
+    }
+
+    @Test
+    fun `given no enhancement and no usb dac when selecting sink then platform output gets the untouched format`() {
+        val format = sourceFormat()
+        val platformSink = mockk<AudiophileOutputSink>()
+        every { usbAudioSinkFactory.currentUsbDeviceState() } returns UsbAudioDeviceState()
+        every { usbAudioSinkFactory.create(format) } returns platformSink
+
+        assertSame(platformSink, router.createSinkForTrackFormat(format, null, SOURCE_PATH))
+        verify(exactly = 1) { usbAudioSinkFactory.create(format) }
+    }
+
+    @Test
+    fun `given a libusb dac but no source path when selecting sink then platform output is used`() {
+        val format = sourceFormat()
+        val platformSink = mockk<AudiophileOutputSink>()
+        givenLibusbDac()
+        every { usbAudioSinkFactory.create(format) } returns platformSink
+
+        assertSame(platformSink, router.createSinkForTrackFormat(format, null, sourcePath = null))
+    }
+
+    @Test
+    fun `given native dsd and libusb dac when selecting sink then the dsd transport is used`() {
+        val dsdSink = mockk<LibusbDsdAudioSink>()
+        val context = DsdPlaybackContext(
+            sourceRate = DsdRate.DSD64,
+            effectiveRate = DsdRate.DSD64,
+            outputMode = DsdOutputMode.NativeDsd(DsdRate.DSD64),
+            sourceFormat = "DSF",
+            dopPcmRate = null,
+            dopEncoder = null,
+        )
+        givenLibusbDac()
+        every { usbAudioSinkFactory.createLibusbDsdSink(DsdRate.DSD64, SOURCE_PATH) } returns dsdSink
+
+        assertSame(dsdSink, router.createSinkForTrackFormat(sourceFormat(), context, SOURCE_PATH))
+    }
+
+    private fun givenLibusbDac() {
+        val usbState = mockk<UsbAudioDeviceState> { every { isLibusbReady } returns true }
+        every { usbAudioSinkFactory.currentUsbDeviceState() } returns usbState
+    }
+
+    private fun sourceFormat(): AudioFormatInfo = AudioFormatInfo(
+        sampleRateHz = 44_100,
+        channelCount = 2,
+        sourceBitDepth = 24,
+        androidPcmEncoding = AudioFormat.ENCODING_PCM_32BIT,
+        bytesPerSample = 4,
+        durationMs = 0L,
+        bitrateKbps = 0,
+        codec = AudioCodec.FLAC,
+    )
+
     private fun enhancedFormat(): AudioFormatInfo = AudioFormatInfo(
         sampleRateHz = 96_000,
         channelCount = 2,
@@ -95,4 +179,8 @@ class BitPerfectSinkRouterTest {
         bitrateKbps = 256,
         codec = AudioCodec.AAC,
     )
+
+    private companion object {
+        const val SOURCE_PATH = "/proc/self/fd/42"
+    }
 }

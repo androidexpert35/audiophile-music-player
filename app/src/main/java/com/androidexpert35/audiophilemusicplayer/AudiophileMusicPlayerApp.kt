@@ -4,6 +4,7 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioEngineSettingsCoordinator
+import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EqualizerSettingsCoordinator
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.Force48kSettingsCoordinator
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.HiResRemasterSettingsCoordinator
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.SueSettingsCoordinator
@@ -72,6 +73,13 @@ class AudiophileMusicPlayerApp : Application() {
     lateinit var hiResRemasterSettingsCoordinator: HiResRemasterSettingsCoordinator
 
     /**
+     * Makes playback follow the parametric equalizer: edits are heard live, switching it reloads
+     * the current audiophile track onto the matching output.
+     */
+    @Inject
+    lateinit var equalizerSettingsCoordinator: EqualizerSettingsCoordinator
+
+    /**
      * Lifecycle hook retained for API stability. Currently a no-op because the
      * standard-PCM rate policy is device-agnostic (source rate is the only input),
      * so output-route changes never require a pipeline rebuild.
@@ -101,6 +109,9 @@ class AudiophileMusicPlayerApp : Application() {
         // audiophile session so the lossless remaster path updates immediately
         // without mutating the separate SUE preference.
         hiResRemasterSettingsCoordinator.start()
+
+        // Publish the saved equalizer before any track loads, then follow the listener's edits.
+        equalizerSettingsCoordinator.start()
 
         // Lifecycle hook — currently a no-op; the source-rate-only policy means
         // output-device changes never alter the rate decision.

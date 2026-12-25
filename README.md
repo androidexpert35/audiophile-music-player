@@ -180,6 +180,7 @@ Read the full technical breakdown in **[docs/FEATURES.md](docs/FEATURES.md)**.
 | **DSD / DoP** | `.dsf` / `.dff` sources | Native DSD passthrough or DoP encoding, PCM fallback if unsupported |
 | **Lossy Audio Restoration** | MP3, AAC, Opus, Vorbis, WMA | Synthesizes harmonics + stereo detail; intensity scales to codec/bitrate, bypassed when clean or lossless |
 | **Hi-Res Dynamic Remaster** | FLAC, WAV, ALAC (≤48 kHz / <24-bit) | ×2 oversampling + dynamic expansion against over-compressed masters |
+| **Parametric equalizer** | Every PCM source, off by default | Up to 8 filters with presets and ParametricEQ (AutoEq / Equalizer APO) import; bypassed on native DSD and DoP. [Details →](docs/FEATURES.md#11-parametric-equalizer) |
 | **Adaptive 48 kHz resample** | 44.1 kHz sources, no USB DAC | libsoxr VHQ resample, replacing AudioFlinger's lower-quality default |
 
 Every one of these stages is **self-gating**: it knows exactly when it shouldn't touch

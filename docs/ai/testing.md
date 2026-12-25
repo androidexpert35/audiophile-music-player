@@ -58,6 +58,7 @@ Real, committed tests already cover representative logic — follow their style:
   `-Pandroid.testInstrumentationRunnerArguments.volumeScreenshots=true`.
 - **Playback/engine units**: `AudioTelemetryCollectorTest`, `AudioEngineManagerTest`,
   `HiResRemasterSettingsCoordinatorTest`, `StandardEngineTelemetryMapperTest`,
+  `EqualizerSettingsCoordinatorTest`, `EqStageTest`, `BitPerfectPcmChainTest`, `EqAudioProcessorTest`,
   `UsbAudioSinkFactoryTest`.
 
 Priorities for new code:

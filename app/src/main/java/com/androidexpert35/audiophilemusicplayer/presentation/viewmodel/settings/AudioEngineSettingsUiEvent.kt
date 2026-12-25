@@ -14,5 +14,7 @@ sealed interface AudioEngineSettingsUiEvent {
     data class SetHiResRemasterEnabled(val enabled: Boolean) : AudioEngineSettingsUiEvent
 
     /** Returns to the Settings root from the page's Back button. */
+    data class SetEqualizerEnabled(val enabled: Boolean) : AudioEngineSettingsUiEvent
+    data object OpenEqualizer : AudioEngineSettingsUiEvent
     data object NavigateBack : AudioEngineSettingsUiEvent
 }

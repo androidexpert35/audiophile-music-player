@@ -118,4 +118,16 @@ object SettingsPreferences {
      * (about −8.9 dB), providing headroom while remaining readily audible.
      */
     const val DEFAULT_USB_VOLUME_PCT: Int = 60
+
+    /** Whether playback goes through the parametric equalizer. */
+    const val KEY_EQ_ENABLED: String = "equalizer_enabled"
+
+    /** The equalizer is opt-in so playback remains bit-perfect by default. */
+    const val DEFAULT_EQ_ENABLED: Boolean = false
+
+    /** JSON with the equalizer curve in use and the preset it came from. */
+    const val KEY_EQ_STATE: String = "equalizer_state"
+
+    /** JSON with the equalizer presets saved by the listener. */
+    const val KEY_EQ_PRESETS: String = "equalizer_presets"
 }

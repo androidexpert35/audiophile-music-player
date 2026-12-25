@@ -1,6 +1,9 @@
 package com.androidexpert35.audiophilemusicplayer.di
 
+import com.androidexpert35.audiophilemusicplayer.domain.repository.TextDocumentRepository
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReadTextDocumentUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.repository.AudioTelemetryRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.EqualizerRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.LikedSongsRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.LyricsRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.MediaIndexRepository
@@ -32,11 +35,14 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetLibraryDispla
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetLyricsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetTracksUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.HasMusicFoldersUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ImportEqCurveUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.IsMediaLibraryIndexedUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ManageEqPresetsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.MoveQueueItemUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudioTelemetryUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveAudiophileEngineEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveClearQueueOnExitUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveEqualizerUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveHiResRemasterEnabledUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveLibraryDisplayPreferencesUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveLibrarySectionOrderUseCase
@@ -55,6 +61,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PausePlaybackUse
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayNextUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTrackUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTracksNextUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqComparingUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetEqualizerEnabledUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.UpdateEqCurveUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.CancelQualityCheckUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.LoadSpectrogramUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.quality.ObserveQualityReportUseCase
@@ -715,4 +724,53 @@ object UseCaseModule {
         qualityRepository: QualityRepository
     ): LoadSpectrogramUseCase =
         LoadSpectrogramUseCase(qualityRepository)
+
+    /** Provides [ObserveEqualizerUseCase] backed by [EqualizerRepository]: observes the equalizer state. */
+    @Provides
+    fun provideObserveEqualizerUseCase(
+        equalizerRepository: EqualizerRepository
+    ): ObserveEqualizerUseCase =
+        ObserveEqualizerUseCase(equalizerRepository)
+
+    /** Provides [SetEqualizerEnabledUseCase] backed by [EqualizerRepository]: switches the equalizer. */
+    @Provides
+    fun provideSetEqualizerEnabledUseCase(
+        equalizerRepository: EqualizerRepository
+    ): SetEqualizerEnabledUseCase =
+        SetEqualizerEnabledUseCase(equalizerRepository)
+
+    /** Provides [UpdateEqCurveUseCase] backed by [EqualizerRepository]: edits the equalizer curve. */
+    @Provides
+    fun provideUpdateEqCurveUseCase(
+        equalizerRepository: EqualizerRepository
+    ): UpdateEqCurveUseCase =
+        UpdateEqCurveUseCase(equalizerRepository)
+
+    /** Provides [SetEqComparingUseCase] backed by [EqualizerRepository]: compares with the original sound. */
+    @Provides
+    fun provideSetEqComparingUseCase(
+        equalizerRepository: EqualizerRepository
+    ): SetEqComparingUseCase =
+        SetEqComparingUseCase(equalizerRepository)
+
+    /** Provides [ManageEqPresetsUseCase] backed by [EqualizerRepository]: manages the equalizer presets. */
+    @Provides
+    fun provideManageEqPresetsUseCase(
+        equalizerRepository: EqualizerRepository
+    ): ManageEqPresetsUseCase =
+        ManageEqPresetsUseCase(equalizerRepository)
+
+    /** Provides [ImportEqCurveUseCase] backed by [EqualizerRepository]: imports a ParametricEQ file. */
+    @Provides
+    fun provideImportEqCurveUseCase(
+        equalizerRepository: EqualizerRepository
+    ): ImportEqCurveUseCase =
+        ImportEqCurveUseCase(equalizerRepository)
+
+    /** Provides [ReadTextDocumentUseCase] backed by [TextDocumentRepository]: reads a picked file. */
+    @Provides
+    fun provideReadTextDocumentUseCase(
+        textDocumentRepository: TextDocumentRepository
+    ): ReadTextDocumentUseCase =
+        ReadTextDocumentUseCase(textDocumentRepository)
 }

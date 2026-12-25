@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Equalizzatore</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+button{font-family:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;color:inherit}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #A2FFEE;outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;margin:0;height:44px;min-width:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#465062}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#465062}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:11px;background:#F4F7FF;border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:11px;background:#F4F7FF;border:0}
+input[type=range]:disabled{opacity:.4;cursor:default}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; color: #F4F7FF">
+  <div style="box-sizing: border-box; height: 844px; padding: 48px 16px 0; display: flex; flex-direction: column; gap: 10px">
+
+    <div style="height: 48px; display: flex; align-items: center; gap: 12px">
+      <button aria-label="Indietro" style="width: 44px; height: 44px; flex: 0 0 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+      </button>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.6px">Equalizzatore</h1>
+        <span style="font-size: 12px; line-height: 17px; color: #BCC6D8; white-space: nowrap">{{status}}</span>
+      </div>
+      <button role="switch" aria-checked="{{on}}" aria-label="Equalizzatore" disabled="{{dsd}}" onClick="{{toggleOn}}" style="width: 52px; height: 44px; flex: 0 0 52px; display: flex; align-items: center; opacity: {{switchOpacity}}">
+        <span aria-hidden="true" style="display: block; width: 52px; height: 32px; border-radius: 16px; position: relative; background: {{trackColor}}">
+          <span style="position: absolute; top: 4px; left: {{thumbLeft}}; width: 24px; height: 24px; border-radius: 12px; background: {{thumbColor}}"></span>
+        </span>
+      </button>
+    </div>
+
+    <div style="height: 44px; display: flex; gap: 8px">
+      <button onClick="{{openPresets}}" aria-label="Apri i preset" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px 0 14px; border-radius: 22px; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; gap: 8px; text-align: left">
+        <span style="flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{presetName}}</span>
+        <sc-if value="{{dirty}}" hint-placeholder-val="{{ false }}"><span aria-label="modificato" style="width: 7px; height: 7px; flex: 0 0 7px; border-radius: 4px; background: #F0C96C"></span></sc-if>
+        <svg style="margin-left: auto; flex: 0 0 18px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      <button onClick="{{undo}}" disabled="{{noUndo}}" aria-label="Annulla l'ultima modifica" style="width: 44px; height: 44px; flex: 0 0 44px; box-sizing: border-box; border-radius: 22px; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center">
+        <svg style="opacity: {{undoOpacity}}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>
+      </button>
+      <button onClick="{{toggleCompare}}" aria-pressed="{{comparing}}" disabled="{{cannotCompare}}" style="height: 44px; flex: 0 0 104px; box-sizing: border-box; border-radius: 22px; font-size: 14px; font-weight: 600; color: {{compareText}}; background: {{compareBg}}; border: 1px solid rgba(255,255,255,0.12)">Confronta</button>
+    </div>
+
+    <div ref="{{graphRef}}" onPointerDown="{{graphDown}}" onPointerMove="{{graphMove}}" onPointerUp="{{graphUp}}" onPointerCancel="{{graphUp}}" onDoubleClick="{{graphAdd}}" style="width: 358px; height: 290px; flex: 0 0 290px; position: relative; border-radius: 20px; overflow: hidden; background: #10141D; touch-action: none; user-select: none; cursor: crosshair">
+      <svg width="358" height="290" viewBox="0 0 358 290" role="img" aria-label="{{graphLabel}}" style="position: absolute; inset: 0; display: block">
+        <path ref="{{specRef}}" d="{{specStatic}}" fill="#BCC6D8" fill-opacity="0.13"></path>
+        <path d="M0 29.8H358M0 81.4H358M0 184.6H358M0 236.2H358" stroke="#FFFFFF" stroke-opacity="0.07" fill="none"></path>
+        <path d="M57.8 0V266M90.9 0V266M134.6 0V266M167.8 0V266M200.9 0V266M244.6 0V266M277.8 0V266M310.9 0V266" stroke="#FFFFFF" stroke-opacity="0.07" fill="none"></path>
+        <path d="M0 133H358" stroke="#FFFFFF" stroke-opacity="0.24" fill="none"></path>
+        <path d="{{bandFill}}" fill="#6AE7D4" fill-opacity="0.16"></path>
+        <path d="{{curve}}" fill="none" stroke="{{curveColor}}" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="{{curveDash}}"></path>
+        <g fill="#9EA7B8" font-size="11" font-family="'Roboto Mono', monospace">
+          <text x="8" y="26">+12</text><text x="8" y="78">+6</text><text x="8" y="181">−6</text><text x="8" y="233">−12 dB</text>
+          <text x="57.8" y="282" text-anchor="middle">50</text><text x="90.9" y="282" text-anchor="middle">100</text><text x="167.8" y="282" text-anchor="middle">500</text><text x="200.9" y="282" text-anchor="middle">1k</text><text x="277.8" y="282" text-anchor="middle">5k</text><text x="310.9" y="282" text-anchor="middle">10k</text>
+        </g>
+      </svg>
+      <sc-for list="{{nodes}}" as="n" hint-placeholder-count="5">
+        <span aria-hidden="true" style="position: absolute; left: {{n.left}}; top: {{n.top}}; width: {{n.size}}; height: {{n.size}}; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; pointer-events: none; transform: translate(-50%, -50%); color: {{n.color}}; background: {{n.bg}}; border: 2px solid {{n.border}}; opacity: {{n.opacity}}; z-index: {{n.z}}">{{n.num}}</span>
+      </sc-for>
+      <sc-if value="{{dragging}}" hint-placeholder-val="{{ false }}">
+        <span aria-hidden="true" style="position: absolute; left: {{bubbleLeft}}; top: {{bubbleTop}}; width: 132px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; background: #F4F7FF; color: #090B10; font-family: 'Roboto Mono', monospace; font-size: 12px; font-weight: 500">{{bubble}}</span>
+      </sc-if>
+      <sc-if value="{{comparing}}" hint-placeholder-val="{{ false }}">
+        <span role="status" style="position: absolute; left: 50%; top: 10px; transform: translateX(-50%); height: 30px; padding: 0 14px; border-radius: 15px; display: flex; align-items: center; white-space: nowrap; pointer-events: none; z-index: 6; background: #F0C96C; color: #090B10; font-size: 12px; font-weight: 700">{{compareNote}}</span>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{dsd}}" hint-placeholder-val="{{ false }}">
+      <div style="border-radius: 20px; padding: 18px; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -0.3px">In pausa con il DSD</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 21px; color: #BCC6D8">Questo brano arriva al DAC come DSD diretto. L'equalizzatore lavora solo sul PCM, quindi qui non interviene.</p>
+        <p style="margin: 0; font-size: 14px; line-height: 21px; color: #BCC6D8">La tua curva resta salvata e riparte da sola con il prossimo brano PCM.</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{editable}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="height: 44px; display: flex; gap: 8px">
+          <div style="flex: 1; min-width: 0; display: flex; gap: 4px">
+            <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+              <button onClick="{{c.pick}}" aria-pressed="{{c.selected}}" aria-label="{{c.label}}" style="height: 44px; flex: 1 1 0; min-width: 0; max-width: 58px; box-sizing: border-box; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: {{c.bg}}; color: {{c.color}}; border: 1px solid {{c.border}}">
+                <span style="font-size: 13px; line-height: 16px; font-weight: 700">{{c.num}}</span>
+                <span style="font-family: 'Roboto Mono', monospace; font-size: 11px; line-height: 14px; text-decoration: {{c.deco}}">{{c.freq}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-if value="{{canAdd}}" hint-placeholder-val="{{ true }}"><button onClick="{{addBand}}" aria-label="Aggiungi una banda" style="width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #183E3A; color: #B9FFF4">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button></sc-if>
+        </div>
+
+        <div style="height: 208px; box-sizing: border-box; border-radius: 20px; padding: 12px; background: rgba(30,36,48,0.55); border: 1px solid rgba(255,255,255,0.12)">
+          <sc-if value="{{noBand}}" hint-placeholder-val="{{ false }}">
+            <div style="height: 182px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 8px">
+              <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 800">Curva piatta</h2>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: #BCC6D8">Tocca due volte il grafico, oppure premi +, per aggiungere la prima banda.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{hasBand}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 4px">
+                <div role="group" aria-label="Tipo di filtro" style="flex: 1; display: flex; border-radius: 12px; background: rgba(9,11,16,0.6)">
+                  <sc-for list="{{types}}" as="t" hint-placeholder-count="5">
+                    <button onClick="{{t.pick}}" aria-pressed="{{t.selected}}" aria-label="{{t.label}}" style="flex: 1; min-width: 44px; height: 44px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{t.bg}}; color: {{t.color}}">
+                      <svg width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>
+                      <span style="font-size: 11px; line-height: 13px; font-weight: 500">{{t.short}}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <button onClick="{{toggleBand}}" aria-pressed="{{bandOn}}" aria-label="Banda attiva" style="width: 44px; height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: center; color: {{bandOnColor}}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v8M7 6.8a7.5 7.5 0 1 0 10 0"></path></svg>
+                </button>
+                <button onClick="{{removeBand}}" aria-label="Elimina la banda" style="width: 44px; height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg>
+                </button>
+              </div>
+              <div style="display: flex; flex-direction: column">
+                <sc-for list="{{params}}" as="p" hint-placeholder-count="3">
+                  <div style="height: 44px; display: flex; align-items: center; gap: 10px; opacity: {{p.opacity}}">
+                    <span style="flex: 0 0 74px; font-size: 13px; color: #BCC6D8">{{p.label}}</span>
+                    <input type="range" aria-label="{{p.label}}" aria-valuetext="{{p.spoken}}" min="{{p.min}}" max="{{p.max}}" step="{{p.step}}" value="{{p.pos}}" disabled="{{p.off}}" onPointerDown="{{snapshot}}" onChange="{{p.slide}}" style="flex: 1">
+                    <input type="text" inputmode="decimal" aria-label="{{p.exact}}" value="{{p.text}}" disabled="{{p.off}}" onFocus="{{p.focus}}" onChange="{{p.type}}" onBlur="{{p.commit}}" onKeyDown="{{p.key}}" style="flex: 0 0 66px; width: 66px; height: 34px; box-sizing: border-box; border: 1px solid #465062; border-radius: 10px; background: #090B10; color: #F4F7FF; text-align: center; font-family: 'Roboto Mono', monospace; font-size: 13px; padding: 0">
+                    <span aria-hidden="true" style="flex: 0 0 18px; font-size: 12px; color: #9EA7B8">{{p.unit}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding: 0 4px 0 13px">
+          <div style="flex: 0 0 74px; display: flex; flex-direction: column">
+            <span style="font-size: 13px; line-height: 18px; color: #BCC6D8">Preamp</span>
+            <span style="font-family: 'Roboto Mono', monospace; font-size: 13px; line-height: 18px">{{preampText}}</span>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+            <input type="range" aria-label="Preamp" aria-valuetext="{{preampText}}" min="-18" max="6" step="0.1" value="{{preamp}}" disabled="{{autoPre}}" onChange="{{slidePre}}" style="width: 100%; height: 44px">
+            <span role="status" style="font-size: 12px; line-height: 16px; white-space: nowrap; color: {{clipColor}}">{{clipText}}</span>
+          </div>
+          <button onClick="{{toggleAuto}}" aria-pressed="{{autoPre}}" style="height: 44px; flex: 0 0 64px; box-sizing: border-box; border-radius: 22px; font-size: 14px; font-weight: 600; background: {{autoBg}}; color: {{autoColor}}; border: 1px solid rgba(255,255,255,0.12)">Auto</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column">
+      <button onClick="{{closeSheet}}" aria-label="Chiudi i preset" style="flex: 1; min-height: 120px; background: rgba(9,11,16,0.72)"></button>
+      <div role="dialog" aria-label="Preset" style="background: #171B24; border-radius: 28px 28px 0 0; margin-top: -28px; padding: 24px 16px 28px; max-height: 690px; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; gap: 16px">
+        <sc-if value="{{sheetList}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <h2 style="margin: 0 4px; font-size: 24px; line-height: 30px; font-weight: 800; letter-spacing: -0.5px">Preset</h2>
+            <form onSubmit="{{savePreset}}" style="display: flex; gap: 8px; margin: 0">
+              <input type="text" aria-label="Nome del nuovo preset" placeholder="Salva questa curva come…" value="{{newName}}" onChange="{{typeName}}" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid #465062; background: #090B10; color: #F4F7FF; font: 400 14px Roboto, sans-serif">
+              <button type="submit" disabled="{{noName}}" style="height: 48px; flex: 0 0 76px; border-radius: 14px; font-size: 14px; font-weight: 700; background: {{saveBg}}; color: {{saveColor}}">Salva</button>
+            </form>
+            <div style="border-radius: 20px; background: #1E2430; overflow: hidden">
+              <sc-for list="{{presets}}" as="s" hint-placeholder-count="5">
+                <div style="display: flex; align-items: center; border-top: {{s.line}}">
+                  <button onClick="{{s.load}}" aria-pressed="{{s.current}}" style="flex: 1; min-width: 0; height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 14px; text-align: left">
+                    <svg width="56" height="30" viewBox="0 0 56 30" fill="none" aria-hidden="true" style="flex: 0 0 56px"><path d="M0 15H56" stroke="#FFFFFF" stroke-opacity="0.16"></path><path d="{{s.mini}}" stroke="{{s.color}}" stroke-width="2" stroke-linejoin="round"></path></svg>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                      <span style="font-size: 15px; line-height: 20px; font-weight: 600; color: {{s.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.name}}</span>
+                      <span style="font-size: 12px; line-height: 16px; color: #BCC6D8">{{s.info}}</span>
+                    </span>
+                  </button>
+                  <sc-if value="{{s.mine}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{s.remove}}" aria-label="{{s.removeLabel}}" style="width: 48px; height: 48px; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; color: #BCC6D8">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg>
+                    </button>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+            <button onClick="{{openImport}}" style="height: 48px; border-radius: 24px; box-sizing: border-box; border: 1px solid #465062; font-size: 14px; font-weight: 600">Importa un file ParametricEQ</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{sheetImport}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <h2 style="margin: 0 4px; font-size: 24px; line-height: 30px; font-weight: 800; letter-spacing: -0.5px">Importa una curva</h2>
+            <p style="margin: 0 4px; font-size: 14px; line-height: 21px; color: #BCC6D8">Funziona con i file di testo ParametricEQ di AutoEq ed Equalizer APO.</p>
+            <label style="font-size: 13px; color: #BCC6D8; display: flex; flex-direction: column; gap: 6px"><span style="margin: 0 4px">Contenuto del file</span>
+              <textarea value="{{importText}}" onChange="{{typeImport}}" spellcheck="false" style="height: 190px; box-sizing: border-box; resize: none; padding: 12px; border-radius: 14px; border: 1px solid #465062; background: #090B10; color: #F4F7FF; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 19px; white-space: pre; overflow: auto"></textarea>
+            </label>
+            <span role="status" style="margin: 0 4px; font-size: 13px; line-height: 18px; color: {{importColor}}">{{importInfo}}</span>
+            <div style="display: flex; gap: 8px">
+              <button onClick="{{openPresets}}" style="flex: 1; height: 48px; border-radius: 24px; box-sizing: border-box; border: 1px solid #465062; font-size: 14px; font-weight: 600">Annulla</button>
+              <button onClick="{{doImport}}" disabled="{{badImport}}" style="flex: 1; height: 48px; border-radius: 24px; font-size: 14px; font-weight: 700; background: {{importBg}}; color: {{importBtnColor}}">Importa</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["attivo","spento","dsd","preset","otto"],"default":"attivo","section":"Stato"},"spectrum":{"editor":"boolean","default":true,"section":"Grafico"},"$preview":{"width":390,"height":844}}'>
+const MAX = 8, MID = 133, SC = 8.6, X0 = 14, XW = 330, FS = 96000, N = 140;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const xOf = (f) => X0 + XW * Math.log10(f / 20) / 3;
+const fOf = (x) => 20 * Math.pow(10, 3 * (x - X0) / XW);
+const yOf = (g) => clamp(MID - g * SC, 3, 263);
+const it = (v, d) => v.toFixed(d).replace('-', '−').replace('.', ',');
+const sg = (v, d) => (v > 0.04 ? '+' : '') + it(Math.abs(v) < 0.05 ? 0 : v, d);
+const hz = (f) => f >= 1000 ? it(f / 1000, f >= 10000 ? 1 : 2).replace(/,?0+$/, '') + 'k' : String(Math.round(f));
+const flat = (t) => t === 'hp' || t === 'lp';
+const B = (type, f, g, q) => ({ type, f, g, q, on: true });
+// RBJ cookbook biquad, magnitude in dB
+function coef(b) {
+  const w = 2 * Math.PI * b.f / FS, c = Math.cos(w), al = Math.sin(w) / (2 * b.q), A = Math.pow(10, b.g / 40), r = 2 * Math.sqrt(A) * al;
+  if (b.type === 'pk') return [1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A];
+  if (b.type === 'ls') return [A * (A + 1 - (A - 1) * c + r), 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - r), A + 1 + (A - 1) * c + r, -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - r];
+  if (b.type === 'hs') return [A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r), A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r];
+  if (b.type === 'hp') return [(1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al];
+  return [(1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al];
+}
+const FREQS = Array.from({ length: N }, (_, i) => fOf(i * 358 / (N - 1)));
+function resp(b) {
+  const k = coef(b);
+  return FREQS.map((f) => {
+    const w = 2 * Math.PI * f / FS, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+    const nr = k[0] + k[1] * c1 + k[2] * c2, ni = k[1] * s1 + k[2] * s2, dr = k[3] + k[4] * c1 + k[5] * c2, di = k[4] * s1 + k[5] * s2;
+    return 10 * Math.log10(Math.max(1e-9, (nr * nr + ni * ni) / (dr * dr + di * di)));
+  });
+}
+function total(bands) {
+  const t = new Array(N).fill(0);
+  bands.filter((b) => b.on).forEach((b) => resp(b).forEach((v, i) => { t[i] += v; }));
+  return t;
+}
+const line = (arr) => arr.map((v, i) => (i ? 'L' : 'M') + (i * 358 / (N - 1)).toFixed(1) + ' ' + yOf(v).toFixed(1)).join('');
+const mini = (bands) => total(bands).filter((_, i) => i % 5 === 0).map((v, i, a) => (i ? 'L' : 'M') + (i * 56 / (a.length - 1)).toFixed(1) + ' ' + clamp(15 - v * 1.5, 2, 28).toFixed(1)).join('');
+const TYPES = [
+  { id: 'pk', short: 'Picco', label: 'Filtro a campana', icon: 'M2 12h4c4 0 4-10 7-10s3 10 7 10h4' },
+  { id: 'ls', short: 'Bassi', label: 'Shelf sui bassi', icon: 'M2 3h6c5 0 5 8 10 8h6' },
+  { id: 'hs', short: 'Alti', label: 'Shelf sugli alti', icon: 'M2 11h6c5 0 5-8 10-8h6' },
+  { id: 'hp', short: 'HP', label: 'Passa-alto', icon: 'M3 13C6 5 8 3 12 3h12' },
+  { id: 'lp', short: 'LP', label: 'Passa-basso', icon: 'M2 3h12c4 0 6 2 9 10' },
+];
+const FACTORY = [
+  { name: 'Piatto', bands: [] },
+  { name: 'Bassi estesi', bands: [B('ls', 90, 4.5, 0.7), B('pk', 220, -1.5, 1), B('hs', 9000, 1, 0.7)] },
+  { name: 'Voce in primo piano', bands: [B('hp', 35, 0, 0.7), B('pk', 250, -2, 1), B('pk', 2800, 2.5, 0.9), B('hs', 10000, 1, 0.7)] },
+  { name: 'Basso volume', bands: [B('ls', 100, 5, 0.7), B('pk', 700, -1, 0.7), B('hs', 8000, 3, 0.7)] },
+];
+const MINE = { name: 'La mia curva', mine: true, bands: [B('ls', 70, 4, 0.7), B('pk', 230, -2.5, 1.1), B('pk', 1400, 1.5, 1.2), B('pk', 4200, -3.5, 2.4), B('hs', 9500, 2.5, 0.7)] };
+const SAMPLE = 'Preamp: -5.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.0 dB Q 0.70\nFilter 2: ON PK Fc 180 Hz Gain -2.4 dB Q 0.80\nFilter 3: ON PK Fc 1900 Hz Gain 2.1 dB Q 1.60\nFilter 4: ON PK Fc 5600 Hz Gain -4.3 dB Q 3.20\nFilter 5: ON HSC Fc 10000 Hz Gain 1.8 dB Q 0.70';
+function parse(txt) {
+  const map = { PK: 'pk', PEQ: 'pk', LSC: 'ls', LS: 'ls', HSC: 'hs', HS: 'hs', HP: 'hp', HPQ: 'hp', LP: 'lp', LPQ: 'lp' };
+  const bands = [];
+  txt.split('\n').forEach((l) => {
+    const m = l.match(/Filter\s*\d*:\s*(ON|OFF)\s+(\w+)\s+Fc\s+([\d.]+)\s*Hz(?:\s+Gain\s+(-?[\d.]+)\s*dB)?(?:\s+Q\s+([\d.]+))?/i);
+    if (m && map[m[2].toUpperCase()]) bands.push({ type: map[m[2].toUpperCase()], f: clamp(+m[3], 20, 20000), g: clamp(+(m[4] || 0), -12, 12), q: clamp(+(m[5] || 0.7), 0.1, 10), on: m[1].toUpperCase() === 'ON' });
+  });
+  const p = txt.match(/Preamp:\s*(-?[\d.]+)/i);
+  return { bands, preamp: p ? clamp(+p[1], -18, 6) : null };
+}
+const spectrum = (t) => {
+  let d = 'M0 266';
+  for (let i = 0; i <= 90; i++) {
+    const u = i / 90;
+    const wob = Math.sin(u * 41 + t * 2.1) * 9 + Math.sin(u * 97 - t * 3.3) * 6 + Math.sin(u * 17 + t * 1.2) * 11;
+    const h = 150 * Math.pow(Math.sin(Math.PI * clamp(u * 0.86 + 0.13, 0, 1)), 0.7) * (1.02 - u * 0.62) + wob * (1 - u * 0.5);
+    d += 'L' + (u * 358).toFixed(1) + ' ' + (266 - Math.max(4, h)).toFixed(1);
+  }
+  return d + 'L358 266Z';
+};
+const SPEC0 = spectrum(0);
+
+class Component extends DCLogic {
+  state = { on: null, sheet: null, bands: MINE.bands.map((b) => ({ ...b })), sel: 3, preset: MINE.name, dirty: false, mine: [MINE], auto: true, pre: 0, cmp: false, drag: false, draft: null, name: '', imp: SAMPLE, undoN: 0 };
+  hist = [];
+  graphEl = null;
+  specEl = null;
+  graphRef = (el) => { this.graphEl = el; };
+  specRef = (el) => { this.specEl = el; };
+
+  componentDidMount() {
+    if (this.props.start === "otto") this.setState({ bands: [...MINE.bands.map((b) => ({ ...b })), B("pk", 567, 1, 1), B("pk", 127, -1, 1), B("pk", 2425, -1.5, 1.5)], sel: 7, dirty: true });
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let last = 0;
+    const tick = (ms) => {
+      this.raf = requestAnimationFrame(tick);
+      if (ms - last < 45 || !this.specEl || this.mq.matches || this.props.start === 'dsd') return;
+      last = ms;
+      this.specEl.setAttribute('d', spectrum(ms / 1000));
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+
+  snapshot = () => {
+    const s = this.state;
+    this.hist.push({ bands: s.bands, sel: s.sel, preset: s.preset, dirty: s.dirty });
+    if (this.hist.length > 40) this.hist.shift();
+    this.setState({ undoN: this.hist.length });
+  };
+  undo = () => { const h = this.hist.pop(); if (h) this.setState({ ...h, undoN: this.hist.length, draft: null }); };
+  edit = (patch) => this.setState((s) => ({ bands: s.bands.map((b, i) => i === s.sel ? { ...b, ...patch } : b), dirty: true }));
+  add = (f, g) => {
+    if (this.state.bands.length >= MAX) return;
+    this.snapshot();
+    this.setState((s) => ({ bands: [...s.bands, B('pk', f, g, 1)], sel: s.bands.length, dirty: true, draft: null }));
+  };
+  addBand = () => {
+    // middle of the widest free stretch between 40 Hz and 16 kHz, on a log scale
+    const p = [40, ...this.state.bands.map((b) => clamp(b.f, 40, 16000)).sort((a, b) => a - b), 16000];
+    let best = 0;
+    for (let i = 1; i < p.length - 1; i++) if (p[i + 1] / p[i] > p[best + 1] / p[best]) best = i;
+    this.add(Math.round(Math.sqrt(p[best] * p[best + 1])), 0);
+  };
+  at = (e) => {
+    const r = this.graphEl.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * 358 / r.width, y: (e.clientY - r.top) * 290 / r.height };
+  };
+  locked = () => this.props.start === 'dsd';
+  hit = (p) => {
+    let best = -1, bd = 30;
+    this.state.bands.forEach((b, i) => {
+      const d = Math.hypot(xOf(b.f) - p.x, yOf(flat(b.type) ? 0 : b.g) - p.y) - (i === this.state.sel ? 4 : 0);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  };
+  graphDown = (e) => {
+    if (this.locked()) return;
+    const p = this.at(e), i = this.hit(p);
+    if (i < 0) return;
+    const b = this.state.bands[i];
+    this.grab = { dx: xOf(b.f) - p.x, dy: (flat(b.type) ? 0 : MID - b.g * SC - p.y), moved: false, x: p.x, y: p.y };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+    this.setState({ sel: i, draft: null });
+  };
+  graphMove = (e) => {
+    if (!this.grab) return;
+    const p = this.at(e);
+    if (!this.grab.moved) {
+      if (Math.hypot(p.x - this.grab.x, p.y - this.grab.y) < 4) return;
+      this.grab.moved = true;
+      this.snapshot();
+    }
+    const f = clamp(fOf(p.x + this.grab.dx), 20, 20000);
+    const g = Math.round(clamp((MID - p.y - this.grab.dy) / SC, -12, 12) * 10) / 10;
+    const b = this.state.bands[this.state.sel];
+    this.setState({ drag: true });
+    this.edit(flat(b.type) ? { f: Math.round(f) } : { f: Math.round(f), g });
+  };
+  graphUp = () => { this.grab = null; if (this.state.drag) this.setState({ drag: false }); };
+  graphAdd = (e) => {
+    if (this.locked()) return;
+    const p = this.at(e);
+    if (this.hit(p) >= 0) return;
+    this.add(Math.round(clamp(fOf(p.x), 20, 20000)), Math.round(clamp((MID - p.y) / SC, -12, 12) * 10) / 10);
+  };
+  load = (p) => { this.snapshot(); this.setState({ bands: p.bands.map((b) => ({ ...b })), sel: 0, preset: p.name, dirty: false, draft: null, sheet: 'none', cmp: false }); };
+
+  renderVals() {
+    const s = this.state, start = this.props.start ?? 'attivo', dsd = start === 'dsd';
+    const on = !dsd && (s.on ?? start !== 'spento');
+    const sheet = s.sheet ?? (start === 'preset' ? 'list' : 'none');
+    const cmp = s.cmp && on;
+    const live = on && !cmp;
+    const t = total(s.bands), peak = Math.max(0, ...t);
+    const pre = s.auto ? -Math.ceil(peak * 10 - 0.001) / 10 : s.pre;
+    const over = peak + pre;
+    const match = 10 * Math.log10(t.reduce((a, v) => a + Math.pow(10, v / 10), 0) / N) + pre;
+    const b = s.bands[s.sel];
+    const order = s.bands.map((_, i) => i).sort((i, j) => s.bands[i].f - s.bands[j].f || i - j);
+    const rank = (i) => order.indexOf(i) + 1;
+    const commit = (key) => () => {
+      const d = this.state.draft;
+      if (!d || d.key !== key) return;
+      let v = parseFloat(d.text.replace('−', '-').replace(',', '.'));
+      if (/k/i.test(d.text)) v *= 1000;
+      if (!isNaN(v)) {
+        this.snapshot();
+        this.edit({ [key]: key === 'f' ? Math.round(clamp(v, 20, 20000)) : key === 'g' ? clamp(v, -12, 12) : clamp(v, 0.1, 10) });
+      }
+      this.setState({ draft: null });
+    };
+    const param = (key, label, unit, min, max, step, pos, text, from) => {
+      const off = key === 'g' && flat(b.type);
+      return {
+        label, unit, min, max, step, pos, off, opacity: off ? 0.4 : 1, spoken: text + ' ' + unit, exact: label + ', valore esatto',
+        text: s.draft && s.draft.key === key ? s.draft.text : (off ? '—' : text),
+        slide: (e) => { this.setState({ draft: null }); this.edit({ [key]: from(+e.target.value) }); },
+        focus: (e) => { const el = e.target; this.setState({ draft: { key, text } }, () => el.select && el.select()); },
+        type: (e) => this.setState({ draft: { key, text: e.target.value } }),
+        commit: commit(key),
+        key: (e) => { if (e.key === 'Enter') e.target.blur(); },
+      };
+    };
+    const imp = parse(s.imp), many = imp.bands.length > MAX, okImp = imp.bands.length > 0 && !many;
+    const nameOk = s.name.trim().length > 0;
+    const bx = b ? xOf(b.f) : 0, by = b ? yOf(flat(b.type) ? 0 : b.g) : 0;
+    const sel = b && b.on && live ? resp(b) : null;
+    return {
+      dsd, on, editable: !dsd, comparing: cmp, cannotCompare: !on, noUndo: s.undoN === 0 || dsd, undoOpacity: s.undoN === 0 || dsd ? 0.35 : 1,
+      status: dsd ? 'In pausa · DSD diretto al DAC' : on ? s.bands.length + (s.bands.length === 1 ? ' banda su ' : ' bande su ') + MAX : 'Spento · il segnale non viene toccato',
+      switchOpacity: dsd ? 0.4 : 1, trackColor: on ? '#6AE7D4' : '#303848', thumbColor: on ? '#090B10' : '#BCC6D8', thumbLeft: on ? '24px' : '4px',
+      toggleOn: () => this.setState({ on: !on, cmp: false }),
+      presetName: s.preset, dirty: s.dirty,
+      openPresets: () => this.setState({ sheet: 'list' }), closeSheet: () => this.setState({ sheet: 'none' }), openImport: () => this.setState({ sheet: 'import' }),
+      undo: this.undo, snapshot: this.snapshot,
+      toggleCompare: () => this.setState({ cmp: !s.cmp }),
+      compareBg: cmp ? '#F0C96C' : 'rgba(30,36,48,0.55)', compareText: cmp ? '#090B10' : on ? '#F4F7FF' : '#7E889B',
+      compareNote: 'Originale, volume pareggiato (' + sg(match, 1) + ' dB)',
+      graphRef: this.graphRef, specRef: this.specRef, graphDown: this.graphDown, graphMove: this.graphMove, graphUp: this.graphUp, graphAdd: this.graphAdd,
+      specStatic: this.props.spectrum === false ? '' : SPEC0,
+      graphLabel: 'Curva di equalizzazione da 20 Hz a 20 kHz, ' + s.bands.length + ' bande',
+      curve: line(t), curveColor: live ? '#6AE7D4' : '#9EA7B8', curveDash: live ? 'none' : '5 5',
+      bandFill: sel ? line(sel) + 'L358 133L0 133Z' : '',
+      nodes: s.bands.map((x, i) => {
+        const me = i === s.sel && !dsd;
+        return { num: rank(i), left: xOf(x.f).toFixed(1) + 'px', top: yOf(flat(x.type) ? 0 : x.g).toFixed(1) + 'px', size: me ? '32px' : '22px', z: me ? 3 : 1, opacity: x.on && !dsd ? 1 : 0.5, bg: me ? (live ? '#6AE7D4' : '#BCC6D8') : '#1E2430', color: me ? '#090B10' : '#F4F7FF', border: me ? '#10141D' : (live ? '#6AE7D4' : '#9EA7B8') };
+      }),
+      dragging: s.drag && !!b, bubble: b ? hz(b.f) + ' Hz ' + (flat(b.type) ? '' : sg(b.g, 1) + ' dB') : '',
+      bubbleLeft: clamp(bx - 66, 6, 220) + 'px', bubbleTop: (by > 84 ? by - 66 : by + 34) + 'px',
+      chips: order.map((i) => [s.bands[i], i]).map(([x, i]) => ({
+        num: rank(i), freq: hz(x.f), selected: i === s.sel, label: 'Banda ' + rank(i) + ', ' + hz(x.f) + ' Hz' + (x.on ? '' : ', spenta'),
+        bg: i === s.sel ? '#F4F7FF' : 'rgba(30,36,48,0.55)', color: i === s.sel ? '#090B10' : x.on ? '#F4F7FF' : '#9EA7B8', border: i === s.sel ? '#F4F7FF' : 'rgba(255,255,255,0.12)', deco: x.on ? 'none' : 'line-through',
+        pick: () => this.setState({ sel: i, draft: null }),
+      })),
+      addBand: this.addBand, canAdd: s.bands.length < MAX, hasBand: !!b, noBand: !b,
+      types: TYPES.map((y) => ({ ...y, selected: !!b && b.type === y.id, bg: b && b.type === y.id ? '#183E3A' : 'transparent', color: b && b.type === y.id ? '#B9FFF4' : '#BCC6D8', pick: () => { this.snapshot(); this.edit({ type: y.id }); } })),
+      bandOn: !!b && b.on, bandOnColor: b && b.on ? '#6AE7D4' : '#9EA7B8',
+      toggleBand: () => { this.snapshot(); this.edit({ on: !b.on }); },
+      removeBand: () => { this.snapshot(); this.setState((z) => ({ bands: z.bands.filter((_, i) => i !== z.sel), sel: Math.max(0, z.sel - 1), dirty: true, draft: null })); },
+      params: b ? [
+        param('f', 'Frequenza', 'Hz', 0, 1000, 1, Math.round(1000 * Math.log10(b.f / 20) / 3), String(Math.round(b.f)), (v) => Math.round(20 * Math.pow(10, 3 * v / 1000))),
+        param('g', 'Guadagno', 'dB', -12, 12, 0.1, b.g, sg(b.g, 1), (v) => v),
+        param('q', 'Q', '', 0, 1000, 1, Math.round(500 * (Math.log10(b.q) + 1)), it(b.q, 2), (v) => Math.round(100 * Math.pow(10, v / 500 - 1)) / 100),
+      ] : [],
+      preamp: pre, preampText: sg(pre, 1) + ' dB', autoPre: s.auto,
+      slidePre: (e) => this.setState({ pre: +e.target.value }), toggleAuto: () => this.setState({ auto: !s.auto, pre }),
+      autoBg: s.auto ? '#183E3A' : 'rgba(30,36,48,0.55)', autoColor: s.auto ? '#B9FFF4' : '#F4F7FF',
+      clipText: over > 0.05 ? 'Può clippare di ' + it(over, 1) + ' dB' : over > -0.1 ? 'Nessun clipping dall’EQ' : 'Margine ' + it(-over, 1) + ' dB',
+      clipColor: over > 0.05 ? '#FF9E8A' : '#BCC6D8',
+      sheetOpen: sheet !== 'none', sheetList: sheet === 'list', sheetImport: sheet === 'import',
+      newName: s.name, typeName: (e) => this.setState({ name: e.target.value }), noName: !nameOk, saveBg: nameOk ? '#6AE7D4' : '#303848', saveColor: nameOk ? '#090B10' : '#BCC6D8',
+      savePreset: (e) => {
+        e.preventDefault();
+        const name = s.name.trim();
+        if (!name) return;
+        this.setState({ mine: [...s.mine.filter((m) => m.name !== name), { name, mine: true, bands: s.bands.map((x) => ({ ...x })) }], name: '', preset: name, dirty: false });
+      },
+      presets: [...s.mine, ...FACTORY].map((p, i) => ({
+        name: p.name, mine: !!p.mine, current: p.name === s.preset, color: p.name === s.preset ? '#6AE7D4' : '#F4F7FF', line: i ? '1px solid rgba(255,255,255,0.08)' : '0', mini: mini(p.bands),
+        info: (p.bands.length === 0 ? 'Nessuna banda' : p.bands.length === 1 ? '1 banda' : p.bands.length + ' bande') + (p.name === s.preset ? (s.dirty ? ' · in uso, modificato' : ' · in uso') : ''),
+        load: () => this.load(p), removeLabel: 'Elimina ' + p.name, remove: () => this.setState({ mine: s.mine.filter((m) => m !== p) }),
+      })),
+      importText: s.imp, typeImport: (e) => this.setState({ imp: e.target.value }), badImport: !okImp,
+      importInfo: many ? 'Il file ha ' + imp.bands.length + ' bande: qui se ne possono modificare al massimo ' + MAX + '.' : okImp ? (imp.bands.length === 1 ? '1 banda riconosciuta' : imp.bands.length + ' bande riconosciute') + (imp.preamp !== null ? ' · preamp ' + sg(imp.preamp, 1) + ' dB' : '') : 'Nessuna banda riconosciuta: controlla che sia un file ParametricEQ.',
+      importColor: okImp ? '#6AE7D4' : '#FF9E8A', importBg: okImp ? '#6AE7D4' : '#303848', importBtnColor: okImp ? '#090B10' : '#BCC6D8',
+      doImport: () => {
+        const p = { name: 'Curva importata', mine: true, bands: imp.bands };
+        this.load(p);
+        this.setState({ mine: [...s.mine.filter((m) => m.name !== p.name), p], auto: imp.preamp === null, pre: imp.preamp ?? 0 });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

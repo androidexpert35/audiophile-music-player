@@ -59,6 +59,9 @@ object AppRoutes {
     /** Audio engine and DSP settings destination (bit-perfect engine, SUE, Hi-Res Remaster). */
     val SettingsAudioEngine = destinationNode(route("settings_audio_engine_screen"))
 
+    /** Parametric equalizer, a full screen without the shell's mini player and tab bar. */
+    val SettingsEqualizer = destinationNode(route("settings_equalizer_screen"))
+
     /** USB DAC settings destination. */
     val SettingsUsb = destinationNode(route("settings_usb_screen"))
 
@@ -84,6 +87,7 @@ object AppRoutes {
     val settingsRoutes: Set<String> = setOf(
         SettingsHub.route,
         SettingsAudioEngine.route,
+        SettingsEqualizer.route,
         SettingsUsb.route,
         SettingsLibraryFolders.route,
         SettingsLibrarySections.route,

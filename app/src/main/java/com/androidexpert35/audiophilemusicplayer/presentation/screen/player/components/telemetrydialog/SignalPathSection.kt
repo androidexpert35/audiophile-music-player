@@ -38,6 +38,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.QualityBadge
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerQualityTag
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerSignalLineFormatter
@@ -46,7 +47,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOn
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
 
-/** Test tag prefix of a signal stage; the stage index (0–4) follows. */
+/** Test tag prefix of a signal stage; the stage index (0–5) follows. */
 internal const val TelemetrySignalStageTag = "telemetry_signal_stage_"
 
 /**
@@ -55,7 +56,8 @@ internal const val TelemetrySignalStageTag = "telemetry_signal_stage_"
  *
  * The rail turns teal only on a confirmed bit-perfect path; the output stage takes teal
  * (bit-perfect) or lavender (Bluetooth). Pass-through values (no DSP, native resampler)
- * are teal.
+ * are teal. The equalizer gets a stage of its own, just before the output, as soon as the
+ * listener switches it on, also when the track cannot be equalized.
  *
  * @param audioFormat File-level format of the current track.
  * @param telemetry Current telemetry snapshot.
@@ -118,6 +120,16 @@ internal fun SignalPathSection(
             valueColor = if (isResamplerPassThrough(telemetry)) AudiophilePrimary else AudiophileOnSurface,
             rail = accents.rail,
         )
+        if (telemetry.eqStatus != EqStatus.Off) {
+            SignalStage(
+                index = 5,
+                icon = R.drawable.ic_signal_dsp,
+                title = stringResource(R.string.telemetry_equalizer),
+                subtitle = equalizerSupportingText(telemetry.eqStatus),
+                value = equalizerLabel(telemetry.eqStatus),
+                rail = accents.rail,
+            )
+        }
         SignalStage(
             index = 4,
             icon = when {

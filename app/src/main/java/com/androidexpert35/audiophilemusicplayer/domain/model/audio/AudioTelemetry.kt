@@ -1,5 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.domain.model.audio
 
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
+
 /**
  * Real-time snapshot of the audio signal path as it passes through the
  * hardware decoder and audio sink towards the DAC.
@@ -35,6 +37,8 @@ package com.androidexpert35.audiophilemusicplayer.domain.model.audio
  *   running through the standard engine.
  * @property sueStatus Real-time status of the Sonic Upscaling Enhancer stage,
  *   or `null` when the audiophile engine is inactive or no track is loaded.
+ * @property eqStatus Whether the equalizer is shaping the current track on either engine, with the
+ *   curve as it is now.
  */
 data class AudioTelemetry(
     val streamInfo: OutputStreamInfo = OutputStreamInfo.Unknown,
@@ -44,6 +48,7 @@ data class AudioTelemetry(
     val bitPerfectDiagnostics: BitPerfectDiagnostics? = null,
     val isAudiophileEngineActive: Boolean = false,
     val sueStatus: SueStatus? = null,
+    val eqStatus: EqStatus = EqStatus.Off,
 ) {
 
     /**

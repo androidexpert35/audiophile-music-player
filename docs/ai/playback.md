@@ -59,7 +59,7 @@ USB DAC presence — the engine itself decides between direct USB output and an
 
 ### Engine settings coordinators
 `AudioEngineSettingsCoordinator`, `SueSettingsCoordinator`,
-`HiResRemasterSettingsCoordinator` bridge the reactive settings flows
+`HiResRemasterSettingsCoordinator`, `EqualizerSettingsCoordinator` bridge the reactive settings flows
 ([`data.md`](data.md)) to engine behavior. The **SUE** (Sonic Upscaling Enhancer) stage
 inserts a conditional filter graph (≥2× oversampled harmonic excitation with anti-alias
 downsample, cutoff-aware high-band contouring, bitrate-gated stereo widening, soft
@@ -71,6 +71,29 @@ implemented natively in `sue_bridge.cpp` — see [`native-audio.md`](native-audi
 is a zero-cost no-op for lossless/DSD sources. Insertion order in the pipeline is
 `FFmpegDecoder → SueStage → SoxResamplerStage → AudiophileOutputSink` (enhancement runs
 on full-precision float32 before any resample).
+
+### Equalizer
+The parametric equalizer ([`domain.md`](domain.md), [`data.md`](data.md)) runs on both engines with the
+same Kotlin DSP, `data/playback/eq/EqProcessor`. `EqRuntimeHolder` is the only state that reaches the audio
+threads: an immutable curve and the switch, read once per chunk. `EqualizerSettingsCoordinator` is its only
+writer.
+
+- **Off is the previous path, byte for byte.** On the Audiophile engine there is then no `EqStage`, and
+  direct USB keeps the native pump sink. `BitPerfectSinkRouterTest` and `BitPerfectPipelineOutputFormatTest`
+  pin this.
+- **On means a float32 carrier, even with a flat curve** (`usesFloatCarrier`), so only the switch reloads the
+  track, and only on the Audiophile engine. Write the holder first, reload second. Every other edit is live.
+- Order: `FFmpegDecoder → SueStage → EqStage → AudiophileOutputSink`. The equalizer never changes the rate
+  or the number of frames, so rate planning, playhead and seek ignore it.
+- A gapless join needs both stages to match (`sharesCarrierWithNext`): an enhanced and an equalized track are
+  both float but may differ in rate. The join keeps the filter state; a seek clears it.
+- A DAC that refuses the float format gets the plain passthrough sink, reported as
+  `EqStatus.UnsupportedByDac`. Native DSD and DoP are never equalized (`BypassedDsd`); DSD decoded to PCM is.
+- The legacy `UsbAudioSink` (UAC1 DACs) sends integers, so equalized audio takes the platform `AudioTrack`.
+- Standard engine: `EqAudioProcessor`, installed by `EqRenderersFactory`, always sits in ExoPlayer's sink. Off
+  it copies the bytes; the switch cross-fades in 20 ms. 16-bit output is dithered only while it is heard.
+- `PipelinePathReport.eqStatus` is what the Audiophile engine did at load; `AudioTelemetry.eqStatus` is the
+  current state on either engine, and the one the interface reads.
 
 ### `BitPerfectPlaybackEngine` — internal decomposition
 `engine/audiophile/BitPerfectPlaybackEngine` owns a single `FFmpegDecoder` feeding a
@@ -96,6 +119,8 @@ coordinator only — each concern is delegated to a dedicated helper in the same
 | — seek/reload anchoring | Libusb sinks expose an absolute post-seek playhead; the engine captures that value as `sinkStartFrames` and snapshots the live head before pause/DSP/routing reloads so the target is never added twice or rounded back to the last UI tick |
 | `BitPerfectDiagnosticsLogger` | Structured `[BP]` failure-mode logging (`adb logcat -s AudiophileDiag`) |
 | `PlaybackSampleRatePlanner` (`PlaybackSampleRatePlan`) | Final resampling negotiation result combining SUE/Hi-Res/standalone-SoXR outcomes |
+| `BitPerfectPcmChain` | Runs one decoded chunk, or the end-of-track tail, through `SueStage` then `EqStage` |
+| `EqStage` | Equalizer step: any PCM layout in, float32 out, same rate and frame count |
 | `BitPerfectEnhancementPipeline` | Routing predicates (`shouldUseSueStage`, …) deciding whether SUE/Hi-Res Remaster applies to a format |
 
 When adding a new concern to this engine, add a new helper rather than growing
@@ -175,7 +200,7 @@ consumed by `ObserveAudioTelemetryUseCase` and the player telemetry UI.
 - ✅ The `isBitPerfect` flag is `true` when the Android 14+ mixer preference was
   confirmed or the custom libusb UAC2 path is active. **Product definition:** direct
   USB bypass *is* bit-perfect, regardless of app-owned DSP (SUE, Hi-Res Dynamic
-  Remaster, explicit SoXR) or software volume — those stay visible through their own
+  Remaster, explicit SoXR, equalizer) or software volume — those stay visible through their own
   telemetry rows. Both `AudioPathValidator` and `AudioTelemetryCollector` detect the
   route with the shared `PipelinePathReport.isCustomUsbSinkReport()`. On non-USB
   routes app-owned processing still makes the verdict inactive. Read

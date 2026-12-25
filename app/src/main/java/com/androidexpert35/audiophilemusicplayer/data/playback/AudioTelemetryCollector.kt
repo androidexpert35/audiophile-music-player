@@ -6,6 +6,7 @@ import android.util.Log
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioEngineManager
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EngineType
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.activeEqStatus
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelinePathReport
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.toSueStatus
@@ -18,6 +19,9 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.BitPerfectDi
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdOutputMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqCurve
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
+import com.androidexpert35.audiophilemusicplayer.domain.repository.EqualizerRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +33,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,6 +52,7 @@ import javax.inject.Singleton
  *   USB bit-perfect router events, engine path reports, and live device routing.
  * @property usbVolumeController Supplies the live software-volume unity state
  *   for informational diagnostics.
+ * @property equalizerRepository The listener's equalizer, so its status follows every edit.
  * @property appScope           Long-lived scope used to drive the `combine` collector.
  */
 @Singleton
@@ -53,6 +60,7 @@ class AudioTelemetryCollector @Inject constructor(
     private val engine: AudioEngineManager,
     private val audioPathValidator: AudioPathValidator,
     private val usbVolumeController: UsbVolumeController,
+    private val equalizerRepository: EqualizerRepository,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
 
@@ -80,7 +88,10 @@ class AudioTelemetryCollector @Inject constructor(
             TelemetryInputs(fmt, path, state, engineType, pathState)
         }
 
-        combine(engineInputs, usbVolumeController.volumePct) { inputs, usbVolumePct ->
+        // Only the switch rebuilds the snapshot; a drag changes the curve on every frame.
+        val equalizerSwitch = equalizerRepository.state.map { it.isEnabled }.distinctUntilChanged()
+
+        combine(engineInputs, usbVolumeController.volumePct, equalizerSwitch) { inputs, usbVolumePct, _ ->
             buildSnapshot(
                 format = inputs.format,
                 report = inputs.report,
@@ -93,7 +104,44 @@ class AudioTelemetryCollector @Inject constructor(
             .onEach { snapshot -> _telemetry.value = snapshot }
             .launchIn(appScope)
 
+        equalizerRepository.state
+            .onEach { equalizer -> refreshEqStatus(equalizer.curve) }
+            .launchIn(appScope)
+
         observeTransportRefreshTriggers()
+    }
+
+    /** Keeps the band count and preamp current while the listener shapes the curve. */
+    private fun refreshEqStatus(curve: EqCurve) = _telemetry.update { telemetry ->
+        if (telemetry.eqStatus !is EqStatus.Active) return@update telemetry
+        val sampleRateHz = equalizerRateHz(engine.currentFormat.value, engine.pathReport.value)
+        telemetry.copy(eqStatus = activeEqStatus(curve, sampleRateHz))
+    }
+
+    /** The equalizer is the last stage, so it runs at the rate of the output. */
+    private fun equalizerRateHz(format: AudioFormatInfo?, report: PipelinePathReport?): Int =
+        report?.sampleRateHz?.takeIf { it > 0 } ?: format?.sampleRateHz ?: DEFAULT_SAMPLE_RATE_HZ
+
+    /**
+     * Combines what the engine did when it opened the track with the equalizer as it is now.
+     *
+     * The Standard engine applies the switch live to everything it plays. The Audiophile engine
+     * decides when it opens the track, except that a DSD transport is never equalized.
+     */
+    private fun resolveEqStatus(
+        format: AudioFormatInfo,
+        report: PipelinePathReport?,
+        engineType: EngineType,
+    ): EqStatus {
+        val equalizer = equalizerRepository.state.value
+        val session = report?.eqStatus ?: EqStatus.Off
+        return when {
+            !equalizer.isEnabled -> EqStatus.Off
+            engineType == EngineType.AUDIOPHILE && format.isDsd -> EqStatus.BypassedDsd
+            engineType == EngineType.STANDARD || session is EqStatus.Active ->
+                activeEqStatus(equalizer.curve, equalizerRateHz(format, report))
+            else -> session
+        }
     }
 
     /**
@@ -145,7 +193,8 @@ class AudioTelemetryCollector @Inject constructor(
             )
         }
 
-        val isAppOwnedProcessingActive = report?.sueInfo?.let { info ->
+        val eqStatus = resolveEqStatus(format, report, engineType)
+        val isAppOwnedProcessingActive = eqStatus is EqStatus.Active || report?.sueInfo?.let { info ->
             info.isActive ||
                 info.isHiResRemasterActive ||
                 info.isForce48kResampleActive
@@ -200,6 +249,7 @@ class AudioTelemetryCollector @Inject constructor(
             bitPerfectDiagnostics = diagnostics,
             isAudiophileEngineActive = engineType == EngineType.AUDIOPHILE,
             sueStatus = report?.sueInfo?.toSueStatus(),
+            eqStatus = eqStatus,
         )
 
         Log.d(
@@ -362,6 +412,7 @@ class AudioTelemetryCollector @Inject constructor(
         const val TAG = "AudioTelemetry"
         const val PATH_TAG = AUDIPHILE_PATH_TAG
         const val USB_VOLUME_UNITY_PCT = 100
+        const val DEFAULT_SAMPLE_RATE_HZ = 48_000
     }
 }
 
