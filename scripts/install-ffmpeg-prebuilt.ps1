@@ -1,75 +1,48 @@
 <#
 .SYNOPSIS
-  Installs FFmpeg prebuilt shared libraries + headers into the two locations
-  the Audiophile native build expects.
-
+Validate a staged ARM64 FFmpeg package before updating Audiophile's five libraries and headers.
 .DESCRIPTION
-  The CMake build under app/src/main/cpp/ links against FFmpeg .so files at
-  app/src/main/cpp/prebuilt/<abi>/lib/, and AGP packages them from
-  app/src/main/jniLibs/<abi>/. This script copies an ffmpeg-android-maker
-  output tree into both places for every ABI shipped by the app.
-
-.PARAMETER FfmpegAndroidMakerOutput
-  Path to the root of an ffmpeg-android-maker output directory. The script
-  expects <root>/lib/<abi>/*.so and <root>/include/<abi>/<libname>/*.h.
-
-.PARAMETER Abis
-  ABIs to install. Defaults to the three shipped by app/build.gradle.kts.
-
-.EXAMPLE
-  ./scripts/install-ffmpeg-prebuilt.ps1 -FfmpegAndroidMakerOutput C:\src\ffmpeg-android-maker\output
+Use with the output of build-ffmpeg.ps1 and the NDK LLVM tools on PATH.
+The installer never copies other libraries such as libusb or a standalone SoXR.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$FfmpegAndroidMakerOutput,
-
-    [string[]]$Abis = @('arm64-v8a', 'armeabi-v7a', 'x86_64')
+    [Parameter(Mandatory)][string]$OutputRoot,
+    [switch]$VerifyOnly
 )
-
 $ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath $OutputRoot).Path
+$main = Join-Path $PSScriptRoot '../app/src/main'
+$names = 'avcodec', 'avformat', 'avfilter', 'avutil', 'swresample'
+$files = $names | ForEach-Object { "lib$_.so" }
+$allowed = @('libc.so', 'libm.so', 'libdl.so', 'libz.so', 'liblog.so', 'libandroid.so') + $files
 
-$repoRoot   = Resolve-Path (Join-Path $PSScriptRoot '..')
-$prebuiltRoot = Join-Path $repoRoot 'app\src\main\cpp\prebuilt'
-$jniLibsRoot  = Join-Path $repoRoot 'app\src\main\jniLibs'
-$libs = @('avcodec', 'avformat', 'avutil', 'swresample')
-
-if (-not (Test-Path $FfmpegAndroidMakerOutput)) {
-    throw "FFmpeg output directory not found: $FfmpegAndroidMakerOutput"
-}
-
-foreach ($abi in $Abis) {
-    $srcLibDir     = Join-Path $FfmpegAndroidMakerOutput "lib\$abi"
-    $srcIncludeDir = Join-Path $FfmpegAndroidMakerOutput "include\$abi"
-
-    if (-not (Test-Path $srcLibDir)) {
-        Write-Warning "Skipping $abi — no lib dir at $srcLibDir"
-        continue
+# Check the actual binary interface, including every load segment and transitive dependency.
+foreach ($name in $names) {
+    $lib = "lib$name"
+    $file = "$root/lib/$lib.so"
+    $elf = & llvm-readelf -h -l -d -W $file
+    if ($LASTEXITCODE -ne 0 -or !($elf -match 'Machine:\s+AArch64') -or
+        !($elf -match "\(SONAME\).*\[$lib\.so\]")) {
+        throw "Expected an Android ARM64 shared library with SONAME $lib.so"
     }
-
-    $dstPrebuiltLib     = Join-Path $prebuiltRoot "$abi\lib"
-    $dstPrebuiltInclude = Join-Path $prebuiltRoot "$abi\include"
-    $dstJniLibs         = Join-Path $jniLibsRoot "$abi"
-
-    New-Item -ItemType Directory -Force -Path $dstPrebuiltLib, $dstPrebuiltInclude, $dstJniLibs | Out-Null
-
-    foreach ($lib in $libs) {
-        $so = Join-Path $srcLibDir "lib$lib.so"
-        if (-not (Test-Path $so)) {
-            throw "Missing $so — rebuild ffmpeg-android-maker with decoder enabled."
+    $loads = $elf -match '^\s*LOAD\s'
+    if (!$loads) { throw "No loadable segments in $lib" }
+    foreach ($load in $loads) {
+        if ([int64]($load.Trim() -split '\s+')[-1] -lt 16384) { throw "Invalid 16 KB alignment in $lib" }
+    }
+    foreach ($line in ($elf -match '\(NEEDED\)')) {
+        if ($line -notmatch '\[([^\]]+)\]' -or $Matches[1] -cnotin $allowed) {
+            throw "Unexpected dependency for $lib - $line"
         }
-        Copy-Item $so $dstPrebuiltLib -Force
-        Copy-Item $so $dstJniLibs     -Force
     }
-
-    if (Test-Path $srcIncludeDir) {
-        Copy-Item -Recurse -Force "$srcIncludeDir\*" $dstPrebuiltInclude
-    } else {
-        Write-Warning "No include dir for $abi at $srcIncludeDir — CMake will fail to compile."
-    }
-
-    Write-Host "[$abi] installed into prebuilt/ and jniLibs/" -ForegroundColor Green
+    if (!(Test-Path -LiteralPath "$root/include/$lib/version.h")) { throw "Missing $lib headers" }
 }
+$config = & llvm-strings "$root/lib/libswresample.so" | Select-String -SimpleMatch '--enable-libsoxr'
+if ($LASTEXITCODE -ne 0 -or !$config) { throw 'SoXR support missing from libswresample.' }
+if ($VerifyOnly) { return }
 
-Write-Host "`nDone. Now run:  .\gradlew :app:clean :app:assembleDebug" -ForegroundColor Cyan
-
+foreach ($name in $names) {
+    Copy-Item -LiteralPath "$root/lib/lib$name.so" -Destination "$main/jniLibs/arm64-v8a/" -Force
+    Copy-Item -LiteralPath "$root/include/lib$name" -Destination "$main/cpp/include/" -Recurse -Force
+}

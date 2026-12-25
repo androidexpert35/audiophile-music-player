@@ -54,7 +54,7 @@ android {
 
         // Bit-perfect native audio pipeline: FFmpeg JNI decoder + AudioTrack sink.
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += "arm64-v8a"
         }
 
         externalNativeBuild {

@@ -366,6 +366,9 @@ agents working on this repo.
 
 ### Notes on the native build
 
+- The APK supports **arm64-v8a**. The repository includes FFmpeg 8.1 with the
+  SoXR 0.1.3 resampler. See the [audio build guide](scripts/ffmpeg/README.md)
+  to rebuild the native libraries on Windows or Linux.
 - The native (FFmpeg/libusb) build is **two-mode**: if `.so` files are present under
   `app/src/main/jniLibs/<ABI>/`, the full audio bridge compiles. Otherwise, a stub
   compiles so the project still builds, and decoding fails at runtime with a clear

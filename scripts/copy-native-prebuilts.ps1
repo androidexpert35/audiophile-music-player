@@ -4,8 +4,8 @@
     two locations the Audiophile build system expects, for every ABI in one go.
 
 .DESCRIPTION
-    Use this script any time you (re-)build FFmpeg, SoXr, or any other native
-    dependency. Point it at the root of the build output and it will:
+    For the pinned FFmpeg and SoXR build use build-ffmpeg.ps1 -Install instead.
+    For other native dependencies point this at the build output and it will:
 
       1. Detect the source layout (see below).
       2. Copy every *.so it finds into
@@ -22,41 +22,26 @@
       C)  <root>/<abi>/lib<name>.so                  flat per-ABI layout
           <root>/<abi>/include/.../*.h
 
-    Multiple source roots can be provided so you can install FFmpeg + SoXr
-    in a single command:
-
-        .\scripts\copy-native-prebuilts.ps1 `
-            -SourceRoots C:\builds\ffmpeg-out, C:\builds\soxr-out
-
 .PARAMETER SourceRoots
     One or more paths to native-library build output directories.
     Each directory is scanned independently.
 
 .PARAMETER Abis
-    ABIs to install.  Defaults to the three shipped by app/build.gradle.kts.
+    ABIs to install. Defaults to the ARM64 ABI shipped by app/build.gradle.kts.
 
 .PARAMETER DryRun
     Print what would be copied without actually copying anything.
 
 .EXAMPLE
-    # Install FFmpeg only
-    .\scripts\copy-native-prebuilts.ps1 -SourceRoots C:\src\ffmpeg-android-maker\output
-
-.EXAMPLE
-    # Install FFmpeg + SoXr together
-    .\scripts\copy-native-prebuilts.ps1 `
-        -SourceRoots C:\src\ffmpeg-android-maker\output, C:\src\soxr-android\output
-
-.EXAMPLE
     # Preview what would happen (no files written)
-    .\scripts\copy-native-prebuilts.ps1 -SourceRoots C:\src\ffmpeg-android-maker\output -DryRun
+    .\scripts\copy-native-prebuilts.ps1 -SourceRoots C:\builds\native-out -DryRun
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string[]]$SourceRoots,
 
-    [string[]]$Abis = @('arm64-v8a', 'armeabi-v7a', 'x86_64'),
+    [string[]]$Abis = @('arm64-v8a'),
 
     [switch]$DryRun
 )

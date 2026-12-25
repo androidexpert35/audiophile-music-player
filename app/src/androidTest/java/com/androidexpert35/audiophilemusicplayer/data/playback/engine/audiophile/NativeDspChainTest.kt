@@ -10,7 +10,6 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreamp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
@@ -34,6 +33,27 @@ class NativeDspChainTest {
 
     /** Rate conversion must feed the same EQ as the restoration paths. */
     @Test fun resample() = verify(Graph.RESAMPLE)
+
+    /** WAV files carrying IEC 61937 bursts must never expose compressed data as PCM. */
+    @Test fun compressedWavUsesAudioDecoder() {
+        val env = InstrumentationRegistry.getInstrumentation()
+        for (codec in listOf("ac3", "dca")) {
+            val file = File.createTempFile("burst", ".wav", env.targetContext.cacheDir)
+            val decoder = FFmpegDecoder()
+            try {
+                env.context.assets.open("iec61937/$codec.wav").use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                }
+                val format = decoder.open(file.absolutePath)
+                assertEquals(codec, format.codecName)
+                val buffer = ByteBuffer.allocateDirect(4096 * format.bytesPerFrame)
+                assertTrue(decoder.readNextBuffer(buffer) > 0)
+            } finally {
+                decoder.close()
+                file.delete()
+            }
+        }
+    }
 
     /** Exercise live curve changes even on emulator builds without SoXR. */
     @Test fun decoderWithLiveEq() {
@@ -118,12 +138,6 @@ class NativeDspChainTest {
             )
             enhancer.use { stage ->
                 if (stage != null) {
-                    val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationInfo
-                    assumeFalse(
-                        "Bundled x86_64 FFmpeg lacks SoXR. Run with --abi arm64-v8a.",
-                        app.nativeLibraryDir.endsWith("/x86_64") &&
-                            stage.initFailureReason?.startsWith("avfilter_graph_config failed: Invalid argument") == true,
-                    )
                     assertTrue(stage.initFailureReason, stage.isActive)
                 }
                 val runtime = EqRuntimeHolder()

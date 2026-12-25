@@ -274,23 +274,21 @@ because `DecoderToRingBridge` deliberately never applies the volume multiply to 
     avutil libusb`.
   - Otherwise → the **stub** (`ffmpeg_bridge_stub.cpp`) compiles so the APK still
     assembles; decoding fails at runtime with a clear `FFmpegDecoderException`.
-- **ABIs shipped:** `arm64-v8a`, `x86_64` (set in `app/build.gradle.kts`).
+- **ABI shipped:** `arm64-v8a` (set in `app/build.gradle.kts`).
 - **STL:** `c++_shared`, `-std=c++17`, hidden visibility, function/data sections.
   Release adds `-O3 -flto`. Warnings: `-Wall -Wextra -Werror=return-type`.
 - **SoX resampler is embedded in ARM64 FFmpeg** (`--enable-libsoxr`) and used via the lavfi
   `aresample=...:resampler=soxr:precision=33` graph. There is **no** separate soxr JNI
-  bridge — resampling lives inside the decoder's lavfi graph. The checked-in x86_64
-  libswresample lacks SoXR. Graphs that request it fail configuration on that ABI.
-  Run `NativeDspChainTest` on ARM64. On a compatible emulator, install the debug APK
-  with `adb install -r --abi arm64-v8a`, install the test APK with `adb install -r -t`,
-  then use `adb shell am instrument --abi arm64-v8a` with the class filter.
+  bridge. Run `NativeDspChainTest` on an ARM64 device or an emulator with ARM64
+  translation. All three graphs must initialise successfully.
 - **Single Source of Truth layout:** shared libs → `jniLibs/<ABI>/lib<name>.so`,
   headers → `cpp/include/` (ABI-agnostic). Drop `.so` files in and rebuild; CMake
   auto-detects.
 
-> The `prebuilt/` FFmpeg tree is intentionally **excluded from version control**. CI is
-> expected to rebuild FFmpeg from pinned sources (audio-only config) so upstream
-> security patches are tracked. See `app/src/main/cpp/prebuilt/README.md`.
+The checked-in libraries and headers come from the [pinned audio build](../../scripts/ffmpeg/README.md).
+Update the allowlists in `scripts/ffmpeg/configure-audio.sh` whenever decoder, container
+or lavfi requirements change. Keep the four DSD decoders, DSF and IFF demuxers, and the
+lavfi graphs for DSD-to-PCM, SUE, Remaster and explicit resampling in sync with JNI.
 
 ### Quality check analyzer (not on the playback path)
 
