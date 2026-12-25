@@ -18,6 +18,13 @@ internal object OnboardingEditorialTokens {
     val MinimumArtArea = 200.dp
     val ArtTop = 150.dp
     val ArtHeight = 200.dp
+    val ScanFoldersArtArea = 246.dp
+    val ScanFoldersMinimumArtArea = 120.dp
+    val ScanFoldersArtTop = 56.dp
+    val ScanFoldersArtHeight = 160.dp
+    val ScanFoldersHeadlineSize = 34.sp
+    val ScanFoldersHeadlineLineHeight = 40.sp
+    val ScanFoldersCardGap = 38.dp
     val LogoWidth = 202.dp
     val LogoHeight = 192.dp
     val WaveWidth = 358.dp

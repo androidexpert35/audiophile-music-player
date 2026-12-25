@@ -362,6 +362,13 @@ are decorative Canvas art; the waveform's animated fill is read in the draw phas
 mounted across scanning, ready and scan failure. The selected folder card and permission offer
 share a LazyColumn, while Continue is pinned above the navigation inset. Other screens
 shrink their art area before scrolling copy, keeping recovery actions visible.
+A failed scan with saved folders uses a compact layout (`OnboardingScanFolders`): the folders
+are listed under the message, unreadable ones are marked from `MusicFolderStatus`, and each has
+**Remove** (`RemoveFolderTapped`). Removal is immediate; the remaining folders are rescanned, or
+the welcome step returns when none is left. Folders that lost their access still count as
+listed: scanning them ends on this screen again, which marks them, instead of on a Continue
+button that cannot proceed. Settings cannot be reached until a scan succeeds, so
+this is the only way out when a folder is gone for good.
 The Ready state remains visible for 1,200 ms after a successful scan; cached-library
 navigation stays on Checking and occurs immediately.
 

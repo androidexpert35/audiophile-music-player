@@ -1,5 +1,10 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen
 
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.onboarding.OnboardingUiEvent
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolderStatus
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
@@ -169,5 +174,34 @@ class OnboardingEditorialTest {
         val title = compose.onNodeWithTag("onboarding_headline").fetchSemanticsNode().boundsInRoot
         assertEquals(444f * density, title.top - root.top, 2f)
         compose.onNodeWithText(chooseLabel).assertDoesNotExist()
+    }
+
+    @Test
+    fun failedScanListsFoldersAndRemovesTheTappedOne() {
+        val events = mutableListOf<OnboardingUiEvent>()
+        var removeLabel = ""
+        var retryLabel = ""
+        compose.setContent {
+            AudiophileMusicPlayerTheme {
+                Box(Modifier.size(390.dp, 844.dp)) {
+                    SettingsViewport {
+                        removeLabel = stringResource(R.string.cd_onboarding_remove_folder, "FLAC")
+                        retryLabel = stringResource(R.string.onboarding_retry_action)
+                        OnboardingEditorialContent(
+                            OnboardingUiModel(
+                                OnboardingState.IndexingFailed(OnboardingFailure(LibraryResourceError.STORAGE_UNAVAILABLE, "")),
+                                listOf(
+                                    MusicFolder("internal", "Music", "Internal"),
+                                    MusicFolder("sd", "FLAC", "SD card", MusicFolderStatus.STORAGE_UNAVAILABLE),
+                                ),
+                            ),
+                        ) { events += it }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText(retryLabel).assertIsDisplayed()
+        compose.onNodeWithContentDescription(removeLabel).performScrollTo().performClick()
+        assertEquals(listOf<OnboardingUiEvent>(OnboardingUiEvent.RemoveFolderTapped("sd")), events)
     }
 }

@@ -651,6 +651,13 @@
     <string name="onboarding_permission_optional_prefix">Opcional.</string>
     <string name="onboarding_folder_failed_title">Carpeta\nno añadida</string>
     <string name="onboarding_choose_another_folder">Elegir otra carpeta</string>
+    <string name="onboarding_scan_storage_message">Una carpeta está en un almacenamiento desconectado. Vuelve a conectarlo e inténtalo de nuevo, o quita la carpeta.</string>
+    <string name="onboarding_scan_read_message">No se ha podido leer una de tus carpetas. Si has movido o eliminado alguna, quítala e inténtalo de nuevo.</string>
+    <string name="onboarding_folder_unavailable">%1$s · No disponible</string>
+    <string name="onboarding_folder_access_lost">%1$s · Acceso perdido</string>
+    <string name="onboarding_remove_folder_action">Quitar</string>
+    <string name="cd_onboarding_remove_folder">Quitar %1$s</string>
+    <string name="onboarding_remove_folder_hint">Quitar una carpeta no elimina sus archivos.</string>
     <string name="editorial_sort">Ordenar</string>
     <string name="editorial_sort_by">Ordenar por</string>
     <string name="editorial_view">Vista</string>

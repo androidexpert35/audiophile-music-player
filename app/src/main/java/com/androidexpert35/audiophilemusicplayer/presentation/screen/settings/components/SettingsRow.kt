@@ -40,8 +40,11 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMu
  * @param onClick Invoked when the row is tapped, or null for a read-only row.
  * @param showChevron Whether to draw the navigation glyph.
  * @param titleColor Ink used for the title, including accent actions.
+ * @param subtitleColor Ink used for the subtitle, including problem states.
  * @param hideEmptySubtitle Whether to center a single title when the subtitle is empty.
  * @param modifier Optional [Modifier] for the row.
+ * @param subtitleMaxLines Lines the subtitle may take before it is cut; the row grows with it.
+ * @param trailing Optional action drawn at the end of the row, after the chevron slot.
  * @param showDivider Draws the 6 % hairline on top; pass `true` for every row but the first.
  */
 @Composable
@@ -56,6 +59,9 @@ internal fun SettingsRow(
     showChevron: Boolean = onClick != null,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     hideEmptySubtitle: Boolean = false,
+    subtitleColor: Color = SettingsEditorialTokens.SubtitleColor,
+    subtitleMaxLines: Int = 1,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -110,8 +116,8 @@ internal fun SettingsRow(
                 text = subtitle,
                 fontSize = SettingsEditorialTokens.RowSubtitleSize,
                 lineHeight = SettingsEditorialTokens.RowSubtitleLineHeight,
-                color = SettingsEditorialTokens.SubtitleColor,
-                maxLines = 1,
+                color = subtitleColor,
+                maxLines = subtitleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -121,6 +127,7 @@ internal fun SettingsRow(
             tint = SettingsEditorialTokens.CaptionColor,
             modifier = Modifier.size(SettingsEditorialTokens.ChevronSize),
         )
+        trailing?.invoke()
     }
 }
 

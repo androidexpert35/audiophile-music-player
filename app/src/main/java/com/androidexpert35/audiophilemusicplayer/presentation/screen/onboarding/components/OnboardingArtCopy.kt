@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import com.androidexpert35.audiophilemusicplayer.R
+import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
@@ -50,7 +51,14 @@ internal fun OnboardingArtCopy(model: OnboardingUiModel) {
         OnboardingScreenKind.FolderFailed -> R.string.onboarding_folder_failed_title
         OnboardingScreenKind.Checking, OnboardingScreenKind.Folders -> return
     }
-    val body = failure?.message ?: stringResource(when (kind) {
+    val withFolders = model.showsScanFolders()
+    val body = when {
+        withFolders && failure?.error == LibraryResourceError.STORAGE_UNAVAILABLE ->
+            stringResource(R.string.onboarding_scan_storage_message)
+        withFolders && failure?.error == LibraryResourceError.SCAN_READ_FAILED ->
+            stringResource(R.string.onboarding_scan_read_message)
+        else -> failure?.message
+    } ?: stringResource(when (kind) {
         OnboardingScreenKind.Welcome -> R.string.onboarding_folder_message
         OnboardingScreenKind.Scanning -> R.string.onboarding_scanning_message
         else -> R.string.onboarding_completed_message
@@ -83,9 +91,11 @@ internal fun OnboardingArtCopy(model: OnboardingUiModel) {
             else -> Spacer(Modifier.height(T.ReadyGap - T.HeadlineGap))
         }
         Text(
-            stringResource(headline),
+            // Beside the folder list the headline takes one line; its break is only for the tall layout.
+            stringResource(headline).let { if (withFolders) it.replace('\n', ' ') else it },
             modifier = Modifier.padding(top = T.HeadlineGap).testTag("onboarding_headline").semantics { heading() },
-            color = AudiophileOnSurface, fontSize = T.HeadlineSize, lineHeight = T.HeadlineLineHeight,
+            color = AudiophileOnSurface, fontSize = if (withFolders) T.ScanFoldersHeadlineSize else T.HeadlineSize,
+            lineHeight = if (withFolders) T.ScanFoldersHeadlineLineHeight else T.HeadlineLineHeight,
             fontWeight = FontWeight.ExtraBold, letterSpacing = T.HeadlineTracking,
         )
         Text(

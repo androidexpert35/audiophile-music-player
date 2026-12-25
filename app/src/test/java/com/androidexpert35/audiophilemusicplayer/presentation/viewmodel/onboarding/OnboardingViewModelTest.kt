@@ -7,10 +7,12 @@ import com.androidexpert35.audiophilemusicplayer.TestUiErrorMapper
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.indexing.MediaIndexingProgress
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolderStatus
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.HasMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.IsMediaLibraryIndexedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.RemoveMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReportBugUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ScanAndIndexMediaUseCase
 import com.tony.coreui.domain.resource.Resource
@@ -19,6 +21,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -46,6 +50,7 @@ class OnboardingViewModelTest {
     private val isMediaLibraryIndexedUseCase = mockk<IsMediaLibraryIndexedUseCase>()
     private val hasMusicFoldersUseCase = mockk<HasMusicFoldersUseCase>()
     private val addMusicFolderUseCase = mockk<AddMusicFolderUseCase>()
+    private val removeMusicFolderUseCase = mockk<RemoveMusicFolderUseCase>()
     private val reportBugUseCase = mockk<ReportBugUseCase>()
     private val selectedFolders = MutableStateFlow<List<MusicFolder>>(emptyList())
     private val observeMusicFoldersUseCase = mockk<ObserveMusicFoldersUseCase>().also {
@@ -443,6 +448,128 @@ class OnboardingViewModelTest {
             (viewModel.uiState.value.data?.state as OnboardingState.IndexingFailed).failure.error)
     }
 
+    @Test
+    fun `given a failed scan when a folder is removed then the remaining folders are scanned`() = runTest {
+        val viewModel = createFailedScan(MusicFolder(FOLDER_ID, "Music", "Internal"), MusicFolder("sd", "FLAC", "SD card"))
+        coEvery { removeMusicFolderUseCase.invoke("sd") } returns Resource.Success(Unit)
+        coEvery { hasMusicFoldersUseCase.invoke() } returns true
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(
+            Resource.Success(MediaIndexingProgress(progress = 1f, currentFile = "", indexedFiles = 1, totalFiles = 1))
+        )
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingState.Completed, viewModel.uiState.value.data?.state)
+        assertEquals(listOf(FOLDER_ID), viewModel.uiState.value.data?.selectedFolders?.map { it.id })
+        verify(exactly = 2) { scanAndIndexMediaUseCase.invoke() }
+    }
+
+    @Test
+    fun `given a failed scan when the last folder is removed then the welcome step asks for a folder`() = runTest {
+        val viewModel = createFailedScan(MusicFolder("sd", "FLAC", "SD card"))
+        coEvery { removeMusicFolderUseCase.invoke("sd") } returns Resource.Success(Unit)
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingState.RequiresMusicFolder(), viewModel.uiState.value.data?.state)
+        assertEquals(OnboardingScreenKind.Welcome, viewModel.uiState.value.data?.screenKind())
+        verify(exactly = 1) { scanAndIndexMediaUseCase.invoke() }
+    }
+
+    @Test
+    fun `given only a folder without access is left when another is removed then the failure lists it`() = runTest {
+        val lost = MusicFolder("lost", "Old", "Internal", MusicFolderStatus.NEEDS_REAUTHORIZATION)
+        val viewModel = createFailedScan(lost, MusicFolder("sd", "FLAC", "SD card", MusicFolderStatus.STORAGE_UNAVAILABLE))
+        coEvery { removeMusicFolderUseCase.invoke("sd") } returns Resource.Success(Unit)
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(Resource.Error(LibraryResourceError.SCAN_PERMISSION_DENIED))
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value.data?.state as OnboardingState.IndexingFailed
+        assertEquals(LibraryResourceError.SCAN_PERMISSION_DENIED, state.failure.error)
+        assertEquals(listOf(lost), viewModel.uiState.value.data?.selectedFolders)
+    }
+
+    @Test
+    fun `given every folder lost its access when continue is tapped then the failure screen explains it`() = runTest {
+        selectedFolders.value = listOf(MusicFolder("lost", "Old", "Internal", MusicFolderStatus.NEEDS_REAUTHORIZATION))
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(Resource.Error(LibraryResourceError.SCAN_PERMISSION_DENIED))
+        val viewModel = createViewModel()
+        viewModel.onEvent(OnboardingUiEvent.Initialize(hasMediaPermission = false))
+        advanceUntilIdle()
+
+        viewModel.onEvent(OnboardingUiEvent.ContinueWithSelectedFolders)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.data?.state is OnboardingState.IndexingFailed)
+    }
+
+    @Test
+    fun `given a removal fails then the folder stays listed with a save error and no scan starts`() = runTest {
+        val viewModel = createFailedScan(MusicFolder("sd", "FLAC", "SD card"))
+        coEvery { removeMusicFolderUseCase.invoke("sd") } returns
+            Resource.Error(ResourceError.StorageError("Unable to stop scanning that folder."))
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value.data?.state as OnboardingState.IndexingFailed
+        assertEquals(LibraryResourceError.FOLDER_SAVE_FAILED, state.failure.error)
+        assertTrue(state.canRetry)
+        assertEquals(1, viewModel.uiState.value.data?.selectedFolders?.size)
+        verify(exactly = 1) { scanAndIndexMediaUseCase.invoke() }
+
+        // The failed attempt must not block the next one.
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+        coVerify(exactly = 2) { removeMusicFolderUseCase.invoke("sd") }
+    }
+
+    @Test
+    fun `given a removal in flight then duplicate taps and retries are ignored`() = runTest {
+        val viewModel = createFailedScan(MusicFolder("sd", "FLAC", "SD card"))
+        val removal = CompletableDeferred<Resource<Unit>>()
+        coEvery { removeMusicFolderUseCase.invoke("sd") } coAnswers { removal.await() }
+        coEvery { hasMusicFoldersUseCase.invoke() } returns false
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        runCurrent()
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        viewModel.onEvent(OnboardingUiEvent.RetryIndexing)
+        runCurrent()
+        removal.complete(Resource.Success(Unit))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { removeMusicFolderUseCase.invoke("sd") }
+        verify(exactly = 1) { scanAndIndexMediaUseCase.invoke() }
+    }
+
+    @Test
+    fun `given the folder step when a removal event arrives then it is ignored`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(OnboardingUiEvent.RemoveFolderTapped("sd"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { removeMusicFolderUseCase.invoke(any()) }
+    }
+
+    /** Creates a ViewModel whose first scan failed because storage is unavailable. */
+    private fun TestScope.createFailedScan(vararg folders: MusicFolder): OnboardingViewModel {
+        selectedFolders.value = folders.toList()
+        every { scanAndIndexMediaUseCase.invoke() } returns flowOf(Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE))
+        return createViewModel().also {
+            it.onEvent(OnboardingUiEvent.RetryIndexing)
+            advanceUntilIdle()
+        }
+    }
+
     private fun failure(error: LibraryResourceError) = OnboardingFailure(error, TestUiErrorMapper.mapResourceError(error).message)
 
     private fun createViewModel(): OnboardingViewModel = OnboardingViewModel(
@@ -450,6 +577,7 @@ class OnboardingViewModelTest {
         isMediaLibraryIndexedUseCase = isMediaLibraryIndexedUseCase,
         hasMusicFoldersUseCase = hasMusicFoldersUseCase,
         addMusicFolderUseCase = addMusicFolderUseCase,
+        removeMusicFolderUseCase = removeMusicFolderUseCase,
         reportBugUseCase = reportBugUseCase,
         observeMusicFoldersUseCase = observeMusicFoldersUseCase,
         navigationManager = navigationManager,

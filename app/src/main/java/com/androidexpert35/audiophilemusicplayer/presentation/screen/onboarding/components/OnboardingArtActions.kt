@@ -77,7 +77,8 @@ internal fun OnboardingArtActions(model: OnboardingUiModel, onEvent: (Onboarding
                     leadingIcon = SettingsLineIcons.Retry, large = true,
                 )
             }
-            PillButton(
+            // The folder list carries its own "add" row; the button stays when it is the only way on.
+            if (!canRetry || !model.showsScanFolders()) PillButton(
                 stringResource(if (scanFailure != null) R.string.onboarding_choose_another_folder else R.string.onboarding_folder_action),
                 { onEvent(OnboardingUiEvent.AddMusicFolderTapped) },
                 if (canRetry) PillButtonStyle.OUTLINED else PillButtonStyle.PRIMARY,
