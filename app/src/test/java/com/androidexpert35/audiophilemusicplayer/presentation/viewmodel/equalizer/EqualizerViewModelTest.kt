@@ -177,23 +177,49 @@ class EqualizerViewModelTest {
     }
 
     @Test
+    fun `given auto preamp below the manual range when switched off then it stays automatic`() = runTest {
+        val viewModel = viewModel()
+        repeat(3) { viewModel.onEvent(EqualizerUiEvent.AddBandAt(1_000f, 12f)) }
+        viewModel.onEvent(EqualizerUiEvent.ToggleAutoPreamp)
+        advanceUntilIdle()
+
+        assertEquals(EqPreamp.Auto, modelOf(viewModel).curve.preamp)
+        assertEquals(-36.0, modelOf(viewModel).preampDb, 0.001)
+    }
+
+    @Test
+    fun `given no band was picked when the shown one is slid past its neighbour then only that band moves`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(EqualizerUiEvent.LoadPreset(EqFactoryPresets.EXTENDED_BASS_ID))
+        advanceUntilIdle()
+        val before = modelOf(viewModel).curve.bands
+        for (hz in listOf(150f, 400f, 5_000f)) viewModel.onEvent(EqualizerUiEvent.SetFrequency(hz))
+        advanceUntilIdle()
+
+        val after = modelOf(viewModel)
+        assertEquals(before.first().id, after.selectedBandId)
+        assertEquals(before.first().copy(frequencyHz = 5_000f), after.curve.bands.first())
+        assertEquals(before.drop(1), after.curve.bands.drop(1))
+    }
+
+    @Test
     fun `given a comparison then an edit or leaving the screen ends it`() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(EqualizerUiEvent.ToggleCompare)
+        viewModel.onEvent(EqualizerUiEvent.SetComparing(true))
         advanceUntilIdle()
         assertFalse(modelOf(viewModel).isComparing)
 
         viewModel.onEvent(EqualizerUiEvent.SetEnabled(true))
 
         advanceUntilIdle()
-        viewModel.onEvent(EqualizerUiEvent.ToggleCompare)
+        viewModel.onEvent(EqualizerUiEvent.SetComparing(true))
         advanceUntilIdle()
         assertTrue(modelOf(viewModel).isComparing)
         viewModel.onEvent(EqualizerUiEvent.AddBand)
         advanceUntilIdle()
         assertFalse(modelOf(viewModel).isComparing)
 
-        viewModel.onEvent(EqualizerUiEvent.ToggleCompare)
+        viewModel.onEvent(EqualizerUiEvent.SetComparing(true))
 
         advanceUntilIdle()
         viewModel.onEvent(EqualizerUiEvent.ScreenClosed)
@@ -287,7 +313,7 @@ class EqualizerViewModelTest {
     fun `given a comparison when the DAC turns out unsupported then the comparison ends`() = runTest {
         val viewModel = viewModel()
         viewModel.onEvent(EqualizerUiEvent.SetEnabled(true))
-        viewModel.onEvent(EqualizerUiEvent.ToggleCompare)
+        viewModel.onEvent(EqualizerUiEvent.SetComparing(true))
         assertTrue(modelOf(viewModel).isComparing)
 
         telemetry.value = AudioTelemetry(eqStatus = EqStatus.UnsupportedByDac)

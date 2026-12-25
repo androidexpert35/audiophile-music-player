@@ -876,4 +876,5 @@
         <item quantity="other">%1$d bande riconosciute</item>
     </plurals>
     <string name="equalizer_card_description">Modella il suono con fino a 8 filtri sul segnale PCM.</string>
+    <string name="equalizer_preamp_auto_only">Sotto −18 dB il livello può regolarlo solo Auto</string>
 </resources>

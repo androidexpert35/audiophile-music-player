@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -78,13 +76,12 @@ internal fun EqualizerPreampRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            Slider(
+            EqualizerSlider(
                 value = preampDb.toFloat().coerceIn(EqLimits.PREAMP_DB),
                 onValueChange = onSlide,
                 onValueChangeFinished = onSlideFinished,
                 valueRange = EqLimits.PREAMP_DB,
-                enabled = !isAuto,
-                colors = SliderDefaults.colors(thumbColor = AudiophilePrimary, activeTrackColor = AudiophilePrimary),
+                isEnabled = !isAuto,
                 modifier = Modifier.semantics {
                     contentDescription = label
                     stateDescription = value

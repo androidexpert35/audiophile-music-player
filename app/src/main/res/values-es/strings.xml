@@ -832,6 +832,7 @@
     <string name="equalizer_rename_refused">El nombre está vacío o ya se usa</string>
     <plurals name="equalizer_graph_description">
         <item quantity="one">Curva de ecualización de 20 Hz a 20 kHz, %1$d banda</item>
+        <item quantity="many">Curva de ecualización de 20 Hz a 20 kHz, %1$d bandas</item>
         <item quantity="other">Curva de ecualización de 20 Hz a 20 kHz, %1$d bandas</item>
     </plurals>
     <string name="equalizer_compare_banner">Original, volumen igualado (%1$s dB)</string>
@@ -880,6 +881,7 @@
     <string name="equalizer_clip_margin">Margen de %1$s dB</string>
     <plurals name="equalizer_status_bands">
         <item quantity="one">%1$d banda de %2$d</item>
+        <item quantity="many">%1$d bandas de %2$d</item>
         <item quantity="other">%1$d bandas de %2$d</item>
     </plurals>
     <string name="equalizer_imported_name">Curva importada</string>
@@ -905,11 +907,14 @@
     <string name="equalizer_import">Importar</string>
     <plurals name="equalizer_band_count">
         <item quantity="one">%1$d banda</item>
+        <item quantity="many">%1$d bandas</item>
         <item quantity="other">%1$d bandas</item>
     </plurals>
     <plurals name="equalizer_import_recognised">
         <item quantity="one">%1$d banda reconocida</item>
+        <item quantity="many">%1$d bandas reconocidas</item>
         <item quantity="other">%1$d bandas reconocidas</item>
     </plurals>
     <string name="equalizer_card_description">Da forma al sonido con hasta 8 filtros en la señal PCM.</string>
+    <string name="equalizer_preamp_auto_only">Por debajo de −18 dB solo Auto puede ajustar el nivel</string>
 </resources>

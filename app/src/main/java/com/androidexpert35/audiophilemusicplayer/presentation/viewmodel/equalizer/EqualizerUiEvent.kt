@@ -10,7 +10,9 @@ sealed interface EqualizerUiEvent {
     data object ScreenClosed : EqualizerUiEvent
 
     data class SetEnabled(val isEnabled: Boolean) : EqualizerUiEvent
-    data object ToggleCompare : EqualizerUiEvent
+
+    /** Carries the wanted state: committing a typed value can end the comparison just before. */
+    data class SetComparing(val isComparing: Boolean) : EqualizerUiEvent
     data object Undo : EqualizerUiEvent
 
     data class SelectBand(val id: Int) : EqualizerUiEvent

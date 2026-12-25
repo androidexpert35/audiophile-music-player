@@ -24,7 +24,7 @@ object EqValueText {
         val normalized = text.trim().replace(MINUS, '-').replace(',', '.').lowercase(Locale.ROOT)
         if (!NUMBER.matches(normalized)) return null
         val factor = if (normalized.endsWith('k')) 1_000f else 1f
-        return normalized.removeSuffix("k").trim().toFloatOrNull()?.times(factor)
+        return normalized.removeSuffix("k").trim().toFloatOrNull()?.times(factor)?.takeIf(Float::isFinite)
     }
 
     /** A number with a fixed count of decimals. */

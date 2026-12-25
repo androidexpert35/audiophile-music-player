@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreset
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppDropdownMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurfaceVariant
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
@@ -106,7 +106,7 @@ internal fun EqualizerPresetRow(
                     shape = CircleShape,
                     tint = AudiophileOnSurfaceVariant,
                 )
-                DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
+                AppDropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.equalizer_rename)) },
                         onClick = {

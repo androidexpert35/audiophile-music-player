@@ -27,6 +27,9 @@ internal object EqualizerTokens {
     val ButtonText = 14.sp
     val ModifiedDot = 7.dp
     val DisabledAlpha = 0.4f
+    val SliderThumb = 22.dp
+    val SliderTrack = 4.dp
+    val SliderTrackColor = Color(0xFF465062)
 
     val GraphCorner = 20.dp
     const val GraphRatio = 358f / 290f

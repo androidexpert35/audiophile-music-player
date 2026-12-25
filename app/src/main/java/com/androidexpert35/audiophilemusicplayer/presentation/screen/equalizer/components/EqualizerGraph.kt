@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,6 +127,8 @@ internal fun EqualizerGraph(
                 .matchParentSize()
                 .testTag(EQUALIZER_GRAPH_TAG)
                 .semantics { contentDescription = description }
+                // Points at both ends of the axis are close to where the system listens for Back.
+                .systemGestureExclusion()
                 .pointerInput(Unit) {
                     detectEqualizerGestures(
                         bands = { currentBands },
@@ -324,52 +327,59 @@ private suspend fun PointerInputScope.detectEqualizerGestures(
     onEvent: (EqualizerUiEvent) -> Unit,
 ) {
     awaitEachGesture {
-        val down = awaitFirstDown()
+        var down = awaitFirstDown()
         if (isLocked()) return@awaitEachGesture
         val unit = size.width / EqGraphGeometry.WIDTH
 
         fun hit(position: Offset): Int? =
             EqGraphGeometry.hitTest(bands(), selectedId(), position.x / unit, position.y / unit)
 
-        val grabbed = hit(down.position)
-        val band = bands().firstOrNull { it.id == grabbed }
-        if (band != null) {
-            down.consume()
-            onEvent(EqualizerUiEvent.SelectBand(band.id))
-            val grabOffset = Offset(
-                EqGraphGeometry.pointX(band) - down.position.x / unit,
-                EqGraphGeometry.pointY(band) - down.position.y / unit,
-            )
-            var isDragging = false
-            try {
-                while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    change.consume()
-                    val travel = (change.position - down.position).getDistance()
-                    if (!isDragging && travel < EqGraphGeometry.DRAG_SLOP.dp.toPx()) continue
-                    isDragging = true
-                    onDragChanged(band.id)
-                    val (frequency, gain) = EqGraphGeometry.valuesAt(
-                        change.position.x / unit + grabOffset.x,
-                        change.position.y / unit + grabOffset.y,
-                    )
-                    onEvent(EqualizerUiEvent.DragBand(band.id, frequency, gain))
+        while (true) {
+            val grabbed = hit(down.position)
+            val band = bands().firstOrNull { it.id == grabbed }
+            if (band != null) {
+                down.consume()
+                onEvent(EqualizerUiEvent.SelectBand(band.id))
+                val grabOffset = Offset(
+                    EqGraphGeometry.pointX(band) - down.position.x / unit,
+                    EqGraphGeometry.pointY(band) - down.position.y / unit,
+                )
+                var isDragging = false
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        val travel = (change.position - down.position).getDistance()
+                        if (!isDragging && travel < EqGraphGeometry.DRAG_SLOP.dp.toPx()) continue
+                        isDragging = true
+                        onDragChanged(band.id)
+                        val (frequency, gain) = EqGraphGeometry.valuesAt(
+                            change.position.x / unit + grabOffset.x,
+                            change.position.y / unit + grabOffset.y,
+                        )
+                        onEvent(EqualizerUiEvent.DragBand(band.id, frequency, gain))
+                    }
+                } finally {
+                    onDragChanged(null)
+                    if (isDragging) onEvent(EqualizerUiEvent.GestureEnded)
                 }
-            } finally {
-                onDragChanged(null)
-                if (isDragging) onEvent(EqualizerUiEvent.GestureEnded)
+            } else {
+                val firstUp = waitForUpOrCancellation() ?: return@awaitEachGesture
+                val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) { awaitFirstDown() }
+                    ?: return@awaitEachGesture
+                val isSamePlace = (second.position - firstUp.position).getDistance() <=
+                    EqGraphGeometry.HIT_RADIUS.dp.toPx()
+                if (!isSamePlace || hit(second.position) != null) {
+                    // Not a double tap but a new touch, which may be about to grab a point.
+                    down = second
+                    continue
+                }
+                waitForUpOrCancellation() ?: return@awaitEachGesture
+                val (frequency, gain) = EqGraphGeometry.valuesAt(second.position.x / unit, second.position.y / unit)
+                onEvent(EqualizerUiEvent.AddBandAt(frequency, gain))
             }
-        } else {
-            val firstUp = waitForUpOrCancellation() ?: return@awaitEachGesture
-            val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) { awaitFirstDown() }
-                ?: return@awaitEachGesture
-            val isSamePlace = (second.position - firstUp.position).getDistance() <=
-                EqGraphGeometry.HIT_RADIUS.dp.toPx()
-            if (!isSamePlace || hit(second.position) != null) return@awaitEachGesture
-            waitForUpOrCancellation() ?: return@awaitEachGesture
-            val (frequency, gain) = EqGraphGeometry.valuesAt(second.position.x / unit, second.position.y / unit)
-            onEvent(EqualizerUiEvent.AddBandAt(frequency, gain))
+            return@awaitEachGesture
         }
     }
 }

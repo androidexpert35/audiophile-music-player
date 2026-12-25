@@ -87,6 +87,8 @@ class EqualizerViewModel @Inject constructor(
                 playback = it
                 // Where the curve cannot act there is nothing to compare, and no button to stop it.
                 if (it.availability != EqAvailability.AVAILABLE) setEqComparingUseCase(false)
+                // A sheet left open would offer actions that the locked screen refuses.
+                if (it.availability == EqAvailability.DSD_TRANSPORT) show(null)
             }
 
         combine(
@@ -107,9 +109,7 @@ class EqualizerViewModel @Inject constructor(
             EqualizerUiEvent.NavigateBack -> navigateUp()
             EqualizerUiEvent.ScreenClosed -> setEqComparingUseCase(false)
             is EqualizerUiEvent.SetEnabled -> unlessLocked { setEqualizerEnabledUseCase(event.isEnabled) }
-            EqualizerUiEvent.ToggleCompare -> unlessLocked {
-                setEqComparingUseCase(!setEqComparingUseCase.isComparing.value)
-            }
+            is EqualizerUiEvent.SetComparing -> unlessLocked { setEqComparingUseCase(event.isComparing) }
             EqualizerUiEvent.Undo -> unlessLocked(::undo)
             is EqualizerUiEvent.SelectBand -> {
                 history.endGesture()
@@ -216,6 +216,9 @@ class EqualizerViewModel @Inject constructor(
         val after = change(step.curve).sanitized()
         if (after != step.curve) {
             if (isGesture) history.recordGesture(step) else history.record(step)
+            // Until a band is picked the lowest one is shown. From the first edit it is pinned by id,
+            // or moving it past its neighbour would hand the rest of the gesture to that one.
+            select(step.selectedBandId)
             updateEqCurveUseCase(after)
             refreshUndo()
         }
@@ -260,6 +263,12 @@ class EqualizerViewModel @Inject constructor(
 
     private fun toggleAutoPreamp() {
         val rate = playback.sampleRateHz
+        val current = observeEqualizerUseCase().value.curve
+        if (current.preamp == EqPreamp.Auto && current.preampDb(rate) < EqLimits.PREAMP_DB.start) {
+            // The manual range ends above this level: switching would make the music suddenly louder.
+            emitEffect(EqualizerUiEffect.Message(resolveString(R.string.equalizer_preamp_auto_only)))
+            return
+        }
         edit { curve ->
             val preamp = when (curve.preamp) {
                 EqPreamp.Auto -> EqPreamp.Manual((curve.preampDb(rate) * 10).roundToInt() / 10f)

@@ -65,6 +65,7 @@ class EqScreenHelpersTest {
 
     @Test
     fun `given typed text then comma, dot and k are read and junk is refused`() {
+        assertEquals(null, EqValueText.parse("9".repeat(40)))
         assertEquals(1_500f, EqValueText.parse("1,5k"))
         assertEquals(1_500f, EqValueText.parse("1.5 K"))
         assertEquals(-2.5f, EqValueText.parse("−2,5"))

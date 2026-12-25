@@ -72,22 +72,23 @@ internal fun EqualizerToolbar(
                 .padding(start = 14.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = presetName,
-                color = AudiophileOnSurface,
-                fontSize = EqualizerTokens.ButtonText,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (isModified) {
-                Box(
-                    Modifier.padding(start = 8.dp).size(EqualizerTokens.ModifiedDot)
-                        .background(HiResGold, CircleShape),
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = presetName,
+                    color = AudiophileOnSurface,
+                    fontSize = EqualizerTokens.ButtonText,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (isModified) {
+                    Box(
+                        Modifier.padding(start = 8.dp).size(EqualizerTokens.ModifiedDot)
+                            .background(HiResGold, CircleShape),
+                    )
+                }
             }
-            Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             Icon(EqualizerIcons.ChevronDown, null, Modifier.size(18.dp), tint = LossyGrey)
         }

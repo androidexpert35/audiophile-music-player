@@ -102,7 +102,9 @@ internal fun EqualizerContent(
                 isLocked = model.isLocked,
                 onPresets = remember(dispatch) { { dispatch(EqualizerUiEvent.OpenPresets) } },
                 onUndo = remember(dispatch) { { dispatch(EqualizerUiEvent.Undo) } },
-                onCompare = remember(dispatch) { { dispatch(EqualizerUiEvent.ToggleCompare) } },
+                onCompare = remember(dispatch, model.isComparing) {
+                    { dispatch(EqualizerUiEvent.SetComparing(!model.isComparing)) }
+                },
             )
             EqualizerGraph(
                 bands = model.curve.bands,
