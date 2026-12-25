@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings
 
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.SueStatus
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 
 /**
  * Immutable UI state for the Audio Engine &amp; DSP settings sub-screen.
@@ -15,6 +16,10 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.SueStatus
  *   `null` when no track is loaded or the standard engine is active.
  * @property hiResRemasterEnabled Whether the Hi-Res Dynamic Remaster is currently enabled
  *   in settings.
+ * @property equalizerEnabled The equalizer switch.
+ * @property equalizerStatus What the equalizer is doing with the playing track.
+ * @property equalizerBandCount Bands in the current curve.
+ * @property isEqualizerLocked DSD is playing, so the equalizer cannot be switched.
  */
 data class AudioEngineSettingsUiModel(
     val audiophileEngineEnabled: Boolean = false,
@@ -22,4 +27,8 @@ data class AudioEngineSettingsUiModel(
     val sueEnabled: Boolean = true,
     val sueStatus: SueStatus? = null,
     val hiResRemasterEnabled: Boolean = true,
+    val equalizerEnabled: Boolean = false,
+    val equalizerStatus: EqStatus = EqStatus.Off,
+    val equalizerBandCount: Int = 0,
+    val isEqualizerLocked: Boolean = false,
 )

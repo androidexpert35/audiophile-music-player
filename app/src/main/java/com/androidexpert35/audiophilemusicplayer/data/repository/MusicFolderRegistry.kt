@@ -155,7 +155,7 @@ class MusicFolderRegistry @Inject constructor(
 
     /**
      * Runs [block] only if the selection is still exactly the one [snapshot] described and every
-     * folder in it is still readable.
+     * folder in it still has the status it had then.
      *
      * This is the short critical section shared with [add] and [remove]: the scan enumerates
      * files without holding it, then validates and commits inside it, so a folder added or
@@ -272,8 +272,8 @@ class MusicFolderRegistry @Inject constructor(
             // Replace any stored sub-folder of the new grant; its permission is released only
             // once the new selection is durable. A folder selected again after its grant was
             // lost keeps its identity: an older entry for the same provider + tree document
-            // (whose URI string may differ) is replaced instead of blocking every scan with
-            // "access revoked".
+            // (whose URI string may differ) is replaced instead of lingering as a
+            // second entry that still asks for access.
             val sameIdentityUris = storedUris.filter { stored ->
                 stored != uriString && runCatching { scopeResolver.resolve(stored.toUri()) }.getOrNull()
                     ?.let { it.providerAuthority == addedScope.providerAuthority && it.treeDocumentId == addedScope.treeDocumentId } == true

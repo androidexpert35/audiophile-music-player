@@ -362,6 +362,13 @@ are decorative Canvas art; the waveform's animated fill is read in the draw phas
 mounted across scanning, ready and scan failure. The selected folder card and permission offer
 share a LazyColumn, while Continue is pinned above the navigation inset. Other screens
 shrink their art area before scrolling copy, keeping recovery actions visible.
+A failed scan with saved folders uses a compact layout (`OnboardingScanFolders`): the folders
+are listed under the message, unreadable ones are marked from `MusicFolderStatus`, and each has
+**Remove** (`RemoveFolderTapped`). Removal is immediate; the remaining folders are rescanned, or
+the welcome step returns when none is left. Folders that lost their access still count as
+listed: scanning them ends on this screen again, which marks them, instead of on a Continue
+button that cannot proceed. Settings cannot be reached until a scan succeeds, so
+this is the only way out when a folder is gone for good.
 The Ready state remains visible for 1,200 ms after a successful scan; cached-library
 navigation stays on Checking and occurs immediately.
 
@@ -410,6 +417,32 @@ Reference: `docs/design/settings-editorial/` (`settings-mockup.html`, `audio-eng
 - **Bottom bar**: `BottomNavDestination.iconRes` points at the line-icon drawables
   `ic_nav_library`, `ic_nav_search`, `ic_nav_settings` (24 dp, stroke 1.9, round caps), tinted by
   `AppBottomNavBar`.
+
+### Equalizer screen (`screen/equalizer/`, `viewmodel/equalizer/`)
+
+`settings_equalizer_screen` belongs to the Settings flow and is opened by `EqualizerEntryCard` in
+Audio Engine & DSP. It is full screen: `AppNavigator` turns the shell chrome (mini player, tab bar)
+off for this route, so the page applies the navigation bar inset itself.
+
+- **The repository is the truth.** `EqualizerViewModel` renders it together with telemetry and holds
+  only the selected band, the sheet and the undo history (one step per gesture, 40 steps, in memory).
+  Selection follows `EqBand.id`; the numbers follow frequency and are recomputed on each change.
+- **Screen logic lives outside Compose** in `Eq*` helpers (graph mapping, hit test, numbering,
+  placement, value parsing, slider mapping, undo), all JVM tested. Response maths comes only from
+  `EqResponse`.
+- **Drag cost.** `EqualizerGraph` draws in separate `drawWithCache` layers, so the curve path is
+  rebuilt only when bands, sample rate or size change; header and toolbar take primitive parameters
+  and are skipped during a drag.
+- **Exact fields** commit on Done or focus loss; `EqualizerContent` clears focus before dispatching
+  any other event so that typed text is not lost.
+- **Comparison** ends on any edit, on `ScreenClosed` / `onCleared`, and where the equalizer cannot
+  act (DSD transport, unsupported DAC).
+- **Import** passes the picked Uri as a string; `ReadTextDocumentUseCase` reads at most 64 KB plus
+  one character off the main thread.
+- **Manual preamp** covers −18…+6 dB. Leaving Auto is refused with a message when the automatic value
+  is below that range, so switching mode never makes the music louder.
+- **Sliders** use `EqualizerSlider`; fixed text columns go through `EqualizerTokens.textColumn`, which
+  follows the user's font size.
 
 ### Settings folder status
 

@@ -2,6 +2,7 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.native_
 
 import com.androidexpert35.audiophilemusicplayer.data.playback.Decision
 import com.androidexpert35.audiophilemusicplayer.data.playback.PathType
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 
 /**
  * Diagnostic description of the actual audio path obtained after
@@ -81,4 +82,11 @@ data class PipelinePathReport(
      * is idle.
      */
     val sueInfo: SueInfo? = null,
+    /**
+     * What the Audiophile engine did with the equalizer when it opened the track. The curve may have
+     * changed since, so [AudioTelemetry][com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry]
+     * carries the current values. The Standard engine leaves it at [EqStatus.Off]: there the switch
+     * works without reopening anything.
+     */
+    val eqStatus: EqStatus = EqStatus.Off,
 )

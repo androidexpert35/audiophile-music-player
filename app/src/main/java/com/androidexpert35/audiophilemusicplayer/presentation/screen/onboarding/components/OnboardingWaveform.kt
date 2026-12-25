@@ -26,14 +26,16 @@ internal fun OnboardingWaveform(kind: OnboardingScreenKind, progress: Float, mod
         label = "Onboarding progress"
     )
     Canvas(modifier) {
-        val factor = minOf(size.width / T.WaveWidth.value, size.height / T.ArtHeight.value)
+        val factor = size.width / T.WaveWidth.value
+        // Bars follow the height on their own, so a shorter canvas keeps the full-width wave.
+        val heightFactor = size.height / T.ArtHeight.value
         val left = (size.width - T.WaveWidth.value * factor) / 2f
         val width = T.WaveBarWidth * factor
         val unlit = AudiophileOnSurfaceVariant.copy(alpha = T.UnlitAlpha)
         val filled = animatedProgress.value * T.WaveBars.size
         T.WaveBars.forEachIndexed { index, barHeight ->
             val failedTail = kind == OnboardingScreenKind.ScanFailed && index >= T.FailedBarCount
-            val height = if (failedTail) width else barHeight * factor
+            val height = if (failedTail) width else barHeight * heightFactor
             val color = when (kind) {
                 OnboardingScreenKind.Ready -> if (index < T.ReadyBarCount) AudiophilePrimary else T.WaveBlue
                 OnboardingScreenKind.ScanFailed -> if (failedTail) unlit else AudiophilePrimary

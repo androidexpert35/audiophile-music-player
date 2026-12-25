@@ -23,6 +23,7 @@
 8. [Telemetry — showing its work](#8-telemetry--showing-its-work)
 9. [Quality check — is the file what it claims?](#9-quality-check--is-the-file-what-it-claims)
 10. [Known ceilings](#10-known-ceilings)
+11. [Parametric equalizer](#11-parametric-equalizer)
 
 ---
 
@@ -437,3 +438,24 @@ platform limitations (OEM mixer restrictions, why `FLAG_DIRECT` is only ever a h
 documented in detail in
 [`/docs/BIT_PERFECT_LIMITATIONS.md`](BIT_PERFECT_LIMITATIONS.md). Read it if you
 want the unfiltered version of what "bit-perfect on Android" can and can't mean.
+
+---
+
+## 11. Parametric equalizer
+
+Up to 8 filters (bell, low and high shelf, high-pass, low-pass) on the PCM signal, in both engines.
+It is off by default, and off means the playback path of today, unchanged: nothing sits in the
+bit-perfect route. Open it from **Settings → Audio Engine & DSP → Equalizer**.
+
+- **The graph is the filter.** The curve is computed with the same response formulas the audio is
+  tested against, at the sample rate of the playing track. Drag a point, double tap to add one, or
+  use the buttons, sliders and exact fields.
+- **Clipping is reported, not hidden.** The automatic preamp lowers the level by the curve's peak;
+  a manual preamp shows how far the curve may go past 0 dB.
+- **Compare at equal volume.** The original plays level-matched, so louder does not sound better.
+- **Presets and import.** Save, rename and delete your own; import a `ParametricEQ.txt` from AutoEq
+  or Equalizer APO, or paste its text. Files with more than 8 filters are refused, never cut.
+- **DSD stays untouched.** Native DSD and DoP are never filtered. DSD that is already decoded to
+  PCM is equalized like any PCM.
+
+No spectrum is drawn behind the curve: the app does not show data it does not measure.

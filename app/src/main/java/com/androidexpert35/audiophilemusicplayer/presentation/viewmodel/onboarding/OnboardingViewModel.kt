@@ -6,6 +6,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.AddMusicFolderUs
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.HasMusicFoldersUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.IsMediaLibraryIndexedUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ObserveMusicFoldersUseCase
+import com.androidexpert35.audiophilemusicplayer.domain.usecase.RemoveMusicFolderUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ReportBugUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ScanAndIndexMediaUseCase
 import com.tony.coreui.data.strings.StringResolver
@@ -44,10 +45,14 @@ import javax.inject.Inject
  * [OnboardingUiEvent.ContinueWithSelectedFolders]. Cancelling a later pick keeps the
  * folders already chosen.
  *
+ * A failed scan lists the saved folders and lets the user remove one: Settings cannot be
+ * reached until a scan succeeds, so a folder that is gone for good would otherwise trap them here.
+ *
  * @property scanAndIndexMediaUseCase Executes the scan-to-Room indexing workflow.
  * @property isMediaLibraryIndexedUseCase Checks whether onboarding can be skipped on launch.
  * @property hasMusicFoldersUseCase Checks whether the user already named their music folders.
  * @property addMusicFolderUseCase Persists the folder chosen in the system chooser.
+ * @property removeMusicFolderUseCase Takes a folder out of the scan scope after a failed scan.
  * @property reportBugUseCase Opens a diagnostic email draft at the user's request.
  * @param observeMusicFoldersUseCase Live list of the selected folders shown on the folder step.
  * @param navigationManager Shared navigation manager required by the base ViewModel contract.
@@ -58,6 +63,7 @@ class OnboardingViewModel @Inject constructor(
     private val isMediaLibraryIndexedUseCase: IsMediaLibraryIndexedUseCase,
     private val hasMusicFoldersUseCase: HasMusicFoldersUseCase,
     private val addMusicFolderUseCase: AddMusicFolderUseCase,
+    private val removeMusicFolderUseCase: RemoveMusicFolderUseCase,
     private val reportBugUseCase: ReportBugUseCase,
     observeMusicFoldersUseCase: ObserveMusicFoldersUseCase,
     navigationManager: NavigationManager,
@@ -72,7 +78,7 @@ class OnboardingViewModel @Inject constructor(
     private var hasInitialized: Boolean = false
     private val onboardingErrorMapper = uiErrorMapper
     private var pendingFolderId: String? = null
-    private var addingFolder = false
+    private var folderChangeInFlight = false
     private var reportInFlight = false
     private var failureGeneration = 0
 
@@ -91,16 +97,17 @@ class OnboardingViewModel @Inject constructor(
             is OnboardingUiEvent.PermissionResult ->
                 updateDetails { it.copy(audioPermissionGranted = event.granted) }
             OnboardingUiEvent.AddMusicFolderTapped -> {
-                if (!addingFolder && !isIndexingOrReady()) emitEffect(OnboardingUiEffect.PickMusicFolder)
+                if (!folderChangeInFlight && !isIndexingOrReady()) emitEffect(OnboardingUiEffect.PickMusicFolder)
             }
             is OnboardingUiEvent.MusicFolderPicked -> handleMusicFolderPicked(event.folderId)
             // Not recoverable by retrying the tap, so no retry action is offered and the
             // chooser is never relaunched in a loop; the current step stays as it is.
             OnboardingUiEvent.MusicFolderPickerUnavailable ->
-                if (!addingFolder && !isIndexingOrReady()) {
+                if (!folderChangeInFlight && !isIndexingOrReady()) {
                     showFailure(LibraryResourceError.FOLDER_PICKER_UNAVAILABLE, preserveScan = true)
                 }
             OnboardingUiEvent.ContinueWithSelectedFolders -> continueWithSelectedFolders()
+            is OnboardingUiEvent.RemoveFolderTapped -> removeFolder(event.folderId)
             OnboardingUiEvent.RetryIndexing -> startIndexing()
             OnboardingUiEvent.RetryFolder -> pendingFolderId?.let(::handleMusicFolderPicked)
             OnboardingUiEvent.ReportBug -> reportBug()
@@ -138,7 +145,7 @@ class OnboardingViewModel @Inject constructor(
      * @param folderId Chosen folder identifier, or `null` when the chooser was dismissed.
      */
     private fun handleMusicFolderPicked(folderId: String?) {
-        if (addingFolder || isIndexingOrReady()) return
+        if (folderChangeInFlight || isIndexingOrReady()) return
         if (folderId.isNullOrBlank()) {
             val current = uiState.value.data?.state
             if (current is OnboardingState.IndexingFailed ||
@@ -150,7 +157,7 @@ class OnboardingViewModel @Inject constructor(
             return
         }
 
-        addingFolder = true
+        folderChangeInFlight = true
         viewModelScope.launch(exceptionHandler) {
             try {
                 when (val result = addMusicFolderUseCase(folderId)) {
@@ -163,18 +170,47 @@ class OnboardingViewModel @Inject constructor(
                     }
                 }
             } finally {
-                addingFolder = false
+                folderChangeInFlight = false
             }
+        }
+    }
+
+    /**
+     * Removes a folder from the scan failure screen and rescans the remaining ones, or returns
+     * to the folder step when none is left. A failed removal stays on the same screen with its own message.
+     *
+     * @param folderId Identifier of the folder to stop scanning.
+     */
+    private fun removeFolder(folderId: String) {
+        if (folderChangeInFlight || uiState.value.data?.state !is OnboardingState.IndexingFailed) return
+        folderChangeInFlight = true
+        viewModelScope.launch(exceptionHandler) {
+            val hasReadableFolder = try {
+                when (removeMusicFolderUseCase(folderId)) {
+                    is Resource.Success -> hasMusicFoldersUseCase()
+                    is Resource.Error -> {
+                        // The only way a removal fails is that the new selection was not saved.
+                        showFailure(LibraryResourceError.FOLDER_SAVE_FAILED, preserveScan = true)
+                        return@launch
+                    }
+                }
+            } finally {
+                folderChangeInFlight = false
+            }
+            // The observed list catches up on its own; dropping the row here keeps the next
+            // step from briefly showing the folder that was just removed.
+            updateDetails { model -> model.copy(selectedFolders = model.selectedFolders.filterNot { it.id == folderId }) }
+            if (hasReadableFolder || hasListedFolders()) startIndexing() else setStep(OnboardingState.RequiresMusicFolder())
         }
     }
 
     /** Starts the scan once at least one folder is selected. */
     private fun continueWithSelectedFolders() {
-        if (addingFolder || isIndexingOrReady()) return
+        if (folderChangeInFlight || isIndexingOrReady()) return
         viewModelScope.launch(exceptionHandler) {
             val hasFolders = hasMusicFoldersUseCase()
-            if (addingFolder || isIndexingOrReady()) return@launch
-            if (hasFolders) {
+            if (folderChangeInFlight || isIndexingOrReady()) return@launch
+            if (hasFolders || hasListedFolders()) {
                 startIndexing()
             } else {
                 setStep(OnboardingState.RequiresMusicFolder(hasFailedAttempt = true))
@@ -186,7 +222,7 @@ class OnboardingViewModel @Inject constructor(
      * Starts indexing the local library and publishes progress as immutable UI state.
      */
     private fun startIndexing() {
-        if (addingFolder || isIndexingOrReady()) return
+        if (folderChangeInFlight || isIndexingOrReady()) return
         pendingFolderId = null
 
         setStep(OnboardingState.Scanning(progress = 0f, currentFile = ""))
@@ -219,6 +255,12 @@ class OnboardingViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Whether any folder is on record, even one whose access was lost. Scanning those ends on the
+     * failure screen, which marks them and offers a way out; the folder step would offer none.
+     */
+    private fun hasListedFolders(): Boolean = uiState.value.data?.selectedFolders?.isNotEmpty() == true
 
     private fun isIndexingOrReady(): Boolean {
         val current = uiState.value.data?.state

@@ -28,6 +28,10 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AudioEngineSettingsUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AudioEngineSettingsUiModel
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.settings.AudioEngineSettingsViewModel
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqLimits
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.EqualizerEntryCard
+import androidx.compose.ui.res.pluralStringResource
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
 
@@ -114,6 +118,14 @@ private fun AudioEngineSettingsContent(
             caption = stringResource(R.string.settings_audio_engine_effects_caption),
             contained = false,
         ) {
+            EqualizerEntryCard(
+                enabled = model.equalizerEnabled,
+                status = equalizerCardStatus(model),
+                isLocked = model.isEqualizerLocked,
+                onToggle = { onEvent(AudioEngineSettingsUiEvent.SetEqualizerEnabled(it)) },
+                onOpen = { onEvent(AudioEngineSettingsUiEvent.OpenEqualizer) },
+                modifier = Modifier.padding(top = SettingsEditorialTokens.ToggleCardTopGap),
+            )
             SueEnhancerCard(
                 enabled = model.sueEnabled,
                 sueStatus = model.sueStatus,
@@ -146,4 +158,17 @@ private fun AudioEngineSettingsContent(
             onDismiss = onDismissHiResRemasterInfo,
         )
     }
+}
+
+@Composable
+private fun equalizerCardStatus(model: AudioEngineSettingsUiModel): String = when {
+    model.isEqualizerLocked -> stringResource(R.string.equalizer_status_dsd)
+    !model.equalizerEnabled -> stringResource(R.string.equalizer_status_off)
+    model.equalizerStatus == EqStatus.UnsupportedByDac -> stringResource(R.string.equalizer_status_unsupported)
+    else -> pluralStringResource(
+        R.plurals.equalizer_status_bands,
+        model.equalizerBandCount,
+        model.equalizerBandCount,
+        EqLimits.MAX_BANDS,
+    )
 }

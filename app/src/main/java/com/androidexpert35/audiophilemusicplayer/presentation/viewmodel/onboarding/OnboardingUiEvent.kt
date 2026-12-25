@@ -43,6 +43,14 @@ sealed interface OnboardingUiEvent {
     /** Retries granting the same folder after a recoverable failure. */
     data object RetryFolder : OnboardingUiEvent
 
+    /**
+     * Takes a folder out of the library from the scan failure screen, then scans the remaining
+     * ones. Files on the device are never touched.
+     *
+     * @property folderId Identifier of the folder to stop scanning.
+     */
+    data class RemoveFolderTapped(val folderId: String) : OnboardingUiEvent
+
     /** Retries the scan-and-index flow after an indexing failure. */
     data object RetryIndexing : OnboardingUiEvent
 

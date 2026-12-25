@@ -31,6 +31,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePr
  * @param modifier Optional [Modifier] for the 52 × 32 dp visual track.
  * @param contentDescription Accessible name read with the switch state (usually the card title).
  * @param inProgress Whether a change is being applied; disables the switch.
+ * @param enabled False when the setting cannot be changed right now.
  */
 @Composable
 internal fun SettingsSwitch(
@@ -39,6 +40,7 @@ internal fun SettingsSwitch(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     inProgress: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier.size(SettingsEditorialTokens.SwitchWidth, SettingsEditorialTokens.SwitchHeight),
@@ -55,7 +57,7 @@ internal fun SettingsSwitch(
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
             Switch(
                 checked = checked,
-                enabled = !inProgress,
+                enabled = enabled && !inProgress,
                 onCheckedChange = onCheckedChange,
                 // Material uses a 24 dp thumb in both states when thumb content is present.
                 thumbContent = { Spacer(Modifier.size(SwitchDefaults.IconSize)) },

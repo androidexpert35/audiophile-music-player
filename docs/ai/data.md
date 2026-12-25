@@ -207,8 +207,9 @@ This is load-bearing for two separate reasons and must not be relaxed:
 | Situation | Outcome |
 |---|---|
 | Nothing on record (user removed the last folder) | Commit an empty catalogue and empty imported playlists; files are untouched |
-| Any folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept (revoked content is never re-certified) |
 | Any folder `STORAGE_UNAVAILABLE` | 1004, catalogue kept |
+| Some folders `GRANT_LOST` / `UNRESOLVABLE`, at least one `AVAILABLE` | Lost folders are skipped and the catalogue is rebuilt from the others; the lost ones stay on record as `NEEDS_REAUTHORIZATION`. One lost grant must never block the library: onboarding offers no way to remove it |
+| Every folder `GRANT_LOST` / `UNRESOLVABLE` | 1006, catalogue kept |
 | Selection unreadable | 1007, catalogue kept |
 | A directory listing is `null`, `EXTRA_LOADING` or `EXTRA_ERROR`, lacks the ID/MIME columns, has an unidentifiable row, or nests deeper than 64 levels | 1005, catalogue kept |
 | Every audio candidate failed to open and nothing else was found | 1005, catalogue kept |
@@ -441,3 +442,12 @@ The library's per-section sort order, list/grid choice, and visibility are store
 library restores every tab's choices after an app restart. The separate ordered string
 setting preserves the user-selected filter-chip order, including Genres, Years, and
 Composers.
+
+### Equalizer (`EqualizerRepositoryImpl`)
+
+The equalizer has its own repository on the same `audiophile_settings` file (`KEY_EQ_*`), stored as
+versioned JSON by `EqualizerJson`; no Room table. The in-memory flows are the truth because a drag
+changes the curve on every frame: writes wait for 300 ms of stillness, except for the switch and
+preset changes, which save at once. Unreadable JSON falls back to the defaults (off, flat), a damaged
+preset is dropped alone. The comparison mode (`isComparing`) is never written. Factory presets live in
+`EqFactoryPresets`, are read-only and take their names from string resources by id.

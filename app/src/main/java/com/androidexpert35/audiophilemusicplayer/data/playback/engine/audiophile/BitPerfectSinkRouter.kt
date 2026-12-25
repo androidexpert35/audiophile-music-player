@@ -187,13 +187,15 @@ internal class BitPerfectSinkRouter @Inject constructor(
      *   and DoP uses the platform AudioTrack with direct-output flag.
      *
      * @param format             Format to pass to the sink factory. For PCM paths
-     *   with an active [SueStage] this should be [pipelineOutputFormat], i.e.
-     *   float32 at the SUE output rate.
+     *   with an active [SueStage] or an [EqStage] this should be
+     *   [pipelineOutputFormat], i.e. float32 at the stage output rate.
      * @param dsdPlaybackContext Active DSD transport context, or `null` for PCM.
      * @param sourcePath         Filesystem or `/proc/self/fd/<n>` path for the
      *   libusb native pump; `null` forces a platform fallback.
      * @param sueStage           Active enhancement stage; determines libusb PCM
      *   routing sub-path.
+     * @param eqStage            Equalizer stage, or `null` when the equalizer is off. Like an
+     *   active [sueStage], it needs a sink fed with float32 by the Kotlin write loop.
      * @return A ready-to-play [AudiophileOutputSink].
      * @throws Exception when every considered sink route fails to open.
      */
@@ -202,6 +204,7 @@ internal class BitPerfectSinkRouter @Inject constructor(
         dsdPlaybackContext: DsdPlaybackContext?,
         sourcePath: String? = null,
         sueStage: SueStage? = null,
+        eqStage: EqStage? = null,
     ): AudiophileOutputSink = when (val ctx = dsdPlaybackContext) {
         null -> {
             val state = usbAudioSinkFactory.currentUsbDeviceState()
@@ -209,10 +212,10 @@ internal class BitPerfectSinkRouter @Inject constructor(
                 PATH_TAG,
                 "createSinkForTrackFormat[PCM]: ${format.sampleRateHz}Hz/${format.sourceBitDepth}b " +
                     "isLibusbReady=${state.isLibusbReady} sourcePath=${sourcePath != null} " +
-                    "sueActive=${sueStage?.isActive == true}"
+                    "sueActive=${sueStage?.isActive == true} eqActive=${eqStage != null}"
             )
             if (sourcePath != null && state.isLibusbReady) {
-                if (sueStage?.isActive == true) {
+                if (usesFloatCarrier(sueStage, eqStage)) {
                     // DSP active: Kotlin write loop feeds ring via nativeWriteToRingBuffer.
                     Log.i(
                         PATH_TAG,
@@ -225,6 +228,11 @@ internal class BitPerfectSinkRouter @Inject constructor(
                     Log.i(PATH_TAG, "createSinkForTrackFormat[PCM]: routing to LibusbPcmAudioSink (passthrough)")
                     usbAudioSinkFactory.createLibusbPcmSink(format, sourcePath)
                 }
+            } else if (eqStage != null && state.isDirectUsbReady) {
+                // The factory would open the legacy USB sink here (UAC1 DACs), which sends the
+                // bytes to the DAC as integers. Equalized float audio would come out as noise.
+                Log.i(PATH_TAG, "createSinkForTrackFormat[PCM]: equalizer active — routing to platform AudioTrackSink")
+                usbAudioSinkFactory.createPlatformFallback(format)
             } else {
                 Log.i(
                     PATH_TAG,
