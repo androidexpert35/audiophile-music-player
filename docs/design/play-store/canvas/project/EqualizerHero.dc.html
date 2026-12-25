@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parametric equalizer: curve and exact values</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;800&amp;family=Roboto+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6AE7D4}a:hover{color:#A2FFEE}
+</style>
+</helmet>
+<div style="position: relative; box-sizing: border-box; width: 1920px; height: 978px; padding: 56px 72px; overflow: hidden; background: #090B10; font-family: Roboto, system-ui, sans-serif; display: flex; justify-content: space-between">
+<div style="width: 612px; display: flex; flex-direction: column; justify-content: space-between">
+<div>
+<h1 style="margin: 12px 0 0; font-size: 84px; line-height: 90px; font-weight: 800; letter-spacing: -2.7px; color: #F4F7FF">Pull the curve.<br>Hear the change.</h1>
+<p style="margin: 28px 0 0; font-size: 36px; line-height: 48px; font-weight: 500; color: #BCC6D8">A parametric equalizer<br>with up to 8 filters.</p>
+</div>
+<div>
+<div style="height: 8px; border-radius: 4px; background: #6AE7D4"></div>
+<div style="margin-top: 28px; font-size: 46px; line-height: 54px; font-weight: 800; letter-spacing: -1.2px; color: #6AE7D4">Filter 4, to the hertz</div>
+<dl style="margin: 20px 0 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 32px; line-height: 42px"><dt style="font-weight: 500; color: #BCC6D8">Frequency</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-weight: 400; color: #F4F7FF">2900 Hz</dd></div>
+<div style="display: flex; justify-content: space-between; font-size: 32px; line-height: 42px"><dt style="font-weight: 500; color: #BCC6D8">Gain</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-weight: 400; color: #F4F7FF">+4.6 dB</dd></div>
+<div style="display: flex; justify-content: space-between; font-size: 32px; line-height: 42px"><dt style="font-weight: 500; color: #BCC6D8">Q</dt><dd style="margin: 0; font-family: 'Roboto Mono', monospace; font-weight: 400; color: #F4F7FF">1.60</dd></div>
+</dl>
+</div>
+</div>
+<div role="img" aria-label="Equalizer graph with six numbered filters on one curve; filter 4 is selected at 2.9 kHz" style="box-sizing: border-box; width: 1104px; height: 866px; border-radius: 28px; border: 2px solid rgba(255,255,255,0.1); background: #10141C url(screens/equalizer_graph.png) center / cover no-repeat"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":978}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
