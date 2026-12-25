@@ -1,8 +1,8 @@
 # Play Store screenshots: Claude Design source
 
-This folder is the editable source of the nine Play Store images in
-[`../`](../) (`1-now-playing-hires.png` … `9-quality-album.png`) and of the README
-banner `quality-hero.png`. It is an export of the
+This folder is the editable source of the ten Play Store images in
+[`../`](../) (`1-now-playing-hires.png` … `10-equalizer.png`) and of the README
+banners `quality-hero.png` and `equalizer-hero.png`. It is an export of the
 Claude Design canvas "Audiophile Play Store screenshots", so it does not depend on
 the Claude account that made it.
 
@@ -11,7 +11,7 @@ the Claude account that made it.
 | Path | What it is |
 |---|---|
 | `project/canvas.json` | Canvas layout: board order, positions, titles |
-| `project/*.dc.html` | One artboard per image, 1080 × 1920 (the README banner is 1920 × 1004) |
+| `project/*.dc.html` | One artboard per image, 1080 × 1920 (README banners: 1920 × 1004 and 1920 × 978) |
 | `project/screens/*.png` | Real app captures used inside the artboards (status bar inset, see below) |
 | `project/screens/original/*.png` | The same captures as they came from the emulator |
 | `inset_statusbar.py` | Script that moves the status-bar clock and icons inward |
@@ -27,10 +27,16 @@ the Claude account that made it.
 | 7 | `Songs.dc.html` | `7-songs.png` | Every format, one library. |
 | 8 | `QualityTrack.dc.html` | `8-quality-track.png` | Hi-res label. CD inside. |
 | 9 | `QualityAlbum.dc.html` | `9-quality-album.png` | Check a whole album at once. |
+| 10 | `Equalizer.dc.html` | `10-equalizer.png` | Your headphones, your curve. |
 | – | `QualityHero.dc.html` (1920 × 1004) | `quality-hero.png` | Three lossless files. One keeps its promise. |
+| – | `EqualizerHero.dc.html` (1920 × 978) | `equalizer-hero.png` | Pull the curve. Hear the change. |
 
 The quality check captures are real results: the app analysed a synthetic album made of
 true 24/96 tracks, a CD-rate track upsampled to 24/96 and an MP3 saved again as FLAC.
+
+The equalizer captures show a real curve imported as ParametricEQ text. `equalizer_graph.png`
+is the graph cropped from a capture at twice the resolution (2160 × 4800, density 886), so it
+stays sharp in the banner. The notification icons were painted out of `original/equalizer.png`.
 
 Images are linked with relative paths (`screens/player_hires.png`), so each
 artboard also opens directly in a browser. The `support.js` script is the Claude

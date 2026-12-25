@@ -79,6 +79,20 @@
    "w": 1920,
    "h": 1004,
    "title": "README. Quality check hero"
+  },
+  "Equalizer.dc.html": {
+   "x": 12440,
+   "y": 0,
+   "w": 1080,
+   "h": 1920,
+   "title": "10. Parametric equalizer"
+  },
+  "EqualizerHero.dc.html": {
+   "x": 13600,
+   "y": 0,
+   "w": 1920,
+   "h": 978,
+   "title": "README. Equalizer hero"
   }
  },
  "order": [
@@ -91,7 +105,9 @@
   "Songs.dc.html",
   "QualityTrack.dc.html",
   "QualityAlbum.dc.html",
-  "QualityHero.dc.html"
+  "QualityHero.dc.html",
+  "Equalizer.dc.html",
+  "EqualizerHero.dc.html"
  ],
  "notes": {},
  "designSystems": []
