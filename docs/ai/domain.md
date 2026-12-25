@@ -10,7 +10,7 @@ It contains models, repository interfaces (contracts), and use cases.
 ## Models (`domain/model/`)
 
 Grouped by concern: `audio/` (`AudioTelemetry`, `AudioFormat`, `AudioCodec`,
-`DsdRate`, `DsdOutputMode`, `UsbAudioFormat`, `TelemetryStatus`, …), `track/`
+`DsdRate`, `DsdOutputMode`, `UsbAudioFormat`, `TelemetryStatus`, …, and `audio/eq/`, see below), `track/`
 (`Track`, `Album`, `Artist` + `TrackArtistParser`, `TrackSortExt`), `playback/`
 (`PlaybackState`, `QueueState`, `RepeatMode`, `ShuffleMode`, `PersistedPlaybackState`),
 `lyrics/` (`Lyrics`, `LyricLine`), `library/` (`LikedSong`, `Playlist`, `PlaylistKind`,
@@ -28,6 +28,11 @@ Rules:
 - `TrackArtistParser` treats semicolon (`;`), slash (`/`), and vertical bar (`|`) as
   multi-value artist separators. Ampersands remain part of artist names.
 - ✅ Document `@property` for every public data-class field.
+- **Equalizer (`audio/eq/`).** `EqCurve` holds up to 8 `EqBand`s and an `EqPreamp`. `EqLimits` owns
+  every range; call `EqCurve.sanitized()` on anything that comes from storage or a file.
+  `EqResponse` (RBJ formulas) is the single reference: the graph draws it and `EqProcessor` is
+  tested against it, so never compute a response anywhere else. `ParametricEqParser` reads
+  AutoEq/REW files and refuses more than 8 filters instead of cutting them.
 
 ---
 
@@ -37,7 +42,7 @@ Contracts only — implementations live in Data. Current set includes
 `MusicRepository`, `PlaybackRepository`, `AudioTelemetryRepository`,
 `MediaIndexRepository`, `SettingsRepository`, `LikedSongsRepository`,
 `RecentlyPlayedRepository`, `RecentSearchRepository`, `LyricsRepository`, `RemoteImageRepository`,
-`PlaybackPersistenceRepository`, `PlaylistRepository`, `QualityRepository`.
+`PlaybackPersistenceRepository`, `PlaylistRepository`, `QualityRepository`, `EqualizerRepository`.
 
 `QualityRepository` returns only reports still valid for the given `Track`. The classifier's
 score is uncalibrated: bump `QualityAnalyzerVersion.CURRENT` whenever rules, thresholds or native

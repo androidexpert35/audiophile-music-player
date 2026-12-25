@@ -441,3 +441,12 @@ The library's per-section sort order, list/grid choice, and visibility are store
 library restores every tab's choices after an app restart. The separate ordered string
 setting preserves the user-selected filter-chip order, including Genres, Years, and
 Composers.
+
+### Equalizer (`EqualizerRepositoryImpl`)
+
+The equalizer has its own repository on the same `audiophile_settings` file (`KEY_EQ_*`), stored as
+versioned JSON by `EqualizerJson`; no Room table. The in-memory flows are the truth because a drag
+changes the curve on every frame: writes wait for 300 ms of stillness, except for the switch and
+preset changes, which save at once. Unreadable JSON falls back to the defaults (off, flat), a damaged
+preset is dropped alone. The comparison mode (`isComparing`) is never written. Factory presets live in
+`EqFactoryPresets`, are read-only and take their names from string resources by id.
