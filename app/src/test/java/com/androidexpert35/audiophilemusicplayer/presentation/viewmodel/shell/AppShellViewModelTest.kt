@@ -68,4 +68,88 @@ class AppShellViewModelTest {
         }
         assertEquals(AppRoutes.Search.route, navigationManager.lastRoute)
     }
+
+    private fun AppShellViewModel.isPlayerOpen() = uiState.value.data?.isPlayerOpen
+
+    @Test
+    fun `given the player opened the equalizer when it is left then the player comes back once`() = runTest {
+        navigationManager.onRouteChanged(AppRoutes.Library.route)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(AppShellUiEvent.MiniPlayerClicked)
+        viewModel.onEvent(AppShellUiEvent.OpenEqualizerFromPlayer)
+        advanceUntilIdle()
+        assertEquals(AppRoutes.SettingsEqualizer.route, navigationManager.lastRoute)
+
+        navigationManager.onRouteChanged(AppRoutes.SettingsEqualizer.route)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.isPlayerOpen())
+
+        navigationManager.onRouteChanged(AppRoutes.Library.route)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.isPlayerOpen())
+
+        navigationManager.onRouteChanged(AppRoutes.Search.route)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.isPlayerOpen())
+    }
+
+    @Test
+    fun `given settings opened the equalizer when it is left then the player stays closed`() = runTest {
+        navigationManager.onRouteChanged(AppRoutes.SettingsEqualizer.route)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        navigationManager.onRouteChanged(AppRoutes.SettingsAudioEngine.route)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.isPlayerOpen())
+    }
+
+    @Test
+    fun `given the player covers the equalizer when the equalizer is chosen then the player just closes`() = runTest {
+        navigationManager.onRouteChanged(AppRoutes.SettingsEqualizer.route)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(AppShellUiEvent.MiniPlayerClicked)
+        viewModel.onEvent(AppShellUiEvent.OpenEqualizerFromPlayer)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.isPlayerOpen())
+        assertNull(navigationManager.lastRoute)
+        navigationManager.onRouteChanged(AppRoutes.SettingsAudioEngine.route)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.isPlayerOpen())
+    }
+
+    @Test
+    fun `given the activity is recreated on the equalizer when it is left then the player still comes back`() = runTest {
+        navigationManager.onRouteChanged(AppRoutes.Library.route)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(AppShellUiEvent.OpenEqualizerFromPlayer)
+        listOf(AppRoutes.SettingsEqualizer.route, null, AppRoutes.SettingsEqualizer.route, AppRoutes.Library.route)
+            .forEach { route ->
+                navigationManager.onRouteChanged(route)
+                advanceUntilIdle()
+            }
+
+        assertEquals(true, viewModel.isPlayerOpen())
+    }
+
+    @Test
+    fun `given the player was dismissed over the equalizer when the equalizer is left then it stays closed`() = runTest {
+        navigationManager.onRouteChanged(AppRoutes.Library.route)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(AppShellUiEvent.OpenEqualizerFromPlayer)
+        navigationManager.onRouteChanged(AppRoutes.SettingsEqualizer.route)
+        advanceUntilIdle()
+        viewModel.onEvent(AppShellUiEvent.MiniPlayerClicked)
+        viewModel.onEvent(AppShellUiEvent.ClosePlayer)
+        navigationManager.onRouteChanged(AppRoutes.Library.route)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.isPlayerOpen())
+    }
 }

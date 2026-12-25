@@ -295,6 +295,10 @@ static const char *profile_name(SueIntensityProfile profile) {
     }
 }
 
+// Both graphs must compensate lookahead and drain the final attack window at EOF.
+static constexpr char SUE_LIMITER[] =
+        "alimiter=limit=0.95:attack=5:release=50:level=0:latency=1";
+
 // ─── Hi-Res Dynamic Remaster filter chain builder ────────────────────────────
 //
 // Builds the lavfi filter chain for the lossless Hi-Res Dynamic Remaster path.
@@ -315,11 +319,10 @@ static bool build_hires_remaster_chain(char *buf, size_t bufSize,
     }
 
     int written = snprintf(buf, bufSize,
-        "volume=%.2fdB%s"
-        ",alimiter=limit=0.95:attack=5:release=50:level=0"
+        "volume=%.2fdB%s,%s"
         ",aformat=sample_fmts=flt",
         replayGainDb,
-        upsample_stage);
+        upsample_stage, SUE_LIMITER);
     return (written > 0 && static_cast<size_t>(written) < bufSize);
 }
 
@@ -456,8 +459,8 @@ static bool build_filter_chain(
              "[strength]aresample=osr=%d[envelope];"
              "[delta][envelope]amultiply[correction];"
              "[dry][correction]amix=inputs=2:duration=first:normalize=0"
-             ",alimiter=limit=0.95:attack=5:release=50:level=0",
-             SUE_APODIZING_LOWPASS_HZ, workRateHz);
+             ",%s",
+             SUE_APODIZING_LOWPASS_HZ, workRateHz, SUE_LIMITER);
 
     // Stage 5 — Downsample back to the target carrier when the nonlinear
     // section ran oversampled, then final format normalisation.

@@ -158,7 +158,8 @@ Key source files:
   stays dry. The shared limiter and any negotiated rate conversion still run.
   Remaster uses 400 ms crest estimates and linked fast/slow envelopes. A
   25 ms peak hold prevents repeated bass triggers before peak attenuation,
-  SoXR and limiting.
+  SoXR and limiting. Both graphs use `alimiter` with `latency=1` to compensate
+  for lookahead and flush the last 5 ms at EOF before the Kotlin EQ.
   Confidence rises over 2.4 s and falls over 0.6 s. Reset on seek or track change.
   Resample-only and bypass routes skip analysis. No library reads or stored state.
 
@@ -273,12 +274,16 @@ because `DecoderToRingBridge` deliberately never applies the volume multiply to 
     avutil libusb`.
   - Otherwise → the **stub** (`ffmpeg_bridge_stub.cpp`) compiles so the APK still
     assembles; decoding fails at runtime with a clear `FFmpegDecoderException`.
-- **ABIs shipped:** `arm64-v8a`, `armeabi-v7a`, `x86_64` (set in `app/build.gradle.kts`).
+- **ABIs shipped:** `arm64-v8a`, `x86_64` (set in `app/build.gradle.kts`).
 - **STL:** `c++_shared`, `-std=c++17`, hidden visibility, function/data sections.
   Release adds `-O3 -flto`. Warnings: `-Wall -Wextra -Werror=return-type`.
-- **SoX resampler is embedded in FFmpeg** (`--enable-libsoxr`) and used via the lavfi
+- **SoX resampler is embedded in ARM64 FFmpeg** (`--enable-libsoxr`) and used via the lavfi
   `aresample=...:resampler=soxr:precision=33` graph. There is **no** separate soxr JNI
-  bridge — resampling lives inside the decoder's lavfi graph.
+  bridge — resampling lives inside the decoder's lavfi graph. The checked-in x86_64
+  libswresample lacks SoXR. Graphs that request it fail configuration on that ABI.
+  Run `NativeDspChainTest` on ARM64. On a compatible emulator, install the debug APK
+  with `adb install -r --abi arm64-v8a`, install the test APK with `adb install -r -t`,
+  then use `adb shell am instrument --abi arm64-v8a` with the class filter.
 - **Single Source of Truth layout:** shared libs → `jniLibs/<ABI>/lib<name>.so`,
   headers → `cpp/include/` (ABI-agnostic). Drop `.so` files in and rebuild; CMake
   auto-detects.

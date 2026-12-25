@@ -13,6 +13,7 @@ import com.tony.coreui.data.strings.StringResolver
 import com.tony.coreui.domain.resource.Resource
 import com.tony.coreui.domain.resource.onError
 import com.tony.coreui.presentation.error.UiErrorMapper
+import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.tony.coreui.presentation.navigation.NavigationManager
 import com.tony.coreui.presentation.viewmodel.BaseViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,6 +82,9 @@ class AppShellViewModel @Inject constructor(
      */
     private val _isPlayerOpen = MutableStateFlow(false)
 
+    /** True while the equalizer covers the player that opened it. */
+    private var returnsToPlayer = false
+
     /**
      * Single shared subscription to the playback engine state.
      *
@@ -104,7 +108,8 @@ class AppShellViewModel @Inject constructor(
             // Open the full-screen overlay; no navigation — the player is an overlay
             // above the NavHost so the library stays in composition behind it.
             is AppShellUiEvent.MiniPlayerClicked -> _isPlayerOpen.value = true
-            is AppShellUiEvent.ClosePlayer -> _isPlayerOpen.value = false
+            is AppShellUiEvent.ClosePlayer -> dismissPlayer()
+            is AppShellUiEvent.OpenEqualizerFromPlayer -> openEqualizerFromPlayer()
             is AppShellUiEvent.BottomNavDestinationSelected -> {
                 // Player-flagged destinations open the now-playing overlay instead of
                 // navigating; all other destinations use standard route navigation.
@@ -137,8 +142,17 @@ class AppShellViewModel @Inject constructor(
     private fun observeShellState() {
         // Auto-close the overlay whenever the nav back-stack changes so that
         // navigating to Album / Artist from within the player dismisses it cleanly.
+        // Leaving an equalizer that was opened from the player returns to the player.
+        // A recreated activity reports no route before restoring the same one: that is not
+        // a navigation, so it must neither close the player nor forget where to return.
         navigationManager.currentRoute
-            .onEach { _isPlayerOpen.value = false }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .onEach { route ->
+                val isOnEqualizer = route == AppRoutes.SettingsEqualizer.route
+                _isPlayerOpen.value = returnsToPlayer && !isOnEqualizer
+                if (!isOnEqualizer) returnsToPlayer = false
+            }
             .launchIn(viewModelScope)
 
         // Count only tracks that genuinely reach PLAYING. A restored paused item or
@@ -176,6 +190,25 @@ class AppShellViewModel @Inject constructor(
         }
             .onEach { model -> updateUiData(model) }
             .launchIn(viewModelScope)
+    }
+
+    /** Closes the player for good: a player the listener dismissed must not come back by itself. */
+    private fun dismissPlayer() {
+        returnsToPlayer = false
+        _isPlayerOpen.value = false
+    }
+
+    /**
+     * Shows the equalizer in place of the player. When the player was opened on top of the
+     * equalizer, closing the player is enough: the equalizer is already behind it.
+     */
+    private fun openEqualizerFromPlayer() {
+        if (navigationManager.currentRoute.value == AppRoutes.SettingsEqualizer.route) {
+            dismissPlayer()
+        } else {
+            returnsToPlayer = true
+            navigateToRoute(AppRoutes.SettingsEqualizer.route)
+        }
     }
 
     /**
