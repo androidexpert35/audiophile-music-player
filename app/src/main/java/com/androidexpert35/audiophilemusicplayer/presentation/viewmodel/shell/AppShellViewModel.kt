@@ -108,7 +108,7 @@ class AppShellViewModel @Inject constructor(
             // Open the full-screen overlay; no navigation — the player is an overlay
             // above the NavHost so the library stays in composition behind it.
             is AppShellUiEvent.MiniPlayerClicked -> _isPlayerOpen.value = true
-            is AppShellUiEvent.ClosePlayer -> _isPlayerOpen.value = false
+            is AppShellUiEvent.ClosePlayer -> dismissPlayer()
             is AppShellUiEvent.OpenEqualizerFromPlayer -> openEqualizerFromPlayer()
             is AppShellUiEvent.BottomNavDestinationSelected -> {
                 // Player-flagged destinations open the now-playing overlay instead of
@@ -143,7 +143,11 @@ class AppShellViewModel @Inject constructor(
         // Auto-close the overlay whenever the nav back-stack changes so that
         // navigating to Album / Artist from within the player dismisses it cleanly.
         // Leaving an equalizer that was opened from the player returns to the player.
+        // A recreated activity reports no route before restoring the same one: that is not
+        // a navigation, so it must neither close the player nor forget where to return.
         navigationManager.currentRoute
+            .filterNotNull()
+            .distinctUntilChanged()
             .onEach { route ->
                 val isOnEqualizer = route == AppRoutes.SettingsEqualizer.route
                 _isPlayerOpen.value = returnsToPlayer && !isOnEqualizer
@@ -188,13 +192,19 @@ class AppShellViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    /** Closes the player for good: a player the listener dismissed must not come back by itself. */
+    private fun dismissPlayer() {
+        returnsToPlayer = false
+        _isPlayerOpen.value = false
+    }
+
     /**
      * Shows the equalizer in place of the player. When the player was opened on top of the
      * equalizer, closing the player is enough: the equalizer is already behind it.
      */
     private fun openEqualizerFromPlayer() {
         if (navigationManager.currentRoute.value == AppRoutes.SettingsEqualizer.route) {
-            _isPlayerOpen.value = false
+            dismissPlayer()
         } else {
             returnsToPlayer = true
             navigateToRoute(AppRoutes.SettingsEqualizer.route)
