@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
 import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolder
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.MusicFolderStatus
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -96,6 +97,19 @@ private fun ScanFailedPreview() = PreviewModel(
     OnboardingUiModel(OnboardingState.IndexingFailed(
         OnboardingFailure(LibraryResourceError.STORAGE_UNAVAILABLE, "La memoria che contiene la musica non è disponibile. Ricollega la scheda SD o l’unità USB, poi riprova.")
     ))
+)
+
+@Preview(widthDp = 390, heightDp = 844, locale = "it")
+@Composable
+private fun ScanFailedWithFoldersPreview() = PreviewModel(
+    OnboardingUiModel(
+        OnboardingState.IndexingFailed(OnboardingFailure(LibraryResourceError.STORAGE_UNAVAILABLE, "")),
+        listOf(
+            MusicFolder("internal", "Music", "Memoria interna"),
+            MusicFolder("sd", "FLAC/Hi-Res", "Scheda SD", MusicFolderStatus.STORAGE_UNAVAILABLE),
+            MusicFolder("download", "Download/Album", "Memoria interna"),
+        ),
+    )
 )
 
 @Preview(widthDp = 390, heightDp = 844, locale = "it")
