@@ -814,4 +814,5 @@
         <item quantity="one">%d not verifiable</item>
         <item quantity="other">%d not verifiable</item>
     </plurals>
+    <string name="equalizer_rename_refused">That name is empty or already used</string>
 </resources>

@@ -829,4 +829,5 @@
         <item quantity="other">%d no verificables</item>
         <item quantity="many">%d no verificables</item>
     </plurals>
+    <string name="equalizer_rename_refused">El nombre está vacío o ya se usa</string>
 </resources>

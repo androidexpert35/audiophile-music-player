@@ -793,4 +793,5 @@
         <item quantity="one">%d non verificabile</item>
         <item quantity="other">%d non verificabili</item>
     </plurals>
+    <string name="equalizer_rename_refused">Nome vuoto o già in uso</string>
 </resources>
