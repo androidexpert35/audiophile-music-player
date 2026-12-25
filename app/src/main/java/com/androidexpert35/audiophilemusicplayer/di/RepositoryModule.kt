@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.di
 
 import com.androidexpert35.audiophilemusicplayer.data.repository.AudioTelemetryRepositoryImpl
+import com.androidexpert35.audiophilemusicplayer.data.repository.EqualizerRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.LyricsRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.MediaIndexRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.MusicFolderRepositoryImpl
@@ -16,6 +17,7 @@ import com.androidexpert35.audiophilemusicplayer.data.repository.RecentlyPlayedR
 import com.androidexpert35.audiophilemusicplayer.data.repository.RemoteImageRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsRepositoryImpl
 import com.androidexpert35.audiophilemusicplayer.domain.repository.AudioTelemetryRepository
+import com.androidexpert35.audiophilemusicplayer.domain.repository.EqualizerRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.LikedSongsRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.LyricsRepository
 import com.androidexpert35.audiophilemusicplayer.domain.repository.MediaIndexRepository
@@ -194,4 +196,11 @@ abstract class RepositoryModule {
     abstract fun bindLyricsRepository(
         impl: LyricsRepositoryImpl
     ): LyricsRepository
+
+    /** Binds [EqualizerRepositoryImpl] as the single owner of the equalizer state shared by UI and playback. */
+    @Binds
+    @Singleton
+    abstract fun bindEqualizerRepository(
+        impl: EqualizerRepositoryImpl
+    ): EqualizerRepository
 }
