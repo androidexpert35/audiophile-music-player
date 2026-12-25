@@ -5,6 +5,7 @@ import android.util.Log
 import com.androidexpert35.audiophilemusicplayer.data.playback.AUDIPHILE_PATH_TAG
 import com.androidexpert35.audiophilemusicplayer.data.playback.Decision
 import com.androidexpert35.audiophilemusicplayer.data.playback.PathType
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbDacPresenceDetector
@@ -22,6 +23,9 @@ import javax.inject.Singleton
  * @property pathType                        High-level path classification for this session.
  * @property decision                        Rate-resolution decision associated with [pathType].
  * @property activeOutputThreadSampleRateHz  Best-effort AudioFlinger output-thread rate, or `0`.
+ * @property eqStage                         Equalizer stage, or `null` when the track is not equalized.
+ * @property isEqRefusedByDac                `true` when the equalizer is on but the DAC did not
+ *   accept the processed format, so the track plays without it.
  */
 internal data class LoadedAudioSession(
     val decoder: FFmpegDecoder,
@@ -32,6 +36,8 @@ internal data class LoadedAudioSession(
     val pathType: PathType,
     val decision: Decision,
     val activeOutputThreadSampleRateHz: Int,
+    val eqStage: EqStage? = null,
+    val isEqRefusedByDac: Boolean = false,
 )
 
 /**
@@ -73,12 +79,14 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
      * @param path         Filesystem or `/proc/self/fd/<n>` path for the source file.
      * @param sueEnabled   Whether the Sonic Upscaling Enhancer is currently enabled.
      * @param hiResEnabled Whether the Hi-Res Dynamic Remaster is currently enabled.
+     * @param eqRuntime    The listener's equalizer, or `null` when it is switched off.
      * @return A fully populated [LoadedAudioSession], or `null` on failure.
      */
     internal fun tryLoadBitPerfectSession(
         path: String,
         sueEnabled: Boolean,
         hiResEnabled: Boolean,
+        eqRuntime: EqRuntimeHolder? = null,
     ): LoadedAudioSession? {
         val decoder = FFmpegDecoder()
         val format = runCatching { decoder.open(path, forcePcm = false) }.getOrElse {
@@ -122,9 +130,10 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
                 ),
                 standaloneResampleTargetRateHz = ratePlan.standaloneResampleTargetRateHz,
             )
-            val sinkFormat = pipelineOutputFormat(format, sueStage)
+            val eqStage = buildEqStageIfNeeded(format, sueStage, eqRuntime)
+            val sinkFormat = pipelineOutputFormat(format, sueStage, eqStage)
             val sink = runCatching {
-                sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, sueStage)
+                sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, sueStage, eqStage)
             }.getOrElse {
                 Log.w(PATH_TAG, "tryLoadBitPerfectSession[PCM]: createSinkForTrackFormat failed: ${it.message}", it)
                 sueStage?.close()
@@ -141,6 +150,7 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
                 pathType = ratePlan.pathType,
                 decision = ratePlan.decision,
                 activeOutputThreadSampleRateHz = ratePlan.activeOutputThreadSampleRateHz,
+                eqStage = eqStage,
             )
         }
 
@@ -183,7 +193,7 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
                     "tryLoadBitPerfectSession[DSD]: candidate ${candidate.outputMode::class.simpleName} " +
                         "SUCCEEDED sink=${sink.javaClass.simpleName}"
                 )
-                // DSD transports (native DSD, DoP) never go through SUE.
+                // DSD transports (native DSD, DoP) never go through SUE or the equalizer.
                 return LoadedAudioSession(
                     decoder = decoder,
                     format = format,
@@ -224,6 +234,7 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
      * @param path         Filesystem path for the source file.
      * @param sueEnabled   Whether the Sonic Upscaling Enhancer is currently enabled.
      * @param hiResEnabled Whether the Hi-Res Dynamic Remaster is currently enabled.
+     * @param eqRuntime    The listener's equalizer, or `null` when it is switched off.
      * @param onError      Invoked when a hard failure occurs; receives a log message,
      *   a user-visible message, and an optional [Throwable] cause.
      * @return A fully populated [LoadedAudioSession], or `null` when [onError] was called.
@@ -232,6 +243,7 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
         path: String,
         sueEnabled: Boolean,
         hiResEnabled: Boolean,
+        eqRuntime: EqRuntimeHolder? = null,
         onError: (logMessage: String, userMessage: String, throwable: Throwable?) -> Unit,
     ): LoadedAudioSession? {
         val decoder = FFmpegDecoder()
@@ -267,42 +279,9 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
             ),
             standaloneResampleTargetRateHz = ratePlan.standaloneResampleTargetRateHz,
         )
-        val sinkFormat = pipelineOutputFormat(format, sueStage)
-        val sink = runCatching {
-            sinkRouter.createSinkForTrackFormat(sinkFormat, dsdPlaybackContext = null, sourcePath = path, sueStage = sueStage)
+        val output = runCatching {
+            openPcmOutput(format, path, sueStage, buildEqStageIfNeeded(format, sueStage, eqRuntime))
         }.getOrElse { t ->
-            // Enhanced libusb sink failed to open (e.g. no UAC2 endpoint matches the
-            // DSP output format on this DAC). Rather than aborting playback and
-            // silently dropping the USB DAC, degrade to the plain bit-perfect libusb
-            // passthrough sink for this track — the enhancement is skipped but the
-            // signal keeps bypassing AudioFlinger through the same USB DAC, preserving
-            // volume and routing continuity. Only falls through to a hard error when
-            // no libusb passthrough is possible either.
-            val sueWasActive = sueStage?.isActive == true
-            sueStage?.close()
-            if (sueWasActive) {
-                Log.w(
-                    PATH_TAG,
-                    "Audiophile tier-3: enhanced sink failed (${t.message}) — retrying " +
-                        "without DSP on the plain libusb passthrough sink",
-                )
-                val fallbackSink = runCatching {
-                    sinkRouter.createSinkForTrackFormat(format, dsdPlaybackContext = null, sourcePath = path, sueStage = null)
-                }.getOrNull()
-                if (fallbackSink != null) {
-                    Log.i(PATH_TAG, "Audiophile tier-3: DSP-less libusb passthrough fallback succeeded")
-                    return LoadedAudioSession(
-                        decoder = decoder,
-                        format = format,
-                        sink = fallbackSink,
-                        dsdContext = null,
-                        sueStage = null,
-                        pathType = ratePlan.pathType,
-                        decision = ratePlan.decision,
-                        activeOutputThreadSampleRateHz = ratePlan.activeOutputThreadSampleRateHz,
-                    )
-                }
-            }
             onError(
                 "Audiophile output sink build failed: ${t.message}",
                 "Audiophile output could not be opened: ${t.message}",
@@ -321,13 +300,67 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
         return LoadedAudioSession(
             decoder = decoder,
             format = format,
-            sink = sink,
+            sink = output.sink,
             dsdContext = null,
-            sueStage = sueStage,
+            sueStage = output.sueStage,
             pathType = ratePlan.pathType,
             decision = ratePlan.decision,
             activeOutputThreadSampleRateHz = ratePlan.activeOutputThreadSampleRateHz,
+            eqStage = output.eqStage,
+            isEqRefusedByDac = output.isEqRefusedByDac,
         )
     }
+
+    /**
+     * Opens the output for a processed track, or for the plain one when the DAC refuses it.
+     *
+     * The enhanced libusb sink can fail to open (e.g. no UAC2 endpoint matches the DSP output
+     * format on this DAC). Rather than aborting playback and silently dropping the USB DAC, this
+     * degrades to the plain bit-perfect libusb passthrough sink for the track — the enhancement and
+     * the equalizer are skipped but the signal keeps bypassing AudioFlinger through the same USB
+     * DAC, preserving volume and routing continuity.
+     *
+     * @param format   Decoded source format.
+     * @param path     Filesystem path for the source file.
+     * @param sueStage Enhancement stage, or `null`. Closed when it ends up unused.
+     * @param eqStage  Equalizer stage, or `null` when the equalizer is off.
+     * @return The open sink with the stages that feed it.
+     * @throws Throwable the original refusal, when no plain output is possible either.
+     */
+    internal fun openPcmOutput(
+        format: AudioFormatInfo,
+        path: String,
+        sueStage: SueStage?,
+        eqStage: EqStage?,
+    ): PcmOutput = try {
+        val sinkFormat = pipelineOutputFormat(format, sueStage, eqStage)
+        PcmOutput(
+            sink = sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, sueStage, eqStage),
+            sueStage = sueStage,
+            eqStage = eqStage,
+        )
+    } catch (refusal: Throwable) {
+        val wasProcessed = usesFloatCarrier(sueStage, eqStage)
+        sueStage?.close()
+        if (!wasProcessed) throw refusal
+        Log.w(
+            PATH_TAG,
+            "Audiophile tier-3: enhanced sink failed (${refusal.message}) — retrying " +
+                "without DSP on the plain libusb passthrough sink",
+        )
+        val plainSink = runCatching {
+            sinkRouter.createSinkForTrackFormat(format, null, path)
+        }.getOrNull() ?: throw refusal
+        Log.i(PATH_TAG, "Audiophile tier-3: DSP-less libusb passthrough fallback succeeded")
+        PcmOutput(sink = plainSink, sueStage = null, eqStage = null, isEqRefusedByDac = eqStage != null)
+    }
+
+    /** An open sink together with the processing stages that feed it. */
+    internal data class PcmOutput(
+        val sink: AudiophileOutputSink,
+        val sueStage: SueStage?,
+        val eqStage: EqStage?,
+        val isEqRefusedByDac: Boolean = false,
+    )
 }
 

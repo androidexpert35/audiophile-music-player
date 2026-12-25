@@ -14,6 +14,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.cancelAndClear
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioPlayerEngine
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophile.BitPerfectPlaybackEngine.Companion.ROUTING_HEARTBEAT_TICKS
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioTrackSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -92,6 +92,7 @@ import kotlin.coroutines.resume
  * @property sinkRouter Selects the correct output sink for each format/path.
  * @property ratePolicy Resolves PCM sample-rate ownership per track load.
  * @property usbAudioSinkFactory Factory for platform and direct-USB sinks.
+ * @property eqRuntime The listener's equalizer, as last published for the audio thread.
  */
 @Singleton
 internal class BitPerfectPlaybackEngine @Inject constructor(
@@ -101,6 +102,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
     private val sinkRouter: BitPerfectSinkRouter,
     private val ratePolicy: BitPerfectPcmRatePolicy,
     private val usbAudioSinkFactory: UsbAudioSinkFactory,
+    private val eqRuntime: EqRuntimeHolder,
 ) {
 
     // ── Threading ────────────────────────────────────────────────────────────
@@ -183,6 +185,13 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
      * Owned exclusively by the audio thread.
      */
     private var activeSueStage: SueStage? = null
+
+    /**
+     * Equalizer stage of the current track, or `null` when the track is not equalized: the
+     * equalizer is off, the transport is DSD, or the DAC refused the processed format.
+     * Owned exclusively by the audio thread.
+     */
+    private var activeEqStage: EqStage? = null
 
     /** Playhead tracking — computed from `AudioTrackSink.playbackHeadPositionFrames`. */
     private var playStartPositionMs: Long = 0L
@@ -371,6 +380,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                         // Clear the SUE filter graph state (IIR history, resampler delay)
                         // so no pre-seek samples survive into the new position.
                         activeSueStage?.reset()
+                        activeEqStage?.reset()
                     }
                 }
             }.onFailure { Log.e(TAG, "seekTo failed: ${it.message}") }
@@ -505,10 +515,11 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         // the loaded track's lifetime.
         val sueEnabled = isSueEnabled()
         val hiResEnabled = isHiResRemasterEnabled()
+        val activeEqRuntime = eqRuntime.takeIf { it.isEnabled }
 
         // Tiered session building: T1 (bit-perfect) → T3 (PCM fallback).
-        val session = sessionLoader.tryLoadBitPerfectSession(path, sueEnabled, hiResEnabled)
-            ?: sessionLoader.tryLoadPcmFallbackSession(path, sueEnabled, hiResEnabled) { logMsg, userMsg, t ->
+        val session = sessionLoader.tryLoadBitPerfectSession(path, sueEnabled, hiResEnabled, activeEqRuntime)
+            ?: sessionLoader.tryLoadPcmFallbackSession(path, sueEnabled, hiResEnabled, activeEqRuntime) { logMsg, userMsg, t ->
                 reportPlaybackError(logMessage = logMsg, userMessage = userMsg, throwable = t)
             }
         if (session == null) {
@@ -560,6 +571,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             ),
             dsdPlaybackContext = dsdPlaybackContext,
             sueStage = newSueStage,
+            eqStage = session.eqStage,
             pathType = pathType,
             decision = decision,
             activeOutputThreadSampleRateHz = activeOutputThreadSampleRateHz,
@@ -573,6 +585,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                 " pathType=$pathType decision=$decision threadHz=$activeOutputThreadSampleRateHz " +
                 " sue=${newSueStage?.isActive == true}" +
                 (if (newSueStage?.isActive == true) " (${format.sampleRateHz}→${newSueStage.outputSampleRateHz}Hz ${format.codec.displayName}/${newSueStage.bitrateKbps}kbps)" else "") +
+                " eq=${session.eqStage != null} eqRefused=${session.isEqRefusedByDac}" +
                 " autoPlay=$autoPlay startPositionMs=$startPositionMs"
         )
 
@@ -689,8 +702,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
 
     /**
      * Ensures a gapless swap only reuses an engine-fed sink when both tracks
-     * produce the same downstream carrier format (raw PCM vs float PCM via SUE
-     * or force-48k).
+     * produce the same downstream carrier format (raw PCM vs float PCM via SUE,
+     * force-48k or the equalizer).
      */
     private fun areGaplessPipelinesCompatible(current: AudioFormatInfo, next: AudioFormatInfo): Boolean {
         if (!BitPerfectGaplessQueue.canSwapDecoderInPlace(
@@ -702,67 +715,22 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             return false
         }
 
-        val currentUsesFloatCarrier = activeSueStage?.isActive == true
         val sueEnabled = isSueEnabled()
         val hiResEnabled = isHiResRemasterEnabled()
-        val nextUsesFloatCarrier = ratePolicy.willTrackUseSueOrForce48kStage(next, sueEnabled, hiResEnabled)
-        return currentUsesFloatCarrier == nextUsesFloatCarrier
+        return sharesCarrierWithNext(
+            currentSueStage = activeSueStage,
+            currentEqStage = activeEqStage,
+            nextUsesSueStage = ratePolicy.willTrackUseSueOrForce48kStage(next, sueEnabled, hiResEnabled),
+            nextUsesEqStage = eqRuntime.isEnabled,
+        )
     }
 
     // ── PCM / DSD chunk processing ───────────────────────────────────────────
 
-    /**
-     * Prepares one decoded PCM chunk for sink writing through the SUE stage.
-     *
-     * Returns `null` when the stage is still warming up and no bytes should be
-     * written to the sink yet.
-     *
-     * @param format Decoded source format for the current track.
-     * @param read   Number of valid bytes in [BitPerfectTransportBuffers.pcmBuffer].
-     * @return A [PcmWritePayload] ready for [AudiophileOutputSink.write], or `null`.
-     */
-    private fun preparePcmWritePayload(
-        format: AudioFormatInfo,
-        read: Int,
-    ): PcmWritePayload? {
-        transportBuffers.pcmBuffer.position(0)
-        transportBuffers.pcmBuffer.limit(read)
-
-        var sourceBuffer = transportBuffers.pcmBuffer
-        val sourceFrames = read / format.bytesPerFrame
-
-        val sueStage = activeSueStage
-        if (sueStage != null && sueStage.isActive) {
-            when (val sueFrames = sueStage.process(sourceBuffer, sourceFrames)) {
-                in 1..Int.MAX_VALUE -> {
-                    return PcmWritePayload(
-                        buffer = sueStage.outputBuffer,
-                        bytesToWrite = sueStage.outputBuffer.limit(),
-                    )
-                }
-                0 -> return null
-                else -> {
-                    Log.w(TAG, "SUE stage error (result=$sueFrames) — bypassing enhancement for this chunk")
-                    sourceBuffer = transportBuffers.pcmBuffer
-                }
-            }
-        }
-
-        return PcmWritePayload(
-            buffer = sourceBuffer,
-            bytesToWrite = sourceBuffer.limit(),
-        )
-    }
-
     /** Drains the active enhancement stage tail at end-of-stream. */
     private fun drainEnhancementStagesAtEndOfStream() {
-        val sueStage = activeSueStage
-        if (sueStage != null && sueStage.isActive) {
-            val sueTailFrames = sueStage.flush()
-            if (sueTailFrames > 0) {
-                runCatching { sink?.write(sueStage.outputBuffer, sueStage.outputBuffer.limit()) }
-            }
-        }
+        val tail = drainPcmTail(activeSueStage, activeEqStage) ?: return
+        runCatching { sink?.write(tail.buffer, tail.bytesToWrite) }
     }
 
     /**
@@ -789,6 +757,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             replayGainDb = replayGainDb,
             standaloneResampleTargetRateHz = ratePlan.standaloneResampleTargetRateHz,
         )
+        activeEqStage = continueEqStage(activeEqStage, format, activeSueStage, eqRuntime)
         _pathReport.value = decoratePathReport(
             report = buildDsdPathReport(sink?.pathReport ?: return, dsdPlaybackContext = null),
             pathType = ratePlan.pathType,
@@ -797,12 +766,6 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             sueInfo = buildSueInfo(format, activeSueStage, sueEnabled, isHiResRemasterEnabled()),
         )
     }
-
-    /** Prepared sink write payload for one PCM chunk. */
-    private data class PcmWritePayload(
-        val buffer: ByteBuffer,
-        val bytesToWrite: Int,
-    )
 
     // ── Write loop ───────────────────────────────────────────────────────────
 
@@ -851,7 +814,13 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                     bytesToWrite = preparation.bytesToWrite
                 } else {
                     val format = _currentFormat.value ?: return
-                    val payload = preparePcmWritePayload(format, read)
+                    val payload = preparePcmWritePayload(
+                        pcmBuffer = transportBuffers.pcmBuffer,
+                        read = read,
+                        format = format,
+                        sueStage = activeSueStage,
+                        eqStage = activeEqStage,
+                    )
                     if (payload == null) {
                         writeLoop.schedule()
                         return
@@ -1199,6 +1168,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         playbackClockRateHz: Int,
         dsdPlaybackContext: DsdPlaybackContext?,
         sueStage: SueStage?,
+        eqStage: EqStage?,
         pathType: PathType,
         decision: Decision,
         activeOutputThreadSampleRateHz: Int,
@@ -1207,6 +1177,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         this.sink = sink
         currentSourceHandle = sourceHandle
         activeSueStage = sueStage
+        activeEqStage = eqStage
         currentPathType = pathType
         currentRateDecision = decision
         currentActiveOutputThreadSampleRateHz = activeOutputThreadSampleRateHz
@@ -1266,9 +1237,9 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         runCatching { failedSink.stop() }
         runCatching { failedSink.close() }
 
-        // When SUE is active the sink was opened at float32 PCM at the SUE output rate.
+        // When a stage is active the sink was opened at float32 PCM at the stage output rate.
         // The platform fallback must match that format.
-        val sinkFormat = pipelineOutputFormat(format, activeSueStage)
+        val sinkFormat = pipelineOutputFormat(format, activeSueStage, activeEqStage)
 
         val fallbackSink = runCatching {
             usbAudioSinkFactory.createPlatformFallback(sinkFormat)
@@ -1296,6 +1267,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         }
 
         sink = fallbackSink
+        // Playback jumps back to what the listener last heard, so the filters start afresh.
+        activeEqStage?.reset()
         currentPathType = PathType.STANDARD_PCM
         currentRateDecision = Decision.Bypass
         currentActiveOutputThreadSampleRateHz = 0
@@ -1333,6 +1306,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         currentDecoder = null
         runCatching { activeSueStage?.close() }
         activeSueStage = null
+        activeEqStage = null
         // Closed only after the decoder and sink, both of which read through
         // their own dup() of this descriptor.
         runCatching { currentSourceHandle?.close() }

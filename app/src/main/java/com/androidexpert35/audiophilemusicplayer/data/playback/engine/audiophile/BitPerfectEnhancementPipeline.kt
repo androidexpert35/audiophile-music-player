@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophil
 
 import android.media.AudioFormat
 import android.util.Log
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.SueInfo
@@ -89,26 +90,59 @@ internal fun resolveReplayGainDbIfNeeded(
 }
 
 /**
- * Returns the [AudioFormatInfo] to pass to the sink factory when [sueStage]
- * is active.
+ * Returns `true` when app-owned processing feeds the output, so the sink must take float32
+ * instead of the decoder's own PCM.
+ *
+ * @param sueStage Enhancement stage of the track, or `null`.
+ * @param eqStage  Equalizer stage of the track, or `null` when the equalizer is off. Its presence is
+ *   enough, even with a flat curve: the first edit must not rebuild the sink.
+ */
+internal fun usesFloatCarrier(sueStage: SueStage?, eqStage: EqStage?): Boolean =
+    sueStage?.isActive == true || eqStage != null
+
+/**
+ * Returns `true` when the next track can join the current one on the same sink.
+ *
+ * Both stages have to agree one by one. "Both tracks are float" is not enough: an enhanced track
+ * may run at twice the source rate, while an equalized one keeps it.
+ *
+ * @param currentSueStage Enhancement stage of the playing track, or `null`.
+ * @param currentEqStage  Equalizer stage of the playing track, or `null`.
+ * @param nextUsesSueStage Whether the next track will be enhanced or resampled.
+ * @param nextUsesEqStage  Whether the next track will be equalized.
+ */
+internal fun sharesCarrierWithNext(
+    currentSueStage: SueStage?,
+    currentEqStage: EqStage?,
+    nextUsesSueStage: Boolean,
+    nextUsesEqStage: Boolean,
+): Boolean =
+    (currentSueStage?.isActive == true) == nextUsesSueStage && (currentEqStage != null) == nextUsesEqStage
+
+/**
+ * Returns the [AudioFormatInfo] to pass to the sink factory when a processing
+ * stage is active.
  *
  * When a [SueStage] is engaged the downstream sink must be opened at the
  * stage's float32 output rate, not at the decoder's native source rate.
  * Using the source format would produce the wrong AudioTrack sample rate
- * and deliver either silence or pitch-shifted audio.
+ * and deliver either silence or pitch-shifted audio. An [EqStage] alone needs
+ * float32 too, but never changes the rate.
  *
- * Returns [format] unchanged when [sueStage] is inactive or `null`.
+ * Returns [format] unchanged when no stage is active.
  *
  * @param format   Decoded source format as reported by [FFmpegDecoder].
  * @param sueStage Active enhancement stage, or `null` for passthrough paths.
+ * @param eqStage  Equalizer stage, or `null` when the equalizer is off.
  * @return Format descriptor appropriate for opening the output sink.
  */
 internal fun pipelineOutputFormat(
     format: AudioFormatInfo,
     sueStage: SueStage?,
-): AudioFormatInfo = if (sueStage?.isActive == true) {
+    eqStage: EqStage? = null,
+): AudioFormatInfo = if (usesFloatCarrier(sueStage, eqStage)) {
     format.copy(
-        sampleRateHz = sueStage.outputSampleRateHz,
+        sampleRateHz = carrierSampleRateHz(format, sueStage),
         androidPcmEncoding = AudioFormat.ENCODING_PCM_FLOAT,
         bytesPerSample = Float.SIZE_BYTES,
         // Reflect the float32 carrier depth in telemetry so settings UI shows
@@ -150,7 +184,55 @@ internal fun pipelinePlaybackClockRate(
     ?: sueStage?.takeIf { it.isActive }?.outputSampleRateHz
     ?: playbackClockRateFor(format, null)
 
+/** Rate at which processed audio leaves the enhancement stage, or the source rate without one. */
+private fun carrierSampleRateHz(format: AudioFormatInfo, sueStage: SueStage?): Int =
+    sueStage?.takeIf { it.isActive }?.outputSampleRateHz ?: format.sampleRateHz
+
 // ── Stage construction ────────────────────────────────────────────────────────
+
+/**
+ * Builds the equalizer stage of a PCM track, to run after [sueStage] at the rate that stage delivers.
+ *
+ * @param format    Decoded source format.
+ * @param sueStage  Enhancement stage of the same track, or `null`.
+ * @param eqRuntime The listener's equalizer, or `null` when it is switched off.
+ * @return The stage, or `null` when the equalizer is off.
+ */
+internal fun buildEqStageIfNeeded(
+    format: AudioFormatInfo,
+    sueStage: SueStage?,
+    eqRuntime: EqRuntimeHolder?,
+): EqStage? = eqRuntime?.let {
+    EqStage(carrierSampleRateHz(format, sueStage), format.channelCount, it)
+}
+
+/**
+ * Carries the equalizer across a gapless join, where the sink stays open.
+ *
+ * The filter state is kept, so the join is as seamless as without the equalizer. A track that plays
+ * without the stage keeps playing without it: its sink may not be a float one.
+ *
+ * @param current   Stage of the ending track, or `null`.
+ * @param format    Decoded format of the incoming track.
+ * @param sueStage  Enhancement stage of the incoming track, or `null`.
+ * @param eqRuntime The listener's equalizer.
+ * @return Stage for the incoming track.
+ */
+internal fun continueEqStage(
+    current: EqStage?,
+    format: AudioFormatInfo,
+    sueStage: SueStage?,
+    eqRuntime: EqRuntimeHolder,
+): EqStage? {
+    if (current == null) return null
+    // Without an active enhancer the sink still runs at the rate it was opened with.
+    val carrierHz = sueStage?.takeIf { it.isActive }?.outputSampleRateHz ?: current.sampleRateHz
+    return if (carrierHz == current.sampleRateHz && format.channelCount == current.channelCount) {
+        current
+    } else {
+        EqStage(carrierHz, format.channelCount, eqRuntime)
+    }
+}
 
 /**
  * Builds a [SueStage] for the current track when the resolved pipeline requires
