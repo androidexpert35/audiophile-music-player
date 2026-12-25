@@ -29,6 +29,7 @@ internal object EditorialMenuIcons {
     val VolumeLow = icon("VolumeLow", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6")
     val VolumeHigh = icon("VolumeHigh", "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4")
     val Spectrum = icon("Spectrum", "M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4", 2f)
+    val EqualizerCurve = icon("EqualizerCurve", "M2 19c4 0 4.6-4.5 6-8.7M9.3 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM11 9.3c1.7 4 2.6 8.7 5.5 8.7 2.5 0 3-5 5.5-5", 2f)
     val Back = icon("Back", "M15 6l-6 6 6 6", 2.2f)
     val Lock = icon("Lock", "M7.5 11h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18.5v-6A1.5 1.5 0 0 1 7.5 11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
 

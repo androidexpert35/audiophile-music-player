@@ -58,6 +58,8 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.quality.rem
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.quality.QualityTarget
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppDropdownMenu
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components.equalizerPresetName
+import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerEqualizerState
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerUiEvent
 
 /**
@@ -82,6 +84,9 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  *   only while the menu is open, so a caller collecting a flow there subscribes only then.
  * @param track Current track; when its file can be quality-checked (lossless, not DSD) the menu
  *   gains a "Verifica qualità" row that opens the quality sheet.
+ * @param equalizerState State shown in the "Equalizer" row, which is always there. Called only
+ *   while the menu is open, like [artistImages].
+ * @param onOpenEqualizer Shows the equalizer in place of the player.
  */
 @Composable
 internal fun PlayerHeader(
@@ -94,6 +99,8 @@ internal fun PlayerHeader(
     artwork: Any? = null,
     artistImages: @Composable () -> Map<String, String> = { emptyMap() },
     track: Track? = null,
+    equalizerState: @Composable () -> PlayerEqualizerState = { PlayerEqualizerState.Off },
+    onOpenEqualizer: () -> Unit = {},
 ) {
     // Splitting the artist credit is O(n): once per credit, not per recomposition.
     val artistChoices = remember(artistName) { extractNavigableArtistNames(artistName) }
@@ -163,8 +170,7 @@ internal fun PlayerHeader(
             anchor = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
         }) {
             PlayerIconButton(onClick = { menuExpanded = true },
-                contentDescription = stringResource(R.string.cd_player_more_actions),
-                enabled = canOpenAlbum || artistChoices.isNotEmpty() || verifiableTrack != null) {
+                contentDescription = stringResource(R.string.cd_player_more_actions)) {
                 Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(PlayerLayoutTokens.HeaderMoreIcon),
                     tint = AudiophileOnSurface)
             }
@@ -180,7 +186,9 @@ internal fun PlayerHeader(
                     { close { onEvent(PlayerUiEvent.NavigateToAlbum(albumId)) } },
                     { artist -> close { onEvent(PlayerUiEvent.NavigateToArtist(artist)) } },
                     qualityRow = verifiableTrack?.let { rememberQualityMenuRowStyle(it) },
-                    onQuality = verifiableTrack?.let { source -> { close { qualityTarget = QualityTarget.OfTrack(source) } } })
+                    onQuality = verifiableTrack?.let { source -> { close { qualityTarget = QualityTarget.OfTrack(source) } } },
+                    equalizer = equalizerState(),
+                    onEqualizer = { close(onOpenEqualizer) })
             }
         }
         // The popover has finished its own close animation before the sheet opens.
@@ -192,7 +200,8 @@ internal fun PlayerHeader(
 @Composable
 internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artistChoices: List<String>, artwork: Any?,
     artistImages: Map<String, String>, onAlbum: () -> Unit, onArtist: (String) -> Unit,
-    qualityRow: QualityMenuRowStyle? = null, onQuality: (() -> Unit)? = null) {
+    qualityRow: QualityMenuRowStyle? = null, onQuality: (() -> Unit)? = null,
+    equalizer: PlayerEqualizerState? = null, onEqualizer: () -> Unit = {}) {
     if (canOpenAlbum) {
         DestinationRow(albumTitle, stringResource(R.string.track_go_to_album_action), true, artwork, onAlbum)
         if (artistChoices.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
@@ -201,13 +210,35 @@ internal fun PlayerGoToContent(albumTitle: String, canOpenAlbum: Boolean, artist
         if (index > 0) Spacer(Modifier.height(EditorialMenuTokens.GoToRowGap))
         DestinationRow(artist, stringResource(R.string.track_go_to_artist_action), false, artistImages[artist], { onArtist(artist) })
     }
+    val hasQualityRow = qualityRow != null && onQuality != null
+    if ((hasQualityRow || equalizer != null) && (canOpenAlbum || artistChoices.isNotEmpty())) {
+        HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
+    }
     if (qualityRow != null && onQuality != null) {
-        if (canOpenAlbum || artistChoices.isNotEmpty()) {
-            HorizontalDivider(Modifier.padding(vertical=EditorialMenuTokens.GoToDividerGap,horizontal=8.dp), color=EditorialMenuTokens.Hairline)
-        }
         OptionNavigationRow(EditorialMenuIcons.Spectrum, stringResource(R.string.quality_check_action), qualityRow.subtitle, onQuality,
             valueColor = qualityRow.color, valueWeight = qualityRow.weight, valueMaxLines = 2)
     }
+    if (equalizer != null) EqualizerRow(equalizer, onEqualizer)
+}
+
+/** Opens the equalizer and says whether it is shaping the current track; only then is it teal. */
+@Composable
+private fun EqualizerRow(state: PlayerEqualizerState, onClick: () -> Unit) {
+    val isActive = state is PlayerEqualizerState.On
+    OptionNavigationRow(
+        icon = EditorialMenuIcons.EqualizerCurve,
+        label = stringResource(R.string.equalizer_title),
+        value = when (state) {
+            PlayerEqualizerState.Off -> stringResource(R.string.equalizer_menu_off)
+            is PlayerEqualizerState.On -> stringResource(R.string.equalizer_menu_on, equalizerPresetName(state.preset))
+            PlayerEqualizerState.PausedByDsd -> stringResource(R.string.equalizer_menu_dsd)
+            PlayerEqualizerState.UnsupportedByDac -> stringResource(R.string.equalizer_status_unsupported)
+        },
+        action = onClick,
+        valueColor = if (isActive) AudiophilePrimary else AudiophileOnSurfaceVariant,
+        valueWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+        valueMaxLines = 2,
+    )
 }
 
 @Composable

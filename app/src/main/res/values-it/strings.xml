@@ -592,7 +592,7 @@
     <!-- Now-playing redesign (Variant B) -->
     <string name="cd_close_player">Chiudi player</string>
     <string name="player_from_the_album">Dall\'album</string>
-    <string name="cd_player_more_actions">Altre azioni: vai ad album o artista</string>
+    <string name="cd_player_more_actions">Altre azioni: album, artista, verifica qualità, equalizzatore</string>
     <string name="player_hires_tag">HI-RES</string>
     <string name="cd_player_seek">Posizione nel brano</string>
     <string name="player_seek_state">%1$s di %2$s</string>
@@ -807,6 +807,9 @@
     </plurals>
     <string name="equalizer_compare_banner">Originale, volume pareggiato (%1$s dB)</string>
     <string name="equalizer_title">Equalizzatore</string>
+    <string name="equalizer_menu_on">Acceso · %1$s</string>
+    <string name="equalizer_menu_off">Spento</string>
+    <string name="equalizer_menu_dsd">In pausa con il DSD</string>
     <string name="equalizer_status_off">Spento · il segnale non viene toccato</string>
     <string name="equalizer_status_dsd">In pausa · DSD diretto al DAC</string>
     <string name="equalizer_status_unsupported">Non disponibile con questo DAC</string>

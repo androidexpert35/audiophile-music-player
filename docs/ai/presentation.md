@@ -524,7 +524,10 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
   `onDismissRequest`), "From the album" + album title (hidden when blank), and a "more"
   menu with Go to album (album cover) and Go to artist (one entry per artist when the
   credit names several, each with the artist photo from `PlayerViewModel.artistImagesFlow`,
-  resolved through `GetArtistImageUseCase` and kept out of `PlayerUiModel`).
+  resolved through `GetArtistImageUseCase` and kept out of `PlayerUiModel`), Quality check
+  (lossless PCM files only) and Equalizer (always there; its state comes from
+  `PlayerViewModel.equalizerFlow`). Equalizer goes through `AppShellUiEvent.OpenEqualizerFromPlayer`:
+  the shell closes the overlay, opens the route and reopens the player when that route is left.
 - `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
   element: a square that takes the leftover height, so short screens and large font
   scales shrink the artwork before any text or control. Spare height opens above the
