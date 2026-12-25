@@ -830,4 +830,9 @@
         <item quantity="many">%d no verificables</item>
     </plurals>
     <string name="equalizer_rename_refused">El nombre está vacío o ya se usa</string>
+    <plurals name="equalizer_graph_description">
+        <item quantity="one">Curva de ecualización de 20 Hz a 20 kHz, %1$d banda</item>
+        <item quantity="other">Curva de ecualización de 20 Hz a 20 kHz, %1$d bandas</item>
+    </plurals>
+    <string name="equalizer_compare_banner">Original, volumen igualado (%1$s dB)</string>
 </resources>

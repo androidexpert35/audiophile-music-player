@@ -815,4 +815,9 @@
         <item quantity="other">%d not verifiable</item>
     </plurals>
     <string name="equalizer_rename_refused">That name is empty or already used</string>
+    <plurals name="equalizer_graph_description">
+        <item quantity="one">Equalizer curve from 20 Hz to 20 kHz, %1$d band</item>
+        <item quantity="other">Equalizer curve from 20 Hz to 20 kHz, %1$d bands</item>
+    </plurals>
+    <string name="equalizer_compare_banner">Original, level matched (%1$s dB)</string>
 </resources>
