@@ -94,7 +94,27 @@ have little treble and still be genuine. That is why you always get the spectrog
   <img src="docs/design/play-store/5-dsp.png" width="23%" alt="Optional Lossy Audio Restoration and Hi-Res Dynamic Remaster" />
   <img src="docs/design/play-store/6-home.png" width="23%" alt="Library overview" />
   <img src="docs/design/play-store/7-songs.png" width="23%" alt="Songs with Hi-Res, DSD, lossless and lossy filters" />
+  <img src="docs/design/play-store/10-equalizer.png" width="23%" alt="Parametric equalizer with a six-filter curve" />
 </p>
+
+---
+
+## Shape the sound
+
+<p align="center">
+  <img src="docs/design/play-store/equalizer-hero.png" width="85%" alt="Equalizer graph with six numbered filters on one curve; filter 4 is set to 2900 Hz, +4.6 dB, Q 1.60" />
+</p>
+
+A **parametric equalizer** with up to 8 filters. Drag a point on the curve, or type the exact
+frequency, gain and Q.
+
+- **Bring your headphones' curve:** import a ParametricEQ file from AutoEq or Equalizer APO.
+- **Compare fairly:** the original plays at matched volume, so louder doesn't pass for better.
+- **No hidden clipping:** the automatic preamp makes room for your boosts.
+- **Off means off:** it is disabled by default, and the bit-perfect path stays untouched.
+
+**Try it:** Settings → Audio Engine & DSP → Equalizer. It works on every PCM source; native DSD
+and DoP are never filtered. [How it works →](docs/FEATURES.md#11-parametric-equalizer)
 
 ---
 
@@ -102,6 +122,7 @@ have little treble and still be genuine. That is why you always get the spectrog
 
 - [Is your lossless really lossless?](#is-your-lossless-really-lossless)
 - [Screenshots](#screenshots)
+- [Shape the sound](#shape-the-sound)
 - [Why this is different](#why-this-is-different)
 - [Highlights](#highlights)
 - [The sound engine](#the-sound-engine)
@@ -161,6 +182,8 @@ Read the full technical breakdown in **[docs/FEATURES.md](docs/FEATURES.md)**.
   (maximum battery), a measured step up only for DSD / >96 kHz, and **never** the Prime
   core — which would spike power and heat for headroom the audio never needs.
   [Deep dive →](docs/FEATURES.md#7-performance--battery)
+- 🎛️ **Parametric equalizer** — up to 8 filters on one curve, presets, ParametricEQ import and
+  volume-matched comparison. [See it above ↑](#shape-the-sound)
 - 📊 **Honest, live telemetry** — every track shows its actual decoded format, actual
   output path, and a genuine `isBitPerfect` flag that's only ever `true` when the OS
   confirmed it — never assumed.
