@@ -2,9 +2,9 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.eq
 
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqBand
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqLimits
-import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqPreamp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqResponse
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.isAudibleAt
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.preampDb
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
@@ -64,7 +64,7 @@ internal class EqProcessor(private val sampleRateHz: Int, private val channelCou
         this.settings = settings
         if (previous == null || settings.curve != previous.curve) {
             assignBands(settings.curve.bands)
-            preampTarget = decibelsToGain(preampDb(settings))
+            preampTarget = decibelsToGain(settings.curve.preampDb(sampleRateHz))
             attenuationStep = max(0.0, 1 / preampTarget - 1 / preampGain) * fadeStep
         }
         compareTarget = if (settings.isComparing) 1.0 else 0.0
@@ -125,11 +125,6 @@ internal class EqProcessor(private val sampleRateHz: Int, private val channelCou
             slots[index].setTarget(band, band.isAudibleAt(sampleRateHz))
         }
         for (index in slots.indices) if (!taken[index]) slots[index].release()
-    }
-
-    private fun preampDb(settings: EqRuntimeSettings): Double = when (val preamp = settings.curve.preamp) {
-        EqPreamp.Auto -> EqResponse.autoPreampDb(settings.curve.bands, sampleRateHz)
-        is EqPreamp.Manual -> preamp.db.toDouble()
     }
 
     private fun processBlock(samples: FloatArray, offset: Int, frames: Int) {

@@ -165,6 +165,15 @@
     <string name="telemetry_processing_bypassed">Bypassato</string>
     <string name="telemetry_processing_unavailable">Non disponibile</string>
     <string name="telemetry_processing_active">In elaborazione</string>
+    <string name="telemetry_equalizer">Equalizzatore</string>
+    <plurals name="telemetry_equalizer_bands">
+        <item quantity="one">%d banda</item>
+        <item quantity="many">%d bande</item>
+        <item quantity="other">%d bande</item>
+    </plurals>
+    <string name="telemetry_equalizer_preamp">Preamp %1$.1f dB</string>
+    <string name="telemetry_equalizer_dsd">Il DSD arriva al DAC intatto</string>
+    <string name="telemetry_equalizer_dac">Questo DAC non accetta il formato equalizzato</string>
     <string name="telemetry_lossy_restorer_processing">Ricostruzione di armoniche e spazialità per questa sorgente lossy.</string>
     <string name="telemetry_lossy_restorer_armed_lossless">Abilitato, ma in attesa di una sorgente lossy. Questo file lossless resta intatto.</string>
     <string name="telemetry_lossy_restorer_bypassed_profile">Abilitato, ma il profilo codec/bitrate è già pulito e bypassa il restauro.</string>

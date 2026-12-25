@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.presentation.screen.player.com
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioPathStatus
@@ -12,6 +13,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteK
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.SueStatus
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophilePrimary
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileSecondary
@@ -81,6 +83,24 @@ internal fun activeProcessingLabel(telemetry: AudioTelemetry): String = when {
     telemetry.sueStatus?.isActive == true -> stringResource(R.string.telemetry_processing_lossy_restorer)
     telemetry.sueStatus?.isHiResRemasterActive == true -> stringResource(R.string.telemetry_processing_hires_remaster)
     else -> stringResource(R.string.telemetry_pipeline_passthrough)
+}
+
+/** Returns what the equalizer is doing with the current track, in a few words. */
+@Composable
+internal fun equalizerLabel(status: EqStatus): String = when (status) {
+    EqStatus.Off -> stringResource(R.string.telemetry_processing_off)
+    is EqStatus.Active -> pluralStringResource(R.plurals.telemetry_equalizer_bands, status.bandCount, status.bandCount)
+    EqStatus.BypassedDsd -> stringResource(R.string.telemetry_processing_bypassed)
+    EqStatus.UnsupportedByDac -> stringResource(R.string.telemetry_processing_unavailable)
+}
+
+/** Returns the level change of the equalizer, or why the current track is not equalized. */
+@Composable
+internal fun equalizerSupportingText(status: EqStatus): String = when (status) {
+    EqStatus.Off -> ""
+    is EqStatus.Active -> stringResource(R.string.telemetry_equalizer_preamp, status.preampDb)
+    EqStatus.BypassedDsd -> stringResource(R.string.telemetry_equalizer_dsd)
+    EqStatus.UnsupportedByDac -> stringResource(R.string.telemetry_equalizer_dac)
 }
 
 /** Returns a localized supporting explanation for the Lossy Audio Restorer state. */
@@ -272,7 +292,7 @@ internal fun isResamplerPassThrough(telemetry: AudioTelemetry): Boolean =
  * resample, and attenuated playback, which no longer keeps source-bit identity (see
  * `docs/BIT_PERFECT_LIMITATIONS.md` §3–4a). Native DSD gets the DSD sentence and PCM the PCM
  * one; DoP and converted DSD fall back to the generic explanation, because their samples
- * travel inside a PCM carrier.
+ * travel inside a PCM carrier. So does equalized audio: the sentences promise untouched samples.
  */
 @StringRes
 internal fun heroSentenceRes(telemetry: AudioTelemetry): Int? {
@@ -280,6 +300,7 @@ internal fun heroSentenceRes(telemetry: AudioTelemetry): Int? {
     if (outputVerdict(telemetry) != AudioPathStatus.DIRECT_BIT_PERFECT) return null
     val diagnostics = telemetry.bitPerfectDiagnostics ?: return null
     if (!diagnostics.isDirectUsbBypass || !diagnostics.isSoftwareVolumeAtUnity) return null
+    if (telemetry.eqStatus is EqStatus.Active) return null
     return when (val stream = telemetry.streamInfo) {
         is OutputStreamInfo.Dsd -> R.string.telemetry_hero_native_dsd.takeIf {
             stream.outputMode is DsdOutputMode.NativeDsd && !stream.isResampled

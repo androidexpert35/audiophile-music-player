@@ -47,3 +47,14 @@ fun EqCurve.hasSameSettingsAs(other: EqCurve): Boolean =
  */
 fun EqBand.isAudibleAt(sampleRateHz: Int): Boolean =
     isEnabled && frequencyHz < EqLimits.MAX_RATE_FRACTION * sampleRateHz
+
+/**
+ * Resolves the level change that keeps the curve from clipping, or the one the listener has fixed.
+ *
+ * @param sampleRateHz Rate at which the audio is processed.
+ * @return Gain in decibels.
+ */
+fun EqCurve.preampDb(sampleRateHz: Int): Double = when (val preamp = preamp) {
+    EqPreamp.Auto -> EqResponse.autoPreampDb(bands, sampleRateHz)
+    is EqPreamp.Manual -> preamp.db.toDouble()
+}

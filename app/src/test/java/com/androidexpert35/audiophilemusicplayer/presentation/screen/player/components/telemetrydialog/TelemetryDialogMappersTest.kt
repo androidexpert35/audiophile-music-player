@@ -5,6 +5,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemet
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.BitPerfectDiagnostics
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.DsdOutputMode
@@ -213,6 +214,11 @@ class TelemetryDialogMappersTest {
         val mixer = usbDiagnostics.copy(isDirectUsbBypass = false)
         assertNull(heroSentenceRes(usbTelemetry.copy(bitPerfectDiagnostics = mixer)))
         assertNull(heroSentenceRes(usbTelemetry.copy(streamInfo = nativeDsd, bitPerfectDiagnostics = mixer)))
+    }
+
+    @Test
+    fun `equalized PCM never claims untouched samples`() {
+        assertNull(heroSentenceRes(usbTelemetry.copy(eqStatus = EqStatus.Active(bandCount = 3, preampDb = -2.8f))))
     }
 
     @Test

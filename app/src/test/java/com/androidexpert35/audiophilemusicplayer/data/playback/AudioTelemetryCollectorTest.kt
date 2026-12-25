@@ -1,5 +1,6 @@
 package com.androidexpert35.audiophilemusicplayer.data.playback
 
+import android.util.Log
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioEngineManager
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EngineType
@@ -8,10 +9,16 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelineP
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.SueInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbVolumeController
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioCodec
-import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioTelemetry
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputRouteKind
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.OutputStreamInfo
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.TelemetryStatus
-import android.util.Log
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqBand
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqCurve
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqFilterType
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqState
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
+import com.androidexpert35.audiophilemusicplayer.domain.repository.EqualizerRepository
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -19,6 +26,8 @@ import io.mockk.unmockkStatic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -68,6 +77,12 @@ class AudioTelemetryCollectorTest {
         every { it.volumePct } returns volumePct
     }
 
+    private fun mockEqualizer(
+        state: MutableStateFlow<EqState> = MutableStateFlow(EqState.DEFAULT),
+    ): EqualizerRepository = mockk<EqualizerRepository>().also {
+        every { it.state } returns state
+    }
+
     @Test
     fun `given standard style format and path report when playback starts then collector emits telemetry`() = runTest {
         val currentFormat = MutableStateFlow<AudioFormatInfo?>(null)
@@ -88,6 +103,7 @@ class AudioTelemetryCollectorTest {
                 MutableStateFlow(AudioPathState(pathStatus = AudioPathStatus.RESAMPLED))
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -161,6 +177,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -247,6 +264,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(volumePct),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -294,6 +312,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -355,6 +374,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -437,6 +457,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -506,6 +527,7 @@ class AudioTelemetryCollectorTest {
                 )
             ),
             usbVolumeController = mockVolumeController(),
+            equalizerRepository = mockEqualizer(),
             appScope = CoroutineScope(
                 backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)
             ),
@@ -541,5 +563,84 @@ class AudioTelemetryCollectorTest {
         val diagnostics = collector.telemetry.value.bitPerfectDiagnostics
         assertEquals(OutputRouteKind.BLUETOOTH, diagnostics?.outputRouteKind)
         assertEquals("OnePlus Buds 4", diagnostics?.activeDeviceName)
+    }
+
+    // ── Equalizer ────────────────────────────────────────────────────────────
+
+    private val equalizer = MutableStateFlow(EqState.DEFAULT.copy(isEnabled = true, curve = BOOST))
+
+    private fun TestScope.equalizerTelemetry(
+        engineType: EngineType,
+        report: PipelinePathReport,
+        format: AudioFormatInfo = PCM,
+    ): StateFlow<AudioTelemetry> = AudioTelemetryCollector(
+        engine = mockk {
+            every { currentFormat } returns MutableStateFlow(format)
+            every { pathReport } returns MutableStateFlow(report)
+            every { state } returns MutableStateFlow(EnginePlaybackState.PLAYING)
+            every { activeEngineType } returns MutableStateFlow(engineType)
+            every { currentUri } returns MutableStateFlow(null)
+        },
+        audioPathValidator = mockValidator(
+            MutableStateFlow(AudioPathState(pathStatus = AudioPathStatus.DIRECT_BIT_PERFECT)),
+        ),
+        usbVolumeController = mockVolumeController(),
+        equalizerRepository = mockEqualizer(equalizer),
+        appScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+    ).telemetry
+
+    @Test
+    fun `given the standard engine when the equalizer changes then its status follows live`() = runTest {
+        val telemetry = equalizerTelemetry(EngineType.STANDARD, REPORT)
+        assertEquals(1, (telemetry.value.eqStatus as EqStatus.Active).bandCount)
+        assertEquals(-6f, (telemetry.value.eqStatus as EqStatus.Active).preampDb, 0.05f)
+        // Off the direct USB route the app's own processing ends the bit-perfect verdict.
+        assertEquals(TelemetryStatus.INACTIVE, telemetry.value.isBitPerfect)
+
+        equalizer.value = equalizer.value.copy(curve = EqCurve.FLAT)
+        assertEquals(EqStatus.Active(0, 0f), telemetry.value.eqStatus)
+
+        equalizer.value = equalizer.value.copy(isEnabled = false)
+        assertEquals(EqStatus.Off, telemetry.value.eqStatus)
+        assertEquals(TelemetryStatus.ACTIVE, telemetry.value.isBitPerfect)
+    }
+
+    @Test
+    fun `given the audiophile engine when a track is loaded then the outcome of its load is shown`() = runTest {
+        fun statusOf(session: EqStatus, format: AudioFormatInfo = PCM) =
+            equalizerTelemetry(EngineType.AUDIOPHILE, REPORT.copy(eqStatus = session), format).value.eqStatus
+
+        // The reload that follows the switch has not happened yet.
+        assertEquals(EqStatus.Off, statusOf(EqStatus.Off))
+        assertEquals(EqStatus.UnsupportedByDac, statusOf(EqStatus.UnsupportedByDac))
+        assertEquals(1, (statusOf(EqStatus.Active(8, 3f)) as EqStatus.Active).bandCount)
+        assertEquals(EqStatus.BypassedDsd, statusOf(EqStatus.Off, PCM.copy(isDsd = true)))
+    }
+
+    private companion object {
+        val BOOST = EqCurve(listOf(EqBand(1, EqFilterType.PEAK, 1_000f, 6f, 1f)))
+        val PCM = AudioFormatInfo(
+            sampleRateHz = 48_000,
+            channelCount = 2,
+            sourceBitDepth = 16,
+            androidPcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT,
+            bytesPerSample = 2,
+            durationMs = 0L,
+            bitrateKbps = 0,
+            codec = AudioCodec.FLAC,
+        )
+        val REPORT = PipelinePathReport(
+            usedDirectFlag = false,
+            usedFloatFallback = false,
+            encoding = android.media.AudioFormat.ENCODING_PCM_16BIT,
+            sampleRateHz = 48_000,
+            channelMask = 0,
+            bufferFrames = 0,
+            nativeOutputSampleRateHz = 48_000,
+            framesPerBuffer = 0,
+            routedDeviceType = 0,
+            routedDeviceName = null,
+            audioSessionId = 0,
+        )
     }
 }

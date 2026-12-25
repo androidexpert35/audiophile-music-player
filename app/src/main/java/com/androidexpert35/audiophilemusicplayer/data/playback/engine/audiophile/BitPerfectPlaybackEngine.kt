@@ -15,6 +15,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioPlaye
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophile.BitPerfectPlaybackEngine.Companion.ROUTING_HEARTBEAT_TICKS
 import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.sessionEqStatus
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioTrackSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.FFmpegDecoder
@@ -26,6 +27,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmEnha
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbAudioSinkFactory
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsPreferences
 import com.androidexpert35.audiophilemusicplayer.di.ApplicationScope
+import com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq.EqStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -192,6 +194,9 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
      * Owned exclusively by the audio thread.
      */
     private var activeEqStage: EqStage? = null
+
+    /** What happened to the equalizer when the current track was opened. */
+    private var currentEqStatus: EqStatus = EqStatus.Off
 
     /** Playhead tracking — computed from `AudioTrackSink.playbackHeadPositionFrames`. */
     private var playStartPositionMs: Long = 0L
@@ -562,6 +567,12 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                 decision = decision,
                 activeOutputThreadSampleRateHz = activeOutputThreadSampleRateHz,
                 sueInfo = sueInfo,
+                eqStatus = sessionEqStatus(
+                    runtime = activeEqRuntime,
+                    isDsdTransport = dsdPlaybackContext != null,
+                    stageRateHz = session.eqStage?.sampleRateHz,
+                    isRefusedByDac = session.isEqRefusedByDac,
+                ),
             ),
             playbackClockRateHz = pipelinePlaybackClockRate(
                 format = format,
@@ -764,6 +775,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             decision = ratePlan.decision,
             activeOutputThreadSampleRateHz = ratePlan.activeOutputThreadSampleRateHz,
             sueInfo = buildSueInfo(format, activeSueStage, sueEnabled, isHiResRemasterEnabled()),
+            eqStatus = currentEqStatus,
         )
     }
 
@@ -1178,6 +1190,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         currentSourceHandle = sourceHandle
         activeSueStage = sueStage
         activeEqStage = eqStage
+        currentEqStatus = pathReport.eqStatus
         currentPathType = pathType
         currentRateDecision = decision
         currentActiveOutputThreadSampleRateHz = activeOutputThreadSampleRateHz
@@ -1307,6 +1320,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         runCatching { activeSueStage?.close() }
         activeSueStage = null
         activeEqStage = null
+        currentEqStatus = EqStatus.Off
         // Closed only after the decoder and sink, both of which read through
         // their own dup() of this descriptor.
         runCatching { currentSourceHandle?.close() }
@@ -1343,6 +1357,7 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         decision = currentRateDecision,
         activeOutputThreadSampleRateHz = currentActiveOutputThreadSampleRateHz,
         sueInfo = sueInfo,
+        eqStatus = currentEqStatus,
     )
 
     /**
@@ -1355,11 +1370,13 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         decision: Decision,
         activeOutputThreadSampleRateHz: Int,
         sueInfo: SueInfo?,
+        eqStatus: EqStatus,
     ): PipelinePathReport = report.copy(
         activeOutputThreadSampleRateHz = activeOutputThreadSampleRateHz,
         pathType = pathType,
         decision = decision,
         sueInfo = sueInfo,
+        eqStatus = eqStatus,
     )
 
     // ── Playback settings helpers ─────────────────────────────────────────────
