@@ -83,6 +83,13 @@ class EqualizerRepositoryImplTest {
     }
 
     @Test
+    fun `given an edit made before saving starts when time passes then it is written`() = runTest {
+        EqualizerRepositoryImpl(preferences, backgroundScope).updateCurve(curve)
+        advanceTimeBy(301)
+        assertEquals(curve, repository().state.value.curve)
+    }
+
+    @Test
     fun `given a pending edit when the switch changes then everything is written at once`() = runTest {
         val repository = repository()
         repository.updateCurve(curve)

@@ -60,6 +60,21 @@ class EqResponseTest {
     }
 
     @Test
+    fun `given resonant shelves when auto preamp is applied then a dense scan finds nothing above full scale`() {
+        val frequencies = DoubleArray(20_000) { 20.0 * 1000.0.pow(it / 19_999.0) }
+        val gains = DoubleArray(frequencies.size)
+        // 0.05 dB is the margin below which the interface does not warn about clipping either.
+        for (type in listOf(EqFilterType.LOW_SHELF, EqFilterType.HIGH_SHELF)) {
+            for (gain in listOf(-12f, -6f, 6f, 12f)) for (hz in listOf(33f, 410f, 7_800f)) {
+                val bands = listOf(EqBand(1, type, hz, gain, 10f))
+                EqResponse.curveDb(bands, frequencies, 48_000, gains)
+                val excess = gains.max() + EqResponse.autoPreampDb(bands, 48_000)
+                assertTrue("$type $hz Hz $gain dB exceeds by $excess", excess <= 0.05)
+            }
+        }
+    }
+
+    @Test
     fun `given a curve when level match is computed then it is the mean power gain on a log axis`() {
         val frequencies = DoubleArray(256) { 20.0 * 1000.0.pow(it / 255.0) }
         val gains = DoubleArray(256)

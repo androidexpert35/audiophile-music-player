@@ -71,6 +71,24 @@ class ParametricEqParserTest {
     }
 
     @Test
+    fun `given a number that cannot be read whole when parsed then the file is refused`() {
+        val good = "Filter 1: ON PK Fc 100 Hz Gain 1 dB Q 1\n"
+        listOf(
+            "Filter 2: ON PK Fc 100 Hz Gain 2,5 dB Q 0.7", "Filter 2: ON PK Fc 100 Hz Gain 2.5 dB Q 0,7",
+            "Filter 2: ON PK Fc 1,000 Hz Gain 2.5 dB Q 0.7", "Filter 2: ON PK Gain 2.5 dB Q 0.7", "Preamp: -5,2 dB",
+        ).forEach { assertEquals(it, EqParseResult.NoBands, ParametricEqParser.parse(good + it)) }
+    }
+
+    @Test(timeout = 2_000)
+    fun `given hostile text just under the size limit when parsed then it stays fast`() {
+        listOf(" ", "1", "Q ", "Fc ", "Gain ").forEach { filler ->
+            listOf("Filter", "Filter 1: ON PK Fc 1", "Filter 1: ON PK Fc 100 Hz Gain ", "Preamp:").forEach { start ->
+                ParametricEqParser.parse(start + filler.repeat((ParametricEqParser.MAX_TEXT_LENGTH - 40) / filler.length))
+            }
+        }
+    }
+
+    @Test
     fun `given a comma locale when parsed then the decimal point keeps its meaning`() {
         val previous = Locale.getDefault()
         try {

@@ -108,6 +108,28 @@ class EqProcessorTest {
     }
 
     @Test
+    fun `given a gain change when it glides then it takes effect over tens of milliseconds`() {
+        val processor = processor(48_000, settings(peak.copy(gainDb = 0f)))
+        val output = processor.run(sine(24_000, 48_000, 0.1), 480) { if (it >= 4_800) processor.setTarget(settings(peak)) }
+        fun levelAt(ms: Int) = (4_800 + ms * 48 until 4_800 + ms * 48 + 48).maxOf { abs(output[it]) }
+        assertTrue(levelAt(4) < 0.13f)
+        assertTrue(levelAt(20) in 0.13f..0.19f)
+        assertEquals(0.1995f, levelAt(200), 0.001f)
+    }
+
+    @Test
+    fun `given auto preamp when a boosted band is toggled then it never gets audibly louder than either setting`() {
+        val boost = settings(peak.copy(gainDb = 12f), preamp = EqPreamp.Auto)
+        val off = settings(peak.copy(gainDb = 12f, isEnabled = false), preamp = EqPreamp.Auto)
+        val processor = processor(48_000, off)
+        val output = processor.run(sine(48_000, 48_000, 0.2), 480) {
+            processor.setTarget(if (it in 9_600 until 24_000) boost else off)
+        }
+        // 1.2 dB for a few milliseconds is the worst case, when a 12 dB boost fades out.
+        assertTrue("peak ${output.maxOf { abs(it) }}", output.all { abs(it) < 0.2f * 1.15f })
+    }
+
+    @Test
     fun `given a sine when type changes and bands toggle then no step exceeds the steady state`() {
         val rate = 44_100
         val steady = processor(rate, settings(peak)).run(sine(rate, rate, 0.4), 441)

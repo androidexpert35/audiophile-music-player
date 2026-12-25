@@ -59,8 +59,9 @@ extension clamps, drops non-finite values and keeps the first 8 bands. Call it a
   `alpha = sin(w0) / (2Q)`. This is the function the UI draws and the reference the DSP is tested against.
 - `curveDb(bands, frequencies, sampleRateHz, out)`: sum over enabled bands.
 - `autoPreampDb(bands, sampleRateHz)`: `-ceil(peak * 10 - 0.001) / 10` with
-  `peak = max(0, highest curve value)` on 256 log-spaced points from 20 Hz to 20 kHz, plus every band
-  centre frequency (a narrow peak can fall between grid points).
+  `peak = max(0, highest curve value)` on 256 log-spaced points from 20 Hz to 20 kHz, plus the
+  summit of every band (its centre; for shelves the pole, `f/√A` low and `f·√A` high, `A = 10^(g/40)`, bilinear-warped):
+  a narrow peak can fall between grid points.
 - `levelMatchDb(bands, sampleRateHz)`: `10·log10(mean(10^(dB/10)))` over the 256 log-spaced points.
 - A band with `frequencyHz >= 0.49 * sampleRateHz` counts as disabled, here and in the DSP.
 
@@ -79,7 +80,7 @@ High-pass 80 Hz Q0.7071 at 48 kHz: 20 Hz → −24.099, 70 Hz → −4.323, 230 
 - Lines `Filter N: ON|OFF <type> Fc <f> Hz [Gain <g> dB] [Q <q>]`, case-insensitive, any whitespace,
   CRLF, BOM. Types: `PK`/`PEQ`, `LSC`/`LS`, `HSC`/`HS`, `HP`/`HPQ`, `LP`/`LPQ`. Missing Q = 0.7071.
 - `Preamp: <g> dB` → `Manual`; missing → `Auto`. Decimal separator is always a dot, whatever the locale.
-- Unknown lines are ignored. An `OFF` filter is kept, disabled.
+- Unknown lines are ignored; a filter or preamp with an unreadable number (`2,5`) refuses the file as `NoBands`. An `OFF` filter is kept, disabled.
 - More than 8 filters: `TooManyBands`, never a silent cut (AutoEq files often hold 10).
 - Input over 64 KB is refused as `NoBands`.
 
@@ -104,7 +105,8 @@ internal class EqProcessor(sampleRateHz: Int, channelCount: Int) {
 3. **Slot mix.** Each slot has a dry/wet mix, 0…1, linear over 20 ms. Enabling/disabling, adding and
    removing use it. A change of **type**: mix to 0, swap type and clear state, mix to 1. Match slots to
    bands by `EqBand.id`, so removing band 2 does not disturb band 3.
-4. **Gain.** Preamp (auto value computed at this sample rate) smoothed over 20 ms. While `isComparing`,
+4. **Gain.** Preamp (auto value computed at this sample rate) smoothed over 20 ms, with
+   `1 / gain` growing linearly when it falls and a glide in dB when it rises, so that attenuation is complete as soon as a new boost is. While `isComparing`,
    crossfade in 20 ms to the dry signal × (`levelMatchDb` + preamp); filters keep running.
 5. **Safety limiter**, last: channel-linked, ceiling 1.0, instant attack, 50 ms release, unity gain when
    nothing exceeds 1.0 (then samples must pass unchanged). Auto preamp bounds the frequency response, not

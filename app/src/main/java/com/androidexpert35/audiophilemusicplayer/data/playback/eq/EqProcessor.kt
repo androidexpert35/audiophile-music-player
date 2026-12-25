@@ -38,6 +38,9 @@ internal class EqProcessor(private val sampleRateHz: Int, private val channelCou
     private var preampGain = 1.0
     private var preampTarget = 1.0
 
+    /** Growth per frame of the attenuation factor (1 / gain) while the preamp is being lowered. */
+    private var attenuationStep = 0.0
+
     /** Level of the original while comparing: the preamp plus the curve's average gain. */
     private var dryGain = 1.0
     private var dryTarget = 1.0
@@ -62,6 +65,7 @@ internal class EqProcessor(private val sampleRateHz: Int, private val channelCou
         if (previous == null || settings.curve != previous.curve) {
             assignBands(settings.curve.bands)
             preampTarget = decibelsToGain(preampDb(settings))
+            attenuationStep = max(0.0, 1 / preampTarget - 1 / preampGain) * fadeStep
         }
         compareTarget = if (settings.isComparing) 1.0 else 0.0
         if (settings.isComparing) {
@@ -143,7 +147,15 @@ internal class EqProcessor(private val sampleRateHz: Int, private val channelCou
         for (slot in slots) slot.process(wet, frames, blockGlide, fadeStep)
 
         val preampStart = preampGain
-        preampGain = approach(preampGain, preampTarget, blockGlide)
+        // A band fading in raises the level linearly, so the attenuation factor grows linearly with it.
+        // Any slower, and switching a band on would briefly sound louder than either setting.
+        preampGain = if (preampTarget < preampGain) {
+            max(preampTarget, 1 / (1 / preampGain + attenuationStep * frames))
+        } else {
+            // In decibels, like the gain of a band: the two then cancel out while both glide back.
+            val next = preampTarget * (preampGain / preampTarget).pow(1 - blockGlide)
+            if (preampTarget - next < 1e-5) preampTarget else next
+        }
         applyGain(wet, frames, preampStart, preampGain)
         if (comparing) mixOriginal(frames, blockGlide)
         limitInto(samples, offset, frames)

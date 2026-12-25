@@ -1,6 +1,7 @@
 package com.androidexpert35.audiophilemusicplayer.domain.model.audio.eq
 
 import kotlin.math.PI
+import kotlin.math.atan
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.log10
@@ -8,6 +9,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /**
  * The exact frequency response of a curve: what the graph draws and what the audio must match.
@@ -65,10 +67,12 @@ object EqResponse {
      * @return Peak in decibels.
      */
     fun peakDb(bands: List<EqBand>, sampleRateHz: Int): Double {
-        // A narrow peak can fall between two grid points, so its own centre is checked as well.
-        val centres = bands.filter { it.isAudibleAt(sampleRateHz) }.map { it.frequencyHz.toDouble() }
-        if (centres.isEmpty()) return 0.0
-        val frequencies = gridBelowNyquist(sampleRateHz) + centres
+        // A narrow peak can fall between two grid points, so its own summit is checked as well.
+        val summits = bands.filter { it.isAudibleAt(sampleRateHz) }.map { band ->
+            summitHz(band, sampleRateHz).coerceIn(MIN_HZ, minOf(MAX_HZ, sampleRateHz * EqLimits.MAX_RATE_FRACTION))
+        }
+        if (summits.isEmpty()) return 0.0
+        val frequencies = gridBelowNyquist(sampleRateHz) + summits
         val gains = DoubleArray(frequencies.size)
         curveDb(bands, frequencies, sampleRateHz, gains)
         return gains.fold(0.0) { highest, gain -> max(highest, gain) }
@@ -98,6 +102,17 @@ object EqResponse {
         val gains = DoubleArray(frequencies.size)
         curveDb(bands, frequencies, sampleRateHz, gains)
         return 10 * log10(gains.sumOf { 10.0.pow(it / 10) } / gains.size)
+    }
+
+    /** Where a band can peak: a resonant shelf does so at its poles, away from its nominal corner. */
+    private fun summitHz(band: EqBand, sampleRateHz: Int): Double {
+        val poleShift = when (band.type) {
+            EqFilterType.LOW_SHELF -> 10.0.pow(-band.gainDb / 80.0)
+            EqFilterType.HIGH_SHELF -> 10.0.pow(band.gainDb / 80.0)
+            else -> return band.frequencyHz.toDouble()
+        }
+        // The shift applies to the analogue prototype, so it goes through the bilinear warping.
+        return atan(tan(PI * band.frequencyHz / sampleRateHz) * poleShift) * sampleRateHz / PI
     }
 
     private fun gridBelowNyquist(sampleRateHz: Int): DoubleArray {

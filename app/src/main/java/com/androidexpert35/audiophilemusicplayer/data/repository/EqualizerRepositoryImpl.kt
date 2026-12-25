@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -50,8 +50,10 @@ class EqualizerRepositoryImpl @Inject constructor(
     override val isComparing: StateFlow<Boolean> = _isComparing.asStateFlow()
 
     init {
+        // Compared by identity, so an edit made before the collector starts is saved too.
+        val loaded = _state.value
         appScope.launch {
-            _state.drop(1).collectLatest {
+            _state.dropWhile { it === loaded }.collectLatest {
                 delay(SAVE_DELAY_MS)
                 save()
             }
@@ -81,6 +83,7 @@ class EqualizerRepositoryImpl @Inject constructor(
     override fun loadPreset(id: String): Boolean {
         val preset = _presets.value.firstOrNull { it.id == id } ?: return false
         updateCurve(preset.curve, preset.id)
+        save()
         return true
     }
 
