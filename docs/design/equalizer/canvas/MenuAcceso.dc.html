@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Menu del player: equalizzatore acceso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button:hover{background:rgba(244,247,255,0.07)!important}
+button:focus-visible{outline:2px solid #6AE7D4;outline-offset:-2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 867px; overflow: hidden; background: #090B10; color: #F4F7FF; font-family: Roboto, system-ui, sans-serif">
+<img src="screens/player_hires.png" alt="Player con il brano in riproduzione" style="position: absolute; left: 0; top: 0; width: 390px; height: 867px">
+<div style="position: absolute; left: 0; top: 46px; width: 390px; text-align: center; font-size: 9.5px; line-height: 14px; font-weight: 500; letter-spacing: 1px; color: #BCC6D8">DALL’ALBUM</div>
+<div style="position: absolute; left: 113px; top: 804px; width: 164px; height: 34px; box-sizing: border-box; border-radius: 17px; border: 1px solid #252A33; background: #0E131B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: #F4F7FF">USB DAC</div>
+<div aria-hidden="true" style="position: absolute; left: 334px; top: 41px; width: 40px; height: 40px; border-radius: 50%; background: #2B3448; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#6AE7D4"><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg></div>
+<div role="group" aria-label="Altre azioni" style="position: absolute; left: 98px; top: 91px; width: 276px; box-sizing: border-box; padding: 6px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.14); background: rgba(5,7,10,0.62); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); box-shadow: 0 18px 44px rgba(0,0,0,0.4)">
+<button type="button" style="width: 100%; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; min-height: 60px; padding: 0 8px; gap: 12px; border-radius: 16px"><img src="screens/player_hires_cover.png" alt="" style="width: 44px; height: 44px; border-radius: 10px; flex: none"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 18px; font-weight: 600">Night Sessions</span><span style="font-size: 12px; line-height: 14px; color: #BCC6D8">Vai all’album</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button>
+<div style="height: 1px; margin: 10px 8px; background: rgba(255,255,255,0.08)"></div>
+<button type="button" style="width: 100%; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; min-height: 60px; padding: 0 8px; gap: 12px; border-radius: 16px"><span style="width: 44px; height: 44px; border-radius: 50%; background: #1E2430; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#BCC6D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; line-height: 18px; font-weight: 600">Aria Lenz</span><span style="font-size: 12px; line-height: 14px; color: #BCC6D8">Vai all’artista</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button>
+<div style="height: 1px; margin: 10px 8px; background: rgba(255,255,255,0.08)"></div>
+<button type="button" style="width: 100%; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; min-height: 58px; padding: 0 12px; gap: 14px; border-radius: 16px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"></path></svg><span style="flex: 1; min-width: 0; display: block"><span style="display: block; font-size: 15px; line-height: 18px; font-weight: 600">Verifica qualità</span><span style="display: block; font-size: 12px; line-height: 14px; font-weight: 600; color: #6AE7D4">Lossless autentico · Alta</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button type="button" style="width: 100%; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; min-height: 58px; padding: 0 12px; gap: 14px; border-radius: 16px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M2 19c4 0 4.6-4.500 6-8.700"></path><circle cx="9.3" cy="6.5" r="3"></circle><path d="M11 9.300c1.700 4 2.600 8.700 5.500 8.700 2.500 0 3-5 5.500-5"></path></svg><span style="flex: 1; min-width: 0; display: block"><span style="display: block; font-size: 15px; line-height: 18px; font-weight: 600">Equalizzatore</span><span style="display: block; font-size: 12px; line-height: 14px; font-weight: 600; color: #6AE7D4">Acceso · Le mie cuffie</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9EA7B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":867}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
