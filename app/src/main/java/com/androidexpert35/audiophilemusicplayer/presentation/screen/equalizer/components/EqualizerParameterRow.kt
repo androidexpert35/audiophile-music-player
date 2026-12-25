@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
@@ -83,7 +84,10 @@ internal fun EqualizerParameterRow(
             text = label,
             color = AudiophileOnSurfaceVariant,
             fontSize = EqualizerTokens.LabelSize,
-            modifier = Modifier.width(EqualizerTokens.LabelWidth),
+            modifier = Modifier.width(EqualizerTokens.textColumn(EqualizerTokens.LabelWidth)),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
         EqualizerSlider(
             value = position,
@@ -141,7 +145,10 @@ internal fun EqualizerParameterRow(
             text = unit,
             color = LossyGrey,
             fontSize = EqualizerTokens.SmallTextSize,
-            modifier = Modifier.width(EqualizerTokens.UnitWidth),
+            modifier = Modifier.width(EqualizerTokens.textColumn(EqualizerTokens.UnitWidth)),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

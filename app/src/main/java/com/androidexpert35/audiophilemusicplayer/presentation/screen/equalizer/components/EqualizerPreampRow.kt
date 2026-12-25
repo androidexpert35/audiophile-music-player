@@ -66,7 +66,7 @@ internal fun EqualizerPreampRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EqualizerTokens.RowGap),
     ) {
-        Column(Modifier.width(EqualizerTokens.LabelWidth)) {
+        Column(Modifier.width(EqualizerTokens.textColumn(EqualizerTokens.LabelWidth))) {
             Text(label, color = AudiophileOnSurfaceVariant, fontSize = EqualizerTokens.LabelSize)
             Text(
                 text = value,

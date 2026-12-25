@@ -1,6 +1,10 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -70,4 +74,12 @@ internal object EqualizerTokens {
     val ZeroLine = Color(0x3DFFFFFF)
     val ClipWarning = Color(0xFFFF9E8A)
     val Muted = Color(0xFF7E889B)
+
+    /** Largest text zoom the fixed columns follow, so the slider always keeps a usable length. */
+    private const val MaxColumnScale = 1.4f
+
+    /** Widens a fixed text column with the user's font size, so a short label is never split mid-word. */
+    @Composable
+    @ReadOnlyComposable
+    fun textColumn(width: Dp): Dp = width * LocalDensity.current.fontScale.coerceIn(1f, MaxColumnScale)
 }

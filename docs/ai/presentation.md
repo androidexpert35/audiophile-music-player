@@ -432,6 +432,10 @@ off for this route, so the page applies the navigation bar inset itself.
   act (DSD transport, unsupported DAC).
 - **Import** passes the picked Uri as a string; `ReadTextDocumentUseCase` reads at most 64 KB plus
   one character off the main thread.
+- **Manual preamp** covers −18…+6 dB. Leaving Auto is refused with a message when the automatic value
+  is below that range, so switching mode never makes the music louder.
+- **Sliders** use `EqualizerSlider`; fixed text columns go through `EqualizerTokens.textColumn`, which
+  follows the user's font size.
 
 ### Settings folder status
 
