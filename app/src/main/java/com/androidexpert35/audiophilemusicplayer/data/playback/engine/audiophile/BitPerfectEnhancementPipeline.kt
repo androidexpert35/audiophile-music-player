@@ -185,7 +185,7 @@ internal fun pipelinePlaybackClockRate(
     ?: playbackClockRateFor(format, null)
 
 /** Rate at which processed audio leaves the enhancement stage, or the source rate without one. */
-private fun carrierSampleRateHz(format: AudioFormatInfo, sueStage: SueStage?): Int =
+internal fun carrierSampleRateHz(format: AudioFormatInfo, sueStage: SueStage?): Int =
     sueStage?.takeIf { it.isActive }?.outputSampleRateHz ?: format.sampleRateHz
 
 // ── Stage construction ────────────────────────────────────────────────────────

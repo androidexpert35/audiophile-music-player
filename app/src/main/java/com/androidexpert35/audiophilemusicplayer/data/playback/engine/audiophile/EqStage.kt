@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophil
 import android.media.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqProcessor
 import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
+import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -33,6 +34,22 @@ internal class EqStage(
     /** Equalized float32 audio of the last call, from position 0 to the limit. */
     var outputBuffer: ByteBuffer = allocateOutput(samples.size)
         private set
+
+    /**
+     * Creates a stage for the same channels at another rate, with its filters at rest.
+     *
+     * @param sampleRateHz Rate the new stage runs at.
+     */
+    fun atRate(sampleRateHz: Int): EqStage = EqStage(sampleRateHz, channelCount, eqRuntime)
+
+    /**
+     * Tells whether a track reaches this stage at the rate its sink was opened with.
+     *
+     * @param format Decoded format of the track.
+     * @param sueStage Enhancement stage of the track, or `null`.
+     */
+    fun canFollow(format: AudioFormatInfo, sueStage: SueStage?): Boolean =
+        sampleRateHz == carrierSampleRateHz(format, sueStage)
 
     /**
      * Equalizes one chunk into [outputBuffer].

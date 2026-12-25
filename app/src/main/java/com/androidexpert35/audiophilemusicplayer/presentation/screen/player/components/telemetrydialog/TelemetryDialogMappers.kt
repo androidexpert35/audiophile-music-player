@@ -82,6 +82,7 @@ internal fun processingStateLabel(state: ProcessingStageState): String = stringR
 internal fun activeProcessingLabel(telemetry: AudioTelemetry): String = when {
     telemetry.sueStatus?.isActive == true -> stringResource(R.string.telemetry_processing_lossy_restorer)
     telemetry.sueStatus?.isHiResRemasterActive == true -> stringResource(R.string.telemetry_processing_hires_remaster)
+    telemetry.eqStatus is EqStatus.Active -> stringResource(R.string.telemetry_equalizer)
     else -> stringResource(R.string.telemetry_pipeline_passthrough)
 }
 
@@ -276,7 +277,8 @@ internal fun pathAccents(telemetry: AudioTelemetry): TelemetryPathAccents {
 }
 
 /** Returns whether no app-owned DSP stage changes the samples, drawn as a teal pass-through value. */
-internal fun isDspPassThrough(telemetry: AudioTelemetry): Boolean = !hasActiveProcessing(telemetry)
+internal fun isDspPassThrough(telemetry: AudioTelemetry): Boolean =
+    !hasActiveProcessing(telemetry) && telemetry.eqStatus !is EqStatus.Active
 
 /** Returns whether the native USB driver carries the rate unchanged, drawn as a teal pass-through value. */
 internal fun isResamplerPassThrough(telemetry: AudioTelemetry): Boolean =

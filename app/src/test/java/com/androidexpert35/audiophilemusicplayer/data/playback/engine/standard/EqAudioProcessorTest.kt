@@ -96,6 +96,17 @@ class EqAudioProcessorTest {
     }
 
     @Test
+    fun `given 16 bit music when switched off mid chunk then the audio after the fade is untouched`() {
+        set(isEnabled = true, HALVED)
+        start(C.ENCODING_PCM_16BIT)
+        val music = ShortArray(4_000) { (it * 7 % 9_000).toShort() }
+        processShorts(music)
+        set(isEnabled = false, HALVED)
+        val output = processShorts(music)
+        assertArrayEquals(music.copyOfRange(1_940, 4_000), output.copyOfRange(1_940, 4_000))
+    }
+
+    @Test
     fun `given the equalizer is on when a track starts then it does not fade in`() {
         set(isEnabled = true, HALVED)
         start(C.ENCODING_PCM_FLOAT)

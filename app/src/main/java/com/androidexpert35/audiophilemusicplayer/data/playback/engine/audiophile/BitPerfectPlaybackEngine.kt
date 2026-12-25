@@ -600,6 +600,12 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                 " autoPlay=$autoPlay startPositionMs=$startPositionMs"
         )
 
+        if (dsdPlaybackContext == null && eqRuntime.isEnabled != (activeEqRuntime != null)) {
+            // Switched while this track was opening. The coordinator skips its own reload when the
+            // outgoing track was DSD, so the new one would keep the old choice.
+            reloadWithCurrentSettings()
+        }
+
         if (autoPlay) {
             runCatching {
                 wakeLockController.withRollback {
@@ -934,6 +940,15 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
                     hiResEnabled = isHiResRemasterEnabled(),
                 ),
             )
+            if (activeEqStage?.canFollow(gaplessEntry.format, activeSueStage) == false) {
+                // The enhancer that should have raised this track to the open sink's rate did not
+                // start. Equalized audio would be silenced to the end, so give up the gapless join
+                // and open the track again on an output of its own rate.
+                Log.w(TAG, "Gapless join without its enhancer; reloading the track at its own rate")
+                gaplessQueue.enqueueUriOnly(gaplessEntry.uri)
+                finishTrackOnItsSink()
+                return
+            }
             _currentFormat.value = gaplessEntry.format
             _currentUri.value = gaplessEntry.uri
             _durationMs.value = gaplessEntry.format.durationMs
@@ -946,6 +961,11 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             return
         }
 
+        finishTrackOnItsSink()
+    }
+
+    /** Lets the last audio play out before the next track opens an output of its own. */
+    private fun finishTrackOnItsSink() {
         val enhancedSink = sink as? LibusbPcmEnhancedSink
         if (enhancedSink != null) {
             waitForEnhancedTail(enhancedSink)

@@ -159,7 +159,7 @@ Today "a float carrier is active" is written as `sueStage?.isActive == true`. In
 | `BitPerfectEnhancementPipeline.kt:106` `pipelineOutputFormat` | EQ on without SUE → float format at the **source** rate |
 | `BitPerfectSinkRouter.kt:215` | EQ active → `createLibusbPcmEnhancedSink` |
 | `BitPerfectSessionLoader.kt:113` and `:258` | build `EqStage` next to the SUE stage; add it to `LoadedAudioSession` |
-| `BitPerfectSessionLoader.kt:281` | enhanced sink refused by the DAC → keep the existing retry on the passthrough sink, also for EQ alone, and report `UNSUPPORTED_BY_DAC` |
+| `BitPerfectSessionLoader.kt:281` | enhanced sink refused by the DAC → with SUE and EQ both on, first try EQ alone at the source rate; then the existing retry on the passthrough sink, also for EQ alone, and report `UNSUPPORTED_BY_DAC` |
 | `BitPerfectPlaybackEngine.kt:695` `areGaplessPipelinesCompatible` | both sides use the helper |
 | `BitPerfectPlaybackEngine.kt:724` `preparePcmWritePayload` | EQ processes SUE's output, or the decoder buffer |
 | `BitPerfectPlaybackEngine.kt:758` `drainEnhancementStagesAtEndOfStream` | the SUE tail goes through EQ too |

@@ -320,6 +320,9 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
      * the equalizer are skipped but the signal keeps bypassing AudioFlinger through the same USB
      * DAC, preserving volume and routing continuity.
      *
+     * With both stages, the equalizer is first tried alone: the DAC may only lack the higher rate
+     * the enhancement asks for.
+     *
      * @param format   Decoded source format.
      * @param path     Filesystem path for the source file.
      * @param sueStage Enhancement stage, or `null`. Closed when it ends up unused.
@@ -332,28 +335,46 @@ internal class BitPerfectSessionLoader @Inject internal constructor(
         path: String,
         sueStage: SueStage?,
         eqStage: EqStage?,
-    ): PcmOutput = try {
-        val sinkFormat = pipelineOutputFormat(format, sueStage, eqStage)
-        PcmOutput(
-            sink = sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, sueStage, eqStage),
-            sueStage = sueStage,
-            eqStage = eqStage,
-        )
-    } catch (refusal: Throwable) {
-        val wasProcessed = usesFloatCarrier(sueStage, eqStage)
-        sueStage?.close()
-        if (!wasProcessed) throw refusal
-        Log.w(
-            PATH_TAG,
-            "Audiophile tier-3: enhanced sink failed (${refusal.message}) — retrying " +
-                "without DSP on the plain libusb passthrough sink",
-        )
-        val plainSink = runCatching {
-            sinkRouter.createSinkForTrackFormat(format, null, path)
-        }.getOrNull() ?: throw refusal
-        Log.i(PATH_TAG, "Audiophile tier-3: DSP-less libusb passthrough fallback succeeded")
-        PcmOutput(sink = plainSink, sueStage = null, eqStage = null, isEqRefusedByDac = eqStage != null)
+    ): PcmOutput {
+        try {
+            val sinkFormat = pipelineOutputFormat(format, sueStage, eqStage)
+            return PcmOutput(
+                sink = sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, sueStage, eqStage),
+                sueStage = sueStage,
+                eqStage = eqStage,
+            )
+        } catch (refusal: Throwable) {
+            val wasProcessed = usesFloatCarrier(sueStage, eqStage)
+            val wasEnhanced = sueStage?.isActive == true
+            sueStage?.close()
+            if (!wasProcessed) throw refusal
+            if (wasEnhanced && eqStage != null) {
+                openEqualizedOnly(format, path, eqStage.atRate(format.sampleRateHz))?.let { return it }
+            }
+            Log.w(
+                PATH_TAG,
+                "Audiophile tier-3: enhanced sink failed (${refusal.message}) — retrying " +
+                    "without DSP on the plain libusb passthrough sink",
+            )
+            val plainSink = runCatching {
+                sinkRouter.createSinkForTrackFormat(format, null, path)
+            }.getOrNull() ?: throw refusal
+            Log.i(PATH_TAG, "Audiophile tier-3: DSP-less libusb passthrough fallback succeeded")
+            return PcmOutput(sink = plainSink, sueStage = null, eqStage = null, isEqRefusedByDac = eqStage != null)
+        }
     }
+
+    private fun openEqualizedOnly(format: AudioFormatInfo, path: String, eqStage: EqStage): PcmOutput? =
+        runCatching {
+            val sinkFormat = pipelineOutputFormat(format, null, eqStage)
+            PcmOutput(
+                sink = sinkRouter.createSinkForTrackFormat(sinkFormat, null, path, null, eqStage),
+                sueStage = null,
+                eqStage = eqStage,
+            )
+        }.onSuccess {
+            Log.i(PATH_TAG, "Audiophile tier-3: enhanced sink refused, equalizer kept at the source rate")
+        }.getOrNull()
 
     /** An open sink together with the processing stages that feed it. */
     internal data class PcmOutput(

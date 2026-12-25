@@ -64,7 +64,9 @@ internal class EqAudioProcessor(private val eqRuntime: EqRuntimeHolder) : BaseAu
      * Prepares for the audio that follows a seek or a track change.
      *
      * A flush after the end of a track with the same format is a gapless join: the filters keep
-     * running, because clearing them would click between two connected tracks.
+     * running, because clearing them would click between two connected tracks. A seek during the
+     * last buffered moments of a track looks the same and keeps them too; the leftover of the old
+     * audio is a few milliseconds of filter ringing.
      */
     override fun onFlush(streamMetadata: StreamMetadata) {
         val isGaplessJoin = hasReachedEnd && processor != null && inputAudioFormat == processorFormat
@@ -105,6 +107,11 @@ internal class EqAudioProcessor(private val eqRuntime: EqRuntimeHolder) : BaseAu
         for (frame in 0 until frames) {
             wetMix = moveLinearly(wetMix, target, fadeStep)
             for (i in frame * channelCount until (frame + 1) * channelCount) {
+                if (wetMix == 0.0 && !isFloat) {
+                    // The fade-out is over inside this chunk: untouched samples need no dither.
+                    output.putShort(input.getShort(start + i * Short.SIZE_BYTES))
+                    continue
+                }
                 var sample = samples[i]
                 if (wetMix < 1.0) {
                     val original = input.sampleAt(start, i, isFloat)
