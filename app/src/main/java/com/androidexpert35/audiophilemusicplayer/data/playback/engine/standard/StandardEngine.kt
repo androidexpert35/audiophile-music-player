@@ -18,6 +18,7 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.cancelAndClear
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioPlayerEngine
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EngineType
+import com.androidexpert35.audiophilemusicplayer.data.playback.eq.EqRuntimeHolder
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.PipelinePathReport
 import com.androidexpert35.audiophilemusicplayer.data.playback.restartTicker
@@ -58,6 +59,7 @@ import javax.inject.Singleton
  *
  * @property context  Application context used to build [androidx.media3.exoplayer.ExoPlayer].
  * @property appScope Long-lived main-thread scope driving the position ticker.
+ * @property eqRuntime The listener's equalizer, applied inside ExoPlayer's audio output.
  */
 @Singleton
 @OptIn(UnstableApi::class)
@@ -65,6 +67,7 @@ class StandardEngine @Inject internal constructor(
     @param:ApplicationContext private val context: Context,
     @param:ApplicationScope private val appScope: CoroutineScope,
     private val trackMetadataResolver: StandardTrackMetadataResolver,
+    private val eqRuntime: EqRuntimeHolder,
 ) : AudioPlayerEngine {
 
     override val engineType: EngineType = EngineType.STANDARD
@@ -224,7 +227,7 @@ class StandardEngine @Inject internal constructor(
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
         // NOTE: do NOT call setAudioOffloadPreferences — standard MediaCodec path only.
-        val built = ExoPlayer.Builder(context)
+        val built = ExoPlayer.Builder(context, EqRenderersFactory(context, EqAudioProcessor(eqRuntime)))
             .setAudioAttributes(attrs, /* handleAudioFocus = */ false)
             .setHandleAudioBecomingNoisy(false) // adapter already owns becoming-noisy handling
             // Local-file playback with the screen off: without a wake lock the CPU
