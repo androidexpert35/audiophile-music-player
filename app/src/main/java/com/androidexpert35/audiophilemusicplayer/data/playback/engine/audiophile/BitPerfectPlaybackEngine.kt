@@ -257,7 +257,8 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
         doEnqueueNext(uri)
     }
 
-    fun play() = handler.post {
+    /** Reopen the previous track, restricting automatic focus recovery to Android output. */
+    fun play(platformOnly: Boolean = false) = handler.post {
         if (currentDecoder == null) {
             // Log the drop explicitly — a silent return here is the direct cause of
             // Case A (cold-start no-auto-play) and Case B (sequential playback failure).
@@ -278,7 +279,13 @@ internal class BitPerfectPlaybackEngine @Inject constructor(
             val uri = _currentUri.value ?: return@post
             val resumePosition = _positionMs.value
             Log.i(TAG, "Reloading track to rebuild sink after pause; resuming at ${resumePosition}ms")
-            doLoadTrack(uri, resumePosition, autoPlay = true)
+            if (platformOnly) {
+                sinkRouter.withPlatformOutput {
+                    doLoadTrack(uri, resumePosition, autoPlay = true)
+                }
+            } else {
+                doLoadTrack(uri, resumePosition, autoPlay = true)
+            }
             return@post
         }
 

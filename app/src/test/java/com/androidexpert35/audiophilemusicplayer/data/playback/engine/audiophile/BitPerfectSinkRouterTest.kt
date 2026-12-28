@@ -3,6 +3,7 @@ package com.androidexpert35.audiophilemusicplayer.data.playback.engine.audiophil
 import android.media.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.data.playback.dsd.DsdCapabilityDetector
 import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioFormatInfo
+import com.androidexpert35.audiophilemusicplayer.data.playback.native_.AudioTrackSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbDsdAudioSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmAudioSink
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.LibusbPcmEnhancedSink
@@ -29,6 +30,22 @@ class BitPerfectSinkRouterTest {
         usbAudioSinkFactory = usbAudioSinkFactory,
         dsdCapabilityDetector = mockk<DsdCapabilityDetector>(),
     )
+
+    @Test
+    fun `focus recovery bypasses USB negotiation only for the automatic reload`() {
+        val format = enhancedFormat()
+        val platform = mockk<AudioTrackSink>()
+        val regular = mockk<AudiophileOutputSink>()
+        every { usbAudioSinkFactory.currentUsbDeviceState() } returns UsbAudioDeviceState()
+        every { usbAudioSinkFactory.createPlatformFallback(format) } returns platform
+        every { usbAudioSinkFactory.create(format) } returns regular
+
+        router.withPlatformOutput {
+            assertSame(platform, router.createSinkForTrackFormat(format, null, "/music/file"))
+            org.junit.Assert.assertTrue(router.buildBitPerfectDsdCandidates(format).isEmpty())
+        }
+        assertSame(regular, router.createSinkForTrackFormat(format, null, "/music/file"))
+    }
 
     @Before
     fun setUpAndroidLog() {

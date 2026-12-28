@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Owns audio focus only while playback is actively producing audio. */
+/** Owns audio focus during playback and recoverable interruptions. */
 @Singleton
 internal class AudioFocusController @Inject constructor(
     @ApplicationContext context: Context,
