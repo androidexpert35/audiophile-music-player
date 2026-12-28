@@ -29,6 +29,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.PlayTracksNextUs
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetTracksLikedUseCase
 import com.tony.coreui.data.strings.CoreUiStringProvider
 import com.tony.coreui.domain.resource.Resource
+import com.tony.coreui.presentation.state.UIStatus
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -252,6 +253,27 @@ class AlbumOverviewViewModelTest {
         advanceUntilIdle()
         coVerify(exactly = 1) { createPlaylistUseCase.invoke(playlist.name) }
         assertTrue(viewModel.uiState.value.data?.playlistPickerTracks?.isEmpty() == true)
+    }
+
+    @Test
+    fun `given album load fails when retried then the album is published without the error`() = runTest {
+        stubLoadedAlbum()
+        coEvery { getTracksUseCase.invoke() } returnsMany listOf(
+            Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE),
+            Resource.Success(tracks)
+        )
+        val viewModel = createViewModel()
+        viewModel.onEvent(AlbumOverviewUiEvent.Initialize(album.id))
+        advanceUntilIdle()
+        val failed = viewModel.uiState.value
+        assertEquals(UIStatus.ERROR, failed.status)
+
+        requireNotNull(failed.error?.retryAction).invoke()
+        advanceUntilIdle()
+
+        assertEquals(UIStatus.SUCCESS, viewModel.uiState.value.status)
+        assertEquals(null, viewModel.uiState.value.error)
+        assertEquals(tracks, viewModel.uiState.value.data?.tracks)
     }
 
     @Test

@@ -43,6 +43,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -50,7 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -187,6 +190,68 @@ class LibraryViewModelTest {
         assertEquals(newAlbums, state.data?.albums)
         assertEquals(newArtists, state.data?.artists)
         assertEquals(UIStatus.SUCCESS, state.status)
+    }
+
+    @Test
+    fun `given tracks fail when retried then the error clears and the new tracks are published`() = runTest {
+        stubInitialLibrary()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val newTracks = tracks.take(1)
+        coEvery { getTracksUseCase.invoke() } returnsMany listOf(
+            Resource.Error(LibraryResourceError.STORAGE_UNAVAILABLE),
+            Resource.Success(newTracks)
+        )
+
+        viewModel.onEvent(LibraryUiEvent.LoadTracks)
+        advanceUntilIdle()
+        val failed = viewModel.uiState.value
+        assertEquals(UIStatus.ERROR, failed.status)
+        assertEquals(tracks, failed.data?.tracks)
+
+        requireNotNull(failed.error?.retryAction).invoke()
+        advanceUntilIdle()
+
+        assertEquals(UIStatus.SUCCESS, viewModel.uiState.value.status)
+        assertEquals(null, viewModel.uiState.value.error)
+        assertEquals(newTracks, viewModel.uiState.value.data?.tracks)
+    }
+
+    @Test
+    fun `given rapid track reloads when the first is cancelled then only the last result is shown`() = runTest {
+        stubInitialLibrary()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val newTracks = tracks.take(1)
+        val statuses = mutableListOf<UIStatus>()
+        backgroundScope.launch { viewModel.uiState.collect { statuses += it.status } }
+        var calls = 0
+        var firstCancelled = false
+        coEvery { getTracksUseCase.invoke() } coAnswers {
+            if (++calls == 1) {
+                try {
+                    delay(500)
+                } catch (cancelled: CancellationException) {
+                    firstCancelled = true
+                    throw cancelled
+                }
+                Resource.Error(LibraryResourceError.SCAN_FAILED)
+            } else {
+                delay(100)
+                Resource.Success(newTracks)
+            }
+        }
+
+        viewModel.onEvent(LibraryUiEvent.LoadTracks)
+        runCurrent()
+        viewModel.onEvent(LibraryUiEvent.LoadTracks)
+        advanceUntilIdle()
+
+        assertEquals(2, calls)
+        assertTrue(firstCancelled)
+        assertEquals(newTracks, viewModel.uiState.value.data?.tracks)
+        assertEquals(UIStatus.SUCCESS, viewModel.uiState.value.status)
+        assertTrue(UIStatus.ERROR !in statuses)
     }
 
     @Test

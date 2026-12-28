@@ -28,7 +28,7 @@ Library baseline:
 
 | Setting | Value |
 |---------|-------|
-| Maven coordinate | `com.tony.coreui:coreui:1.1.0` |
+| Maven coordinate | `com.tony.coreui:coreui:1.2.0` |
 | Package | `com.tony.coreui` |
 | Compile SDK | 37.2 |
 | Minimum SDK | 29 |
@@ -329,7 +329,11 @@ A keyed call cancels the previous one with the same key. Pass
 `processSuccess` must read the current model when it runs, never a copy taken before the
 fetch. `invokeOnCompletion` runs once, with `false` on `Resource.Error` too, and not at all
 when the call is cancelled or ignored. An overtaken unkeyed call still reports `true` although
-its result was not published.
+its result was not published. Distinct keys still share the same data, loading status and error.
+
+A cancelled call publishes nothing, not even a fallback error. `TimeoutCancellationException`
+counts as cancellation: use `withTimeoutOrNull` inside `dataFetchBlock` and return a
+`Resource.Error`, otherwise loading ends silently with no error and no retry.
 
 The base class does not log caught exceptions. Override `diagnostics` for category-only
 events.
@@ -640,6 +644,9 @@ class AppUiErrorMapper(
 Audiophile injects `StringResolver` and `AudiophileUiErrorMapper` into every feature
 ViewModel. JVM tests use deterministic fakes rather than the global Android resolver.
 
+If a custom mapper throws, `BaseViewModel` publishes a generic error that keeps the retry
+action and runs the usual completion callback. Treat this as a safety net, not as control flow.
+
 Do not implement mapping logic inside individual `BaseViewModel` subclasses.
 
 ---
@@ -760,7 +767,9 @@ music player:
 5. `AppRoutes` owns typed destination declarations and argument values.
 
 Do not reintroduce local copies, type aliases, or wrappers for CoreUI generic
-primitives. If CoreUI is missing reusable behavior, evolve the library and upgrade
+primitives. CoreUI 1.2.0 also offers independent section state (`uiOperation`) and
+session-scoped navigation (`NavigationSessionOwner`). Audiophile uses neither: it has no
+accounts, and screens keep the single `UIState` model. If CoreUI is missing reusable behavior, evolve the library and upgrade
 the dependency instead of embedding another implementation in Audiophile.
 
 ---
