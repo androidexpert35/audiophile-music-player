@@ -10,12 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.onboarding.components.OnboardingEditorialContent
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.components.SettingsViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.onboarding.OnboardingUiEffect
@@ -48,6 +54,16 @@ fun OnboardingScreen(
         viewModel.onEvent(OnboardingUiEvent.MusicFolderPicked(treeUri?.toString()))
     }
 
+    // The scan often ends while the listener is in another app. CoreUI drops a navigation request
+    // that waits more than 30 s for the host to resume, which would strand them on this page, so
+    // the request is kept here, across activity recreation too, and sent only once resumed.
+    var homeRequested by rememberSaveable { mutableStateOf(false) }
+    val currentOnNavigateToHome by rememberUpdatedState(onNavigateToHome)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(homeRequested, lifecycle) {
+        if (homeRequested) lifecycle.withResumed { currentOnNavigateToHome() }
+    }
+
     LaunchedEffect(requiredPermission) {
         val isGranted = ContextCompat.checkSelfPermission(
             context,
@@ -71,7 +87,7 @@ fun OnboardingScreen(
                 } catch (_: SecurityException) {
                     viewModel.onEvent(OnboardingUiEvent.MusicFolderPickerUnavailable)
                 }
-                OnboardingUiEffect.NavigateToHome -> onNavigateToHome()
+                OnboardingUiEffect.NavigateToHome -> homeRequested = true
             }
         }
     }
