@@ -23,10 +23,15 @@ private val TEXT_DOCUMENT_TYPES = arrayOf("text/*", "application/octet-stream")
 /**
  * Parametric equalizer, full screen: the shell's mini player and tab bar are hidden on it.
  *
+ * @param onBack Leaves the equalizer when it is shown above the player; `null` when it is a page,
+ *   which leaves through navigation.
  * @param viewModel Hilt-provided ViewModel.
  */
 @Composable
-fun EqualizerScreen(viewModel: EqualizerViewModel = hiltViewModel()) {
+fun EqualizerScreen(
+    onBack: (() -> Unit)? = null,
+    viewModel: EqualizerViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -58,7 +63,9 @@ fun EqualizerScreen(viewModel: EqualizerViewModel = hiltViewModel()) {
     ) { model ->
         EqualizerContent(
             model = model,
-            onEvent = viewModel::onEvent,
+            onEvent = { event ->
+                if (event == EqualizerUiEvent.NavigateBack && onBack != null) onBack() else viewModel.onEvent(event)
+            },
             snackbarHostState = snackbarHostState,
         )
     }

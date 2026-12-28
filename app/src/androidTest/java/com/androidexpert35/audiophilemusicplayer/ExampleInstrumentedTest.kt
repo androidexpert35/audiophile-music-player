@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.androidexpert35.audiophilemusicplayer", appContext.packageName)
+        assertEquals("com.androidexpert35.audiophilemusicplayer.debug", appContext.packageName)
     }
 }

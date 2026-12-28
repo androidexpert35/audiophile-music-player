@@ -32,6 +32,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +58,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.playback.RepeatMod
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.ShuffleMode
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.OverlayMotionState
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberOverlayMotionState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.BlurredBackground
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlaybackControls
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerArtworkCarousel
@@ -80,6 +83,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.PlayerViewModel
 import com.tony.coreui.presentation.components.basescreen.AppBaseScreen
 import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
+import kotlinx.coroutines.launch
 
 /**
  * Now-playing screen entry point.
@@ -94,17 +98,20 @@ import com.tony.coreui.presentation.components.basescreen.BaseLoadingType
  * `SeekBar`, `LyricsSheet`) read the [State.value] inside their own composition bodies, scoping
  * recompositions to those narrow leaves.
  *
- * @param isOpen Whether the player overlay is logically visible. Used by
- *   [PlayerBottomSheet] to reset its internal drag offset when the player reopens.
+ * @param isOpen Whether the player overlay is logically visible.
+ * @param motion Position of the player layer, driven by its gestures.
  * @param onDismissRequest Callback closing the sheet and returning to the previous destination.
- * @param onOpenEqualizer Callback showing the equalizer in place of the player.
+ * @param onOpenEqualizer Callback showing the equalizer above the player.
+ * @param coverModifier Marks the large cover, so it can travel to and from the mini player.
  * @param viewModel Hilt-provided ViewModel instance.
  */
 @Composable
 fun PlayerScreen(
     isOpen: Boolean,
+    motion: OverlayMotionState,
     onDismissRequest: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    coverModifier: Modifier = Modifier,
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,10 +128,13 @@ fun PlayerScreen(
     val lyricsState: State<LyricsState> =
         viewModel.lyricsFlow.collectAsStateWithLifecycle()
 
+    val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
     LaunchedEffect(viewModel) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
-                is PlayerUiEffect.PlaybackError -> snackbarHostState.showSnackbar(effect.message)
+                // Launched so a showing snackbar never holds back the player's exit.
+                is PlayerUiEffect.PlaybackError -> launch { snackbarHostState.showSnackbar(effect.message) }
+                is PlayerUiEffect.LeftForPage -> currentOnDismissRequest()
                 is PlayerUiEffect.TrackChanged -> Unit // Could trigger haptic feedback
             }
         }
@@ -133,6 +143,7 @@ fun PlayerScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         PlayerBottomSheet(
             isOpen = isOpen,
+            motion = motion,
             onDismissRequest = onDismissRequest
         ) {
             AppViewport(Modifier.fillMaxSize()) {
@@ -156,7 +167,8 @@ fun PlayerScreen(
                             // while it shows, and a photo landing never recomposes the player.
                             artistImages = { viewModel.artistImagesFlow.collectAsStateWithLifecycle().value },
                             equalizerState = { viewModel.equalizerFlow.collectAsStateWithLifecycle().value },
-                            onOpenEqualizer = onOpenEqualizer
+                            onOpenEqualizer = onOpenEqualizer,
+                            coverModifier = coverModifier
                         )
                     }
                 )
@@ -197,7 +209,7 @@ fun PlayerScreen(
  * @param artistImages Photos of the credited artists keyed by name; called only inside the
  *   header's open "Go to" menu, so the lookups behind it run only while the menu shows.
  * @param equalizerState State of the equalizer; called only inside the same open menu.
- * @param onOpenEqualizer Callback showing the equalizer in place of the player.
+ * @param onOpenEqualizer Callback showing the equalizer above the player.
  */
 @Composable
 private fun PlayerContent(
@@ -210,7 +222,8 @@ private fun PlayerContent(
     onEvent: (PlayerUiEvent) -> Unit,
     artistImages: @Composable () -> Map<String, String> = { emptyMap() },
     equalizerState: @Composable () -> PlayerEqualizerState = { PlayerEqualizerState.Off },
-    onOpenEqualizer: () -> Unit = {}
+    onOpenEqualizer: () -> Unit = {},
+    coverModifier: Modifier = Modifier
 ) {
     val currentTrack = model.playbackState.currentTrack
 
@@ -308,12 +321,13 @@ private fun PlayerContent(
                                 onSkipNext = { onEvent(PlayerUiEvent.SkipNext) },
                                 onSkipPrevious = { onEvent(PlayerUiEvent.SkipPrevious) },
                                 modifier = if (isShortWindow) {
-                                    Modifier.size(shortWindowArtwork)
+                                    Modifier.size(shortWindowArtwork).then(coverModifier)
                                 } else {
                                     Modifier
                                         .weight(1f, fill = false)
                                         .padding(horizontal = PlayerLayoutTokens.ScreenPadding)
                                         .aspectRatio(1f)
+                                        .then(coverModifier)
                                 }
                             )
 
@@ -417,6 +431,7 @@ private fun PlayerPreviewFrame(model: PlayerUiModel, telemetry: AudioTelemetry) 
     AudiophileMusicPlayerTheme {
         PlayerBottomSheet(
             isOpen = true,
+            motion = rememberOverlayMotionState(isOpen = true),
             onDismissRequest = {}
         ) {
             PlayerContent(

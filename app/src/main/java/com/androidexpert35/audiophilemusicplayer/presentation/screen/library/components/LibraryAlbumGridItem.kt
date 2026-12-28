@@ -32,6 +32,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberAlbumCoverDeparture
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
 /**
@@ -63,17 +64,20 @@ internal fun LibraryAlbumGridItem(
             .build()
     }
 
+    val cover = rememberAlbumCoverDeparture(
+        album.id, album.remoteArtUrl ?: album.artUri, LibraryEditorialTokens.CarouselCoverCorner, onClick
+    )
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner))
-            .clickable(onClick = onClick)
+            .clickable(onClick = cover.onClick ?: onClick)
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Square artwork thumbnail — fills column width while preserving 1:1 ratio
         Box(
-            modifier = Modifier
+            modifier = cover.modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(LibraryEditorialTokens.CarouselCoverCorner))

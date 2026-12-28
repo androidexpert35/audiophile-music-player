@@ -1,0 +1,15 @@
+# Code Android compiles ahead of time, so the first opening of a page does not stutter while
+# it is still being interpreted. Wildcards keep it valid as the code changes. Compose itself
+# ships its own profile; only the app's UI and the libraries without one are listed here.
+Lcom/androidexpert35/audiophilemusicplayer/presentation/**;
+HPLcom/androidexpert35/audiophilemusicplayer/presentation/**->**(**)**
+Lcom/tony/coreui/**;
+HPLcom/tony/coreui/**->**(**)**
+Lcom/kyant/**;
+HPLcom/kyant/**->**(**)**
+Lcoil3/**;
+HPLcoil3/**->**(**)**
+Landroidx/navigation/**;
+HPLandroidx/navigation/**->**(**)**
+Landroidx/compose/animation/**;
+HPLandroidx/compose/animation/**->**(**)**

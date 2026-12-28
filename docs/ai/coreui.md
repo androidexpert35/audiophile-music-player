@@ -727,7 +727,8 @@ music player:
 2. `AudiophileUiErrorMapper` preserves localized app copy and playback categorization.
 3. `PlayerOverlayManager` coordinates the permanently composed player without
    pretending it is a NavHost destination.
-4. `AppNavigator` owns the shell and player layers around `CoreUiNavigator`.
+4. `AppNavigator` owns the shell and player layers, and its own `NavHost` around CoreUI's
+   `NavigationCommandBridge` (instead of `CoreUiNavigator`) for the app's page transitions.
 5. `AppRoutes` owns typed destination declarations and argument values.
 
 Do not reintroduce local copies, type aliases, or wrappers for CoreUI generic

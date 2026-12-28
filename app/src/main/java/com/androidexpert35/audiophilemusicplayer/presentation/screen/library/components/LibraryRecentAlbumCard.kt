@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.QualityBadge
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberAlbumCoverDeparture
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.player.components.PlayerQualityTag
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
@@ -49,6 +50,8 @@ internal fun LibraryRecentAlbumCard(
         title = album.title,
         subtitle = subtitle,
         onClick = onClick,
+        albumId = album.coverTrack.albumId,
+        coverArtwork = rememberTrackArtworkData(album.coverTrack),
         modifier = modifier,
     ) { artworkModifier, shape ->
         TrackAlbumArtwork(track = album.coverTrack, shape = shape, modifier = artworkModifier)
@@ -61,6 +64,8 @@ internal fun LibraryRecentAlbumCard(
  * @param title Album title.
  * @param subtitle Year or album artist.
  * @param onClick Opens the album, when available.
+ * @param albumId Album whose page the cover travels to.
+ * @param coverArtwork Image source of the cover, shown on the album page while it loads.
  * @param modifier Modifier for the card.
  * @param coverSize Reference cover width and height.
  * @param quality Optional quality badge alongside the subtitle.
@@ -72,6 +77,8 @@ internal fun EditorialAlbumCoverCard(
     title: String,
     subtitle: String,
     onClick: (() -> Unit)?,
+    albumId: Long,
+    coverArtwork: Any?,
     modifier: Modifier = Modifier,
     coverSize: Dp = LibraryEditorialTokens.CarouselCoverSize,
     quality: PlayerQualityTag? = null,
@@ -82,12 +89,14 @@ internal fun EditorialAlbumCoverCard(
     val corner = if (compact) 12.dp else LibraryEditorialTokens.CarouselCoverCorner
     val shape = RoundedCornerShape(corner)
     val cardShape = RoundedCornerShape(topStart = corner, topEnd = corner)
+    val cover = rememberAlbumCoverDeparture(albumId, coverArtwork, corner, onClick)
+    val onCoverClick = cover.onClick
     Column(
         modifier = modifier.width(coverSize).clip(cardShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onCoverClick != null) Modifier.clickable(onClick = onCoverClick) else Modifier),
     ) {
         artwork(
-            Modifier.size(coverSize).border(
+            cover.modifier.size(coverSize).border(
                 LibraryEditorialTokens.StrokeWidth, AudiophileArtworkHairline, shape
             ).clip(shape),
             shape,

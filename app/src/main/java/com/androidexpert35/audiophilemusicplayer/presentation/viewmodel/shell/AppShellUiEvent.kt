@@ -24,8 +24,11 @@ sealed interface AppShellUiEvent {
      */
     data object ClosePlayer : AppShellUiEvent
 
-    /** The equalizer was chosen from the player's menu; leaving it brings the player back. */
+    /** The equalizer was chosen from the player's menu; it opens above the player. */
     data object OpenEqualizerFromPlayer : AppShellUiEvent
+
+    /** The equalizer above the player was left; the player underneath is still open. */
+    data object CloseEqualizerOverPlayer : AppShellUiEvent
 
     /**
      * A bottom navigation destination was tapped.

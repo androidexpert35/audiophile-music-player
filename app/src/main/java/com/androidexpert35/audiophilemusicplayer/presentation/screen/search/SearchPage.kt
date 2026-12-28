@@ -336,6 +336,8 @@ private fun LazyListScope.albumResults(
                     subtitle = listOfNotNull(album.artistName, album.year.takeIf { it > 0 }?.toString())
                         .filter(String::isNotBlank).joinToString(" · "),
                     onClick = { open(SearchUiEvent.OpenAlbumOverview(album)) },
+                    albumId = album.id,
+                    coverArtwork = album.artUri ?: album.remoteArtUrl,
                     subtitleGap = 0.dp,
                 ) { artworkModifier, _ ->
                     ArtistAlbumArtwork(album, artworkModifier)

@@ -44,6 +44,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.PlaylistPickerDialog
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.AlbumCoverOrigin
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberAlbumCoverArrival
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialRelatedSection
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialActions
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.AlbumEditorialSignalLine
@@ -131,6 +133,8 @@ fun AlbumOverviewScreen(
         }
     }
 
+    val coverArrival = rememberAlbumCoverArrival(albumId)
+
     // The cover wash extends behind the transparent system status bar.
     AppBaseScreen(
         uiState = uiState,
@@ -142,6 +146,7 @@ fun AlbumOverviewScreen(
         content = { model ->
             AlbumOverviewContent(
                 model = model,
+                coverArrival = coverArrival,
                 snackbarHostState = snackbarHostState,
                 onEvent = viewModel::onEvent
             )
@@ -159,12 +164,14 @@ fun AlbumOverviewScreen(
  * [derivedStateOf] so only the two rows that swap playing state recompose on track change.
  *
  * @param model Current immutable album detail state.
+ * @param coverArrival Cover that opened this page and travels to the hero, when there is one.
  * @param snackbarHostState Host for transient playback error messages.
  * @param onEvent Callback emitting user intents to the ViewModel.
  */
 @Composable
 private fun AlbumOverviewContent(
     model: AlbumOverviewUiModel,
+    coverArrival: AlbumCoverOrigin? = null,
     snackbarHostState: SnackbarHostState,
     onEvent: (AlbumOverviewUiEvent) -> Unit
 ) {
@@ -238,12 +245,13 @@ private fun AlbumOverviewContent(
                 ) {
                     // Hero — album artwork + title + artist info row
                     item(key = "hero") {
-                        model.album?.let { album ->
-                            AlbumEditorialHero(
-                                album = album,
-                                onArtistClick = { onEvent(AlbumOverviewUiEvent.OpenArtist(album.artistName)) },
-                            )
-                        }
+                        AlbumEditorialHero(
+                            album = model.album,
+                            arrival = coverArrival,
+                            onArtistClick = {
+                                model.album?.let { onEvent(AlbumOverviewUiEvent.OpenArtist(it.artistName)) }
+                            },
+                        )
                     }
 
                     item(key = "signal") {
