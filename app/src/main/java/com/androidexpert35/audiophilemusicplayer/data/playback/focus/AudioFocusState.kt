@@ -5,5 +5,6 @@ internal enum class AudioFocusState {
     REQUESTING,
     GRANTED,
     DENIED,
+    TRANSIENT_LOSS,
     LOST,
 }

@@ -45,6 +45,10 @@ class AudiophileEngine @Inject internal constructor(
     }
 
     override fun play() { core.play() }
+
+    /** Rebuild platform playback without claiming an exclusive DAC. */
+    internal fun resumeAfterFocusGain() { core.play(platformOnly = true) }
+
     override fun pause() { core.pause() }
     override fun stop() { core.stop() }
     override fun seekTo(positionMs: Long) { core.seekTo(positionMs) }

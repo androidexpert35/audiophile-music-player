@@ -44,11 +44,13 @@ android {
         // Bump these three values for each release; versionCode is derived automatically.
         val major = 2
         val minor = 2
-        val patch = 0
+        val patch = 1
         // The +1 keeps a final release above its release candidate. For a candidate drop the +1
         // and add the -RC suffix (2.2.0-RC → 20200, 2.2.0 → 20201).
         versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.2.0 → 20201
         versionName = "$major.$minor.$patch"
+
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -94,6 +96,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release app, with its own data and launcher name.
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Audiophile Debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

@@ -21,9 +21,12 @@ import com.androidexpert35.audiophilemusicplayer.data.playback.PlaybackStateMana
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioEngineManager
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EngineType
+import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusChangePolicy
 import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusController
+import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusRecovery.Phase
 import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusState
 import com.androidexpert35.audiophilemusicplayer.data.playback.observeBecomingNoisy
+import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbDeviceScanner
 import com.androidexpert35.audiophilemusicplayer.data.playback.usb.UsbTimingDiagnostics
 import com.androidexpert35.audiophilemusicplayer.data.repository.SettingsPreferences
 import com.google.common.util.concurrent.Futures
@@ -33,7 +36,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -81,6 +86,9 @@ class AudioPlaybackService : MediaSessionService() {
     internal lateinit var audioFocusController: AudioFocusController
 
     @Inject
+    lateinit var usbDeviceScanner: UsbDeviceScanner
+
+    @Inject
     internal lateinit var usbTimingDiagnostics: UsbTimingDiagnostics
 
     private var mediaSession: MediaSession? = null
@@ -126,18 +134,28 @@ class AudioPlaybackService : MediaSessionService() {
             .onEach { audiophilePlayer.playWhenReady = false }
             .launchIn(serviceScope)
 
-        // Focus is deliberately a secondary release signal. The pause path
-        // already closes libusb by itself; focus loss simply invokes the same
-        // awaited operation when another app asks to take over playback.
         combine(
             audioEngineManager.state,
             audioEngineManager.activeEngineType,
-        ) { state, engineType ->
-            state == EnginePlaybackState.PLAYING && engineType == EngineType.AUDIOPHILE
+            audiophilePlayer.focusPhase,
+        ) { state, engineType, phase ->
+            if (state == EnginePlaybackState.PLAYING && phase == Phase.RESUMING &&
+                audioEngineManager.state.value == EnginePlaybackState.PLAYING
+            ) {
+                audiophilePlayer.confirmFocusResume()
+            }
+            engineType.takeIf {
+                !taskRemovalInProgress && (state == EnginePlaybackState.PLAYING ||
+                    (phase != Phase.NONE && state.isFocusPause()) ||
+                    (phase != Phase.NONE && state == EnginePlaybackState.LOADING))
+            }
         }
             .distinctUntilChanged()
-            .onEach { needsFocus ->
-                if (needsFocus) startAudioFocusObservation() else stopAudioFocusObservation()
+            .onEach { engineType ->
+                if (engineType != observedEngine) {
+                    stopAudioFocusObservation()
+                    if (engineType != null) startAudioFocusObservation(engineType)
+                }
             }
             .launchIn(serviceScope)
 
@@ -153,25 +171,66 @@ class AudioPlaybackService : MediaSessionService() {
         setMediaNotificationProvider(provider)
     }
 
-    /** Requests focus for one active audiophile playback interval. */
-    private fun startAudioFocusObservation() {
-        if (audioFocusJob?.isActive == true) return
+    private var observedEngine: EngineType? = null
+
+    /** Keep one request across a temporary pause, including a very fast loss/gain pair. */
+    private fun startAudioFocusObservation(engineType: EngineType) {
+        observedEngine = engineType
         audioFocusJob = audioFocusController.observeActiveFocus()
             .onEach { focusState ->
-                if (focusState == AudioFocusState.DENIED || focusState == AudioFocusState.LOST) {
-                    // Keep teardown independent from this focus collector. The
-                    // PAUSED state cancels the collector (and abandons focus),
-                    // but must not cancel the native close already in progress.
-                    serviceScope.launch {
-                        pauseAndReleaseOutput(reason = "audio focus $focusState")
+                if (taskRemovalInProgress || engineType != audioEngineManager.engineType) return@onEach
+                when (focusState) {
+                    AudioFocusState.REQUESTING -> Unit
+                    AudioFocusState.GRANTED -> audiophilePlayer.finishFocusInterruption(
+                        resume = audiophilePlayer.focusPhase.value == Phase.WAITING &&
+                            audioEngineManager.state.value.isFocusPause() &&
+                            (engineType == EngineType.STANDARD || !hasUsbAudioDevice())
+                    )
+                    AudioFocusState.TRANSIENT_LOSS,
+                    AudioFocusState.DENIED,
+                    AudioFocusState.LOST -> {
+                        if (audiophilePlayer.focusPhase.value == Phase.WAITING) {
+                            // A permanent loss can supersede an earlier transient loss.
+                            audiophilePlayer.finishFocusInterruption()
+                            return@onEach
+                        }
+                        if (audioEngineManager.state.value != EnginePlaybackState.PLAYING &&
+                            audiophilePlayer.focusPhase.value != Phase.RESUMING
+                        ) return@onEach
+                        val recoverable = AudioFocusChangePolicy.canResume(
+                            focusState, engineType, audioEngineManager.pathReport.value?.audioSessionId
+                        )
+                        audiophilePlayer.interruptForFocus(recoverable)
+                        // Collector cancellation must never interrupt native teardown.
+                        // Await the mirrored pause too, before accepting a queued gain.
+                        val released = serviceScope.async {
+                            pauseAndReleaseOutput(reason = "audio focus $focusState")
+                        }.await()
+                        if (audiophilePlayer.focusPhase.value == Phase.WAITING) {
+                            val paused = released && withTimeoutOrNull(OUTPUT_RELEASE_TIMEOUT_MS) {
+                                audioEngineManager.state.first {
+                                    it != EnginePlaybackState.PLAYING && it != EnginePlaybackState.LOADING
+                                }
+                            }?.isFocusPause() == true
+                            if (!paused) audiophilePlayer.finishFocusInterruption()
+                        }
                     }
                 }
             }
             .launchIn(serviceScope)
     }
 
+    // A full sink rebuild could otherwise claim a DAC connected during the interruption.
+    private fun hasUsbAudioDevice(): Boolean =
+        runCatching { usbDeviceScanner.scanAudioDevices().isNotEmpty() }.getOrDefault(true)
+
+    private fun EnginePlaybackState.isFocusPause(): Boolean =
+        this == EnginePlaybackState.PAUSED || this == EnginePlaybackState.READY
+
     /** Abandons the exact focus request associated with the playback interval. */
     private fun stopAudioFocusObservation() {
+        observedEngine = null
+        audiophilePlayer.finishFocusInterruption()
         audioFocusJob?.cancel()
         audioFocusJob = null
     }
@@ -223,6 +282,7 @@ class AudioPlaybackService : MediaSessionService() {
                 }
 
                 return serviceScope.future {
+                    audiophilePlayer.finishFocusInterruption()
                     val released = pauseAndReleaseOutput(reason = "explicit release command")
                     SessionResult(
                         if (released) {
@@ -298,6 +358,7 @@ class AudioPlaybackService : MediaSessionService() {
         }
         if (taskRemovalInProgress) return
         taskRemovalInProgress = true
+        stopAudioFocusObservation()
         serviceScope.launch {
             // Wait for the DAC release before asking Android to destroy the
             // service. session.player.release() itself is asynchronous and is
@@ -317,6 +378,7 @@ class AudioPlaybackService : MediaSessionService() {
      * events where Android still delivers service destruction.
      */
     override fun onDestroy() {
+        stopAudioFocusObservation()
         serviceJob.cancel()
 
         mediaSession?.let { session ->

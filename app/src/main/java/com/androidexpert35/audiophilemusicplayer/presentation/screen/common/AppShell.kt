@@ -1,5 +1,8 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.screen.common
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,6 +49,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.comp
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileBlack
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileOnSurface
+import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEffect
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiEvent
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.shell.AppShellUiModel
@@ -69,12 +76,16 @@ import kotlinx.coroutines.launch
  * that were always live underneath it.
  *
  * @param showShellChrome Whether to render the mini-player and bottom nav (hidden on onboarding).
+ * @param miniPlayerModifier Gesture of the mini player row (swipe up to open the player).
+ * @param miniCoverModifier Marks the mini player cover that travels to the player.
  * @param viewModel Shell-scoped ViewModel observing playback state and route.
  * @param content The screen content slot (typically the navigation host).
  */
 @Composable
 fun AppShell(
     showShellChrome: Boolean = true,
+    miniPlayerModifier: Modifier = Modifier,
+    miniCoverModifier: Modifier = Modifier,
     viewModel: AppShellViewModel = hiltViewModel(),
     content: @Composable () -> Unit
 ) {
@@ -105,6 +116,8 @@ fun AppShell(
             showShellChrome = showShellChrome,
             snackbarHostState = snackbarHostState,
             onEvent = viewModel::onEvent,
+            miniPlayerModifier = miniPlayerModifier,
+            miniCoverModifier = miniCoverModifier,
             content = content
         )
     }
@@ -123,6 +136,8 @@ fun AppShell(
  * @param showShellChrome Whether the bottom panel is visible.
  * @param snackbarHostState Host for transient error messages.
  * @param onEvent Callback emitting shell user intents.
+ * @param miniPlayerModifier Gesture of the mini player row.
+ * @param miniCoverModifier Marks the cover inside the mini player.
  * @param content The screen content slot.
  */
 @Composable
@@ -131,6 +146,8 @@ private fun AppShellContent(
     showShellChrome: Boolean,
     snackbarHostState: SnackbarHostState,
     onEvent: (AppShellUiEvent) -> Unit,
+    miniPlayerModifier: Modifier = Modifier,
+    miniCoverModifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
@@ -158,12 +175,30 @@ private fun AppShellContent(
                     route.startsWith(AppRoutes.AlbumOverview.routeDefinition.baseRoute) ||
                         route.startsWith(AppRoutes.ArtistDescription.routeDefinition.baseRoute)
                 } == true
-                if (showShellChrome && !isOverview) {
-                    AppViewport(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
-                        val height = if (model.currentRoute in AppRoutes.settingsRoutes)
-                            ShellEditorialTokens.SettingsFadeHeight else ShellEditorialTokens.FadeHeight
+                // Follows the page slide instead of popping in the middle of it.
+                val fade = tween<Float>(MotionTokens.PageSlideDuration)
+                val fadeAlpha by animateFloatAsState(
+                    if (showShellChrome && !isOverview) 1f else 0f, fade, label = "ShellFadeAlpha"
+                )
+                val isFadeVisible by remember { derivedStateOf { fadeAlpha > 0f } }
+                if (isFadeVisible) {
+                    AppViewport(
+                        Modifier.fillMaxWidth().align(Alignment.BottomCenter).graphicsLayer { alpha = fadeAlpha }
+                    ) {
+                        val height = animateDpAsState(
+                            if (model.currentRoute in AppRoutes.settingsRoutes) ShellEditorialTokens.SettingsFadeHeight
+                            else ShellEditorialTokens.FadeHeight,
+                            tween(MotionTokens.PageSlideDuration), label = "ShellFadeHeight"
+                        )
                         Box(
-                            Modifier.fillMaxWidth().height(height).background(
+                            Modifier.fillMaxWidth().layout { measurable, constraints ->
+                                // Read here so the animation measures without recomposing.
+                                val heightPx = height.value.roundToPx()
+                                val placeable = measurable.measure(
+                                    constraints.copy(minHeight = heightPx, maxHeight = heightPx)
+                                )
+                                layout(placeable.width, heightPx) { placeable.place(0, 0) }
+                            }.background(
                                 Brush.verticalGradient(
                                     0f to AudiophileBlack.copy(alpha = 0f),
                                     0.55f to AudiophileBlack.copy(alpha = 0.85f),
@@ -183,6 +218,8 @@ private fun AppShellContent(
                 onSkipNextClick = onSkipNextClick,
                 onMiniPlayerClick = onMiniPlayerClick,
                 onDestinationSelected = onDestinationSelected,
+                miniPlayerModifier = miniPlayerModifier,
+                miniCoverModifier = miniCoverModifier,
                 onHeightChanged = { if (panelHeightPx != it) panelHeightPx = it },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

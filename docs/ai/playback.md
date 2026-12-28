@@ -23,11 +23,16 @@ manager, telemetry, and factories.
 - ❌ Never run MediaStore scans on the main thread from the service.
 - ❌ Never leak `Player`/`MediaSession` into Domain or Presentation.
 
-`BecomingNoisyReceiver` pauses on a physical output disconnect. While playback is
-actively producing audio, `AudioFocusController` owns one callbackFlow-scoped media
-focus request. Any denied, transient, duck, or permanent loss pauses playback and
-waits for the same output-release operation used by explicit user controls. Focus gain
-never auto-resumes or silently reclaims the DAC. Session restore is handled by
+`BecomingNoisyReceiver` pauses on a physical output disconnect. Both engines use
+one service-owned `AudioFocusController` request scoped to a callbackFlow. Loss
+and denial pause playback and await the same output release as explicit controls.
+On transient loss (including duck), Standard and Audiophile AudioTrack retain
+the request and signal temporary Media3 suppression. Gain resumes only after a
+successful pause. Pause, stop, track replacement, disconnect, explicit release,
+engine change, permanent loss and teardown cancel recovery. Raw USB and unknown
+Audiophile routes require explicit Play. An attached USB audio device also
+blocks Audiophile recovery at gain. The audio thread enforces platform-only
+routing throughout that synchronous reload even if a DAC appears mid-load. Session restore is handled by
 `PlaybackControllerSessionRestorer` + `PlaybackPersistenceRepository`.
 The listener may disable that restore through the **Clear queue when closing the app**
 setting: task removal from Recents removes every Media3 item except the current one and

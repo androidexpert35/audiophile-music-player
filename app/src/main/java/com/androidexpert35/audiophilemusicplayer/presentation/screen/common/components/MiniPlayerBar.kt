@@ -56,6 +56,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.HiResGold
  * @param onSkipNextClick Advances to the next track.
  * @param onMiniPlayerClick Opens the full player.
  * @param modifier Modifier for the row.
+ * @param coverModifier Goes first on the cover, which travels to the full player.
  */
 @Composable
 fun MiniPlayerBar(
@@ -65,6 +66,7 @@ fun MiniPlayerBar(
     onSkipNextClick: () -> Unit,
     onMiniPlayerClick: () -> Unit,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     val tokens = ShellEditorialTokens
     val context = LocalContext.current
@@ -94,7 +96,7 @@ fun MiniPlayerBar(
             model = imageRequest,
             contentDescription = stringResource(R.string.cd_album_art, track.albumTitle),
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(tokens.Cover).clip(RoundedCornerShape(tokens.CoverCorner)),
+            modifier = coverModifier.size(tokens.Cover).clip(RoundedCornerShape(tokens.CoverCorner)),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.SubtitleGap)) {
             Text(

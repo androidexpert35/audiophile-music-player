@@ -86,7 +86,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.player.P
  *   gains a "Verifica qualità" row that opens the quality sheet.
  * @param equalizerState State shown in the "Equalizer" row, which is always there. Called only
  *   while the menu is open, like [artistImages].
- * @param onOpenEqualizer Shows the equalizer in place of the player.
+ * @param onOpenEqualizer Shows the equalizer above the player.
  */
 @Composable
 internal fun PlayerHeader(

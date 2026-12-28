@@ -297,6 +297,17 @@ class AudioEngineManager @Inject constructor(
         }
     }
 
+    /** Resume only the platform path after a transient interruption. */
+    internal fun resumeAfterFocusGain() {
+        withCommandLock {
+            playWhenReadyIntent = true
+            when (val engine = active) {
+                is AudiophileEngine -> engine.resumeAfterFocusGain()
+                else -> engine.play()
+            }
+        }
+    }
+
     override fun pause() {
         withCommandLock {
             playWhenReadyIntent = false

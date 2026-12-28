@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioEngineManager
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.AudioPlayerEngine
 import com.androidexpert35.audiophilemusicplayer.data.playback.engine.EnginePlaybackState
+import com.androidexpert35.audiophilemusicplayer.data.playback.focus.AudioFocusRecovery
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import javax.inject.Inject
@@ -84,7 +85,29 @@ class AudiophileSimpleBasePlayer @Inject constructor(
     private var originalPlaylist: List<QueueEntry> = emptyList()
 
     private var currentMediaItemIndex: Int = 0
-    private var playWhenReady: Boolean = false
+    private val focusRecovery = AudioFocusRecovery()
+
+    /** Keeps the service listening for gain while the listener still wants playback. */
+    internal val focusPhase = focusRecovery.phase
+
+    /** Stop retaining focus for recovery once the engine confirms playback. */
+    internal fun confirmFocusResume() {
+        if (focusPhase.value == AudioFocusRecovery.Phase.RESUMING) focusRecovery.command(true)
+    }
+
+    /** Preserve Play only for recoverable losses, even when Standard pauses at position zero. */
+    internal fun interruptForFocus(recoverable: Boolean) {
+        focusRecovery.interrupt(recoverable)
+        invalidateState()
+    }
+
+    /** Resolve an outstanding interruption once, on the application thread. */
+    internal fun finishFocusInterruption(resume: Boolean = false) {
+        if (focusPhase.value == AudioFocusRecovery.Phase.NONE) return
+        if (focusRecovery.finish(resume)) engine.resumeAfterFocusGain()
+        invalidateState()
+    }
+
     private var repeatMode: Int = REPEAT_MODE_OFF
     private var shuffleModeEnabled: Boolean = false
     private var pendingSeekPositionMs: Long = NO_PENDING_SEEK_POSITION_MS
@@ -115,11 +138,11 @@ class AudiophileSimpleBasePlayer @Inject constructor(
                     // "playing" intent, which turned the app's resume() into a
                     // no-op after every background auto-advance failure.
                     val engineState = engine.state.value
-                    if (engineState == EnginePlaybackState.PAUSED ||
+                    if ((engineState == EnginePlaybackState.PAUSED && focusPhase.value == AudioFocusRecovery.Phase.NONE) ||
                         engineState == EnginePlaybackState.ENDED ||
                         engineState == EnginePlaybackState.ERROR
                     ) {
-                        playWhenReady = false
+                        focusRecovery.command(false)
                     }
                     clearPendingSeekIfSettled()
                     invalidateState()
@@ -205,7 +228,13 @@ class AudiophileSimpleBasePlayer @Inject constructor(
             .setContentPositionMs { resolvedContentPositionMs }
             .setContentBufferedPositionMs { resolvedContentPositionMs }
             .setPlaybackState(mediaState)
-            .setPlayWhenReady(playWhenReady, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            .setPlayWhenReady(focusRecovery.playWhenReady, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            .setPlaybackSuppressionReason(
+                if (focusPhase.value == AudioFocusRecovery.Phase.WAITING) {
+                    PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+                }
+                else PLAYBACK_SUPPRESSION_REASON_NONE
+            )
             .setRepeatMode(repeatMode)
             .setShuffleModeEnabled(shuffleModeEnabled)
             .apply {
@@ -252,13 +281,14 @@ class AudiophileSimpleBasePlayer @Inject constructor(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<*> {
+        finishFocusInterruption()
         originalPlaylist = mediaItems.map(::toQueueEntry)
         playlist = originalPlaylist.toMutableList()
         currentMediaItemIndex = startIndex.coerceIn(0, max(0, playlist.lastIndex))
         if (shuffleModeEnabled) shuffleUpcomingItems()
         clearPendingSeek()
         val startPos = if (startPositionMs == C_TIME_UNSET) 0L else startPositionMs.coerceAtLeast(0L)
-        loadCurrent(startPos, autoPlay = playWhenReady)
+        loadCurrent(startPos, autoPlay = focusRecovery.playWhenReady)
         return Futures.immediateVoidFuture()
     }
 
@@ -298,6 +328,7 @@ class AudiophileSimpleBasePlayer @Inject constructor(
 
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
         if (fromIndex in 0..playlist.size && toIndex in fromIndex..playlist.size) {
+            if (currentMediaItemIndex in fromIndex until toIndex) finishFocusInterruption()
             val removedItemCount = toIndex - fromIndex
             playlist.subList(fromIndex, toIndex).clear()
             originalPlaylist = playlist.toList()
@@ -318,7 +349,7 @@ class AudiophileSimpleBasePlayer @Inject constructor(
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-        this.playWhenReady = playWhenReady
+        focusRecovery.command(playWhenReady)
         if (playWhenReady) {
             when (engine.state.value) {
                 EnginePlaybackState.IDLE,
@@ -361,8 +392,9 @@ class AudiophileSimpleBasePlayer @Inject constructor(
         pendingSeekMediaItemIndex = target
         pendingSeekPositionMs = startPos
         if (target != currentMediaItemIndex) {
+            finishFocusInterruption()
             currentMediaItemIndex = target
-            loadCurrent(startPos, autoPlay = playWhenReady)
+            loadCurrent(startPos, autoPlay = focusRecovery.playWhenReady)
         } else {
             engine.seekTo(startPos)
         }
@@ -371,6 +403,7 @@ class AudiophileSimpleBasePlayer @Inject constructor(
     }
 
     override fun handleStop(): ListenableFuture<*> {
+        finishFocusInterruption()
         clearPendingSeek()
         preloadedNextMediaItemIndex = null
         engine.stop()
@@ -378,6 +411,7 @@ class AudiophileSimpleBasePlayer @Inject constructor(
     }
 
     override fun handleRelease(): ListenableFuture<*> {
+        finishFocusInterruption()
         clearPendingSeek()
         preloadedNextMediaItemIndex = null
         engine.release()

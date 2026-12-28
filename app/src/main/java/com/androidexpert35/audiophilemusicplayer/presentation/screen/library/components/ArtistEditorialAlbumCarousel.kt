@@ -58,6 +58,8 @@ internal fun ArtistEditorialAlbumCarousel(
                     subtitle = if (isAppearance) album.artistName else
                         album.year.takeIf { it > 0 }?.toString().orEmpty(),
                     onClick = { onAlbumClick(album.id) },
+                    albumId = album.id,
+                    coverArtwork = album.artUri ?: album.remoteArtUrl,
                     coverSize = if (isAppearance) 120.dp else LibraryEditorialTokens.CarouselCoverSize,
                     quality = quality,
                 ) { artworkModifier, _ ->

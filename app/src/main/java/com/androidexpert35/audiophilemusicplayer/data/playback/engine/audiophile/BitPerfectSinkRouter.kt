@@ -32,6 +32,20 @@ internal class BitPerfectSinkRouter @Inject constructor(
     private val dsdCapabilityDetector: DsdCapabilityDetector,
 ) {
 
+    // Confined to the audio thread, just like synchronous tiered session loading.
+    private var platformOnly = false
+
+    /** Prevent a DAC appearing during automatic recovery from being claimed by any loader tier. */
+    internal fun withPlatformOutput(load: () -> Unit) {
+        val previous = platformOnly
+        platformOnly = true
+        try {
+            load()
+        } finally {
+            platformOnly = previous
+        }
+    }
+
     private companion object {
         /** Divisor converting a DSD rate's base sample-rate to its DoP PCM carrier rate. */
         const val DOP_RATE_DIVISOR = 16
@@ -157,6 +171,7 @@ internal class BitPerfectSinkRouter @Inject constructor(
      * @return Ordered candidate list; empty when no bit-perfect path is viable.
      */
     fun buildBitPerfectDsdCandidates(format: AudioFormatInfo): List<DsdPlaybackContext> {
+        if (platformOnly) return emptyList()
         val primary = buildDsdPlaybackContext(format)
         val dopOnly = buildDopOnlyPlaybackContext(format)
         Log.i(
@@ -214,7 +229,9 @@ internal class BitPerfectSinkRouter @Inject constructor(
                     "isLibusbReady=${state.isLibusbReady} sourcePath=${sourcePath != null} " +
                     "sueActive=${sueStage?.isActive == true} eqActive=${eqStage != null}"
             )
-            if (sourcePath != null && state.isLibusbReady) {
+            if (platformOnly) {
+                usbAudioSinkFactory.createPlatformFallback(format)
+            } else if (sourcePath != null && state.isLibusbReady) {
                 if (usesFloatCarrier(sueStage, eqStage)) {
                     // DSP active: Kotlin write loop feeds ring via nativeWriteToRingBuffer.
                     Log.i(
@@ -243,6 +260,7 @@ internal class BitPerfectSinkRouter @Inject constructor(
             }
         }
         else -> {
+            check(!platformOnly) { "Automatic focus recovery cannot reopen a DSD transport" }
             val state = usbAudioSinkFactory.currentUsbDeviceState()
             Log.i(
                 PATH_TAG,
