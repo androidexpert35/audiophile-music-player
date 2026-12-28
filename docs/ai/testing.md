@@ -119,6 +119,10 @@ Prefer `compileDebugKotlin` + a targeted `--tests` run while iterating. The nati
 build is slow; only run a full assemble when the change touches native code or you
 need an APK.
 
+Debug builds install as `com.androidexpert35.audiophilemusicplayer.debug` ("Audiophile Debug"),
+next to the release app and with separate data. Class names keep the original package, so launch with
+`adb shell am start -n com.androidexpert35.audiophilemusicplayer.debug/com.androidexpert35.audiophilemusicplayer.presentation.activity.MainActivity`.
+
 ## Editorial menu geometry
 
 With the `Medium_Phone_API_37.0` emulator running, execute the reference-frame suite:

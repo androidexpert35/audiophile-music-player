@@ -50,6 +50,8 @@ android {
         versionCode = major * 10000 + minor * 100 + patch + 1   // e.g. 2.2.0 → 20201
         versionName = "$major.$minor.$patch"
 
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Bit-perfect native audio pipeline: FFmpeg JNI decoder + AudioTrack sink.
@@ -94,6 +96,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release app, with its own data and launcher name.
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Audiophile Debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
