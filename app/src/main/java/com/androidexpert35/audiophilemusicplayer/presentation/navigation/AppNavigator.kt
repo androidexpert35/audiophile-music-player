@@ -1,6 +1,5 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -32,9 +31,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.overlay.PlayerOverlayManager
@@ -49,10 +46,7 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.moti
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.OverlayMotionState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberOverlayViewModelStoreOwner
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberOverlayViewModels
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.PageMotion
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.PlayerCoverFlightLayer
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.enter
-import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.exit
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberOverlayMotionState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberPlayerCoverFlight
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.equalizer.EqualizerScreen
@@ -249,20 +243,11 @@ private fun AppNavHost(
     SharedTransitionLayout(Modifier.fillMaxSize().background(AudiophileBlack)) {
         val albumCoverFlight = remember(this) { AlbumCoverFlight(this) }
         CompositionLocalProvider(LocalAlbumCoverFlight provides albumCoverFlight) {
-            fun AnimatedContentTransitionScope<NavBackStackEntry>.motion(isBack: Boolean) = PageMotion.between(
-                from = initialState.destination.route,
-                to = targetState.destination.route,
-                isBack = isBack,
-                isCovered = isCovered(),
-            )
-            NavHost(
+            PageNavHost(
                 navController = navController,
                 startDestination = root.startDestination.route,
                 route = root.route,
-                enterTransition = { motion(isBack = false).enter(isBack = false) },
-                exitTransition = { motion(isBack = false).exit(isBack = false) },
-                popEnterTransition = { motion(isBack = true).enter(isBack = true) },
-                popExitTransition = { motion(isBack = true).exit(isBack = true) },
+                isCovered = isCovered,
             ) {
                 appNavigationGraph(navigationManager)
             }

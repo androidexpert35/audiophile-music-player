@@ -330,6 +330,9 @@ One gesture moves one surface, and the direction says where the listener is goin
   shifted page and Back mirrors it, following the finger; tabs and onboarding fade; nothing
   moves while the player covers the pages. Register pages with `page(...)` in
   `AppNavigationGraph`, not CoreUI's `destination(...)`, or covers cannot travel to them.
+- `PageNavHost` sets every transition of `NavHost`, including `predictivePop*`. Navigation 2.10
+  gives the Back gesture its own transitions and shrinks the page when they are left out.
+  `PageBackGestureTest` covers this; run it when Navigation or CoreUI is upgraded.
 - **Layers above the pages** (player, and the equalizer opened from it): each has exactly one
   `OverlayMotionState.hidden`, written by the finger, predictive Back and the settle spring.
   ❌ Never add a second offset or animation to a layer. Read `hidden` only in draw/layout.
