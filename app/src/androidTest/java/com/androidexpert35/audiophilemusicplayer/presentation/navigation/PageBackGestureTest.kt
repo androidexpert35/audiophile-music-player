@@ -52,6 +52,10 @@ class PageBackGestureTest {
         assertTrue("The page must slide to the right", page.positionInRoot.x > 0f)
         assertEquals("The page must not shrink", atRest.top, page.positionInRoot.y, 0.5f)
         assertEquals("The page must keep its height", atRest.height, page.boundsInRoot.height, 0.5f)
+
+        val pageBelow = compose.onNodeWithTag(LIBRARY).fetchSemanticsNode()
+        assertTrue("The page below must come in from the left", pageBelow.positionInRoot.x < 0f)
+        assertEquals("The page below must not be scaled", 0f, pageBelow.positionInRoot.y, 0.5f)
     }
 
     @Test
