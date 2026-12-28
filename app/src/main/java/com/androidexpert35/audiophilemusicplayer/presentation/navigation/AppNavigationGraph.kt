@@ -1,6 +1,11 @@
 package com.androidexpert35.audiophilemusicplayer.presentation.navigation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.LocalPageVisibility
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.AlbumOverviewScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.ArtistDescriptionScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.LibraryFacetTracksScreen
@@ -18,14 +23,14 @@ import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.Se
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.settings.UsbSettingsScreen
 import com.androidexpert35.audiophilemusicplayer.presentation.viewmodel.library.LibraryFacetFilter
 import com.tony.coreui.presentation.navigation.NavigationManager
-import com.tony.coreui.presentation.navigation.graph.destination
+import com.tony.coreui.presentation.navigation.graph.NavigationDestination
 import com.tony.coreui.presentation.navigation.graph.flow
 
 /**
  * Registers every Audiophile destination in a CoreUI-backed graph.
  */
 fun NavGraphBuilder.appNavigationGraph(navigationManager: NavigationManager) {
-    destination(AppRoutes.Onboarding) {
+    page(AppRoutes.Onboarding) {
         OnboardingScreen(
             onNavigateToHome = {
                 navigationManager.navigateAndClearBackStack(
@@ -48,10 +53,10 @@ fun NavGraphBuilder.appNavigationGraph(navigationManager: NavigationManager) {
  */
 fun NavGraphBuilder.mainNavGraph() {
     flow(AppRoutes.MainFlow) {
-        destination(AppRoutes.Library) {
+        page(AppRoutes.Library) {
             LibraryScreen()
         }
-        destination(AppRoutes.LibraryFacetTracks) { backStackEntry ->
+        page(AppRoutes.LibraryFacetTracks) { backStackEntry ->
             val section = AppRoutes.LibraryFacetTracks.routeDefinition.requireArgument(
                 backStackEntry,
                 AppRoutes.facetSection,
@@ -64,55 +69,74 @@ fun NavGraphBuilder.mainNavGraph() {
                 LibraryFacetTracksScreen(filter = filter)
             }
         }
-        destination(AppRoutes.AlbumOverview) { backStackEntry ->
+        page(AppRoutes.AlbumOverview) { backStackEntry ->
             val albumId = AppRoutes.AlbumOverview.routeDefinition.requireArgument(
                 backStackEntry,
                 AppRoutes.albumId
             )
             AlbumOverviewScreen(albumId = albumId)
         }
-        destination(AppRoutes.PlaylistOverview) { backStackEntry ->
+        page(AppRoutes.PlaylistOverview) { backStackEntry ->
             val playlistId = AppRoutes.PlaylistOverview.routeDefinition.requireArgument(
                 backStackEntry,
                 AppRoutes.playlistId
             )
             PlaylistOverviewScreen(playlistId = playlistId)
         }
-        destination(AppRoutes.ArtistDescription) { backStackEntry ->
+        page(AppRoutes.ArtistDescription) { backStackEntry ->
             val artistName = AppRoutes.ArtistDescription.routeDefinition.requireArgument(
                 backStackEntry,
                 AppRoutes.artistName
             )
             ArtistDescriptionScreen(artistName = artistName)
         }
-        destination(AppRoutes.Search) {
+        page(AppRoutes.Search) {
             SearchScreen()
         }
         flow(AppRoutes.SettingsFlow) {
-            destination(AppRoutes.SettingsHub) {
+            page(AppRoutes.SettingsHub) {
                 SettingsScreen()
             }
-            destination(AppRoutes.SettingsAudioEngine) {
+            page(AppRoutes.SettingsAudioEngine) {
                 AudioEngineSettingsScreen()
             }
-            destination(AppRoutes.SettingsEqualizer) {
+            page(AppRoutes.SettingsEqualizer) {
                 EqualizerScreen()
             }
-            destination(AppRoutes.SettingsUsb) {
+            page(AppRoutes.SettingsUsb) {
                 UsbSettingsScreen()
             }
-            destination(AppRoutes.SettingsLibraryFolders) {
+            page(AppRoutes.SettingsLibraryFolders) {
                 LibraryFoldersSettingsScreen()
             }
-            destination(AppRoutes.SettingsLibrarySections) {
+            page(AppRoutes.SettingsLibrarySections) {
                 LibrarySectionsSettingsScreen()
             }
-            destination(AppRoutes.SettingsPlaybackBehavior) {
+            page(AppRoutes.SettingsPlaybackBehavior) {
                 PlaybackBehaviorSettingsScreen()
             }
-            destination(AppRoutes.SettingsAbout) {
+            page(AppRoutes.SettingsAbout) {
                 AboutSettingsScreen()
             }
         }
+    }
+}
+
+/**
+ * Registers a page and tells its content which visibility it animates with, so covers can
+ * travel in and out of it.
+ *
+ * @param destination Typed destination of the page.
+ * @param content Page content.
+ */
+private fun NavGraphBuilder.page(
+    destination: NavigationDestination,
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(
+        route = destination.route,
+        arguments = destination.routeDefinition.navArguments,
+    ) { backStackEntry ->
+        CompositionLocalProvider(LocalPageVisibility provides this) { content(backStackEntry) }
     }
 }

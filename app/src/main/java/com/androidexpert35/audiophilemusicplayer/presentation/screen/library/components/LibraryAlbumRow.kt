@@ -36,6 +36,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.rememberAlbumCoverDeparture
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 
 /**
@@ -74,18 +75,21 @@ internal fun LibraryAlbumRow(
 
     // Editorial restyle: a flat row (no card or elevation) with the design's cover radius
     // and type scale; the content (cover, title, artist, track count, year) is unchanged.
+    val cover = rememberAlbumCoverDeparture(
+        album.id, album.artUri, LibraryEditorialTokens.PlaylistMosaicCorner, onClick
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = LibraryEditorialTokens.PlaylistRowHeight)
             .clip(RoundedCornerShape(LibraryEditorialTokens.TrackRowCorner))
-            .clickable(onClick = onClick)
+            .clickable(onClick = cover.onClick ?: onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(LibraryEditorialTokens.PlaylistRowGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier
+            modifier = cover.modifier
                 .size(LibraryEditorialTokens.PlaylistMosaicSize)
                 .clip(RoundedCornerShape(LibraryEditorialTokens.PlaylistMosaicCorner))
                 .background(MaterialTheme.colorScheme.secondaryContainer),

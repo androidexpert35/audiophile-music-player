@@ -90,6 +90,29 @@ object MotionTokens {
      */
     const val PlayerSnapBackStiffness = 300f
 
+    // ── Page transitions ─────────────────────────────────────────────────────
+
+    /** Slide between a page and the one above it, also the clock of a travelling album cover. */
+    const val PageSlideDuration = 350
+
+    /** Share of the width the lower page moves while the upper one slides over it. */
+    const val PageParallax = 0.25f
+
+    /** Opacity of a page fully covered by another; over the black window it reads as a dim. */
+    const val PageCoveredAlpha = 0.55f
+
+    /** First half of a tab change: the old page fades out alone. */
+    const val PageFadeOutDuration = 80
+
+    /** Second half of a tab change: the new page fades in. */
+    const val PageFadeInDuration = 140
+
+    /** Share of its travel a layer moves while a Back gesture previews its exit. */
+    const val BackPreviewFraction = 0.35f
+
+    /** Darkening of whatever lies under a fully open player or equalizer layer. */
+    const val OverlayScrimAlpha = 0.5f
+
     // ── Swipe-to-dismiss (player overlay and modal sheets) ───────────────────
 
     /**

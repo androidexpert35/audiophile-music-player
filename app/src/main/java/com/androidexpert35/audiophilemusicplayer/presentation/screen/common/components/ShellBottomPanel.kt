@@ -6,6 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,8 @@ import com.kyant.backdrop.Backdrop
  * @param onHeightChanged Reports the panel's measured pixel height so the parent
  *   can keep [com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding]
  *   up to date.
+ * @param miniPlayerModifier Gesture of the mini player row.
+ * @param miniCoverModifier Marks the cover inside the mini player.
  * @param modifier Optional [Modifier] applied to the outermost measuring container.
  */
 @Composable
@@ -66,6 +70,8 @@ internal fun ShellBottomPanel(
     onMiniPlayerClick: () -> Unit,
     onDestinationSelected: (BottomNavDestination) -> Unit,
     onHeightChanged: (Int) -> Unit,
+    miniPlayerModifier: Modifier = Modifier,
+    miniCoverModifier: Modifier = Modifier,
     modifier: Modifier = Modifier
 ) {
     val currentTrack = model.playbackState.currentTrack
@@ -82,8 +88,11 @@ internal fun ShellBottomPanel(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(MotionTokens.DurationShort)),
-            exit = fadeOut(tween(MotionTokens.DurationShort))
+            // Leaves early and returns late in the page slide, sinking like the page's own chrome.
+            enter = fadeIn(tween(MotionTokens.DurationShort, delayMillis = MotionTokens.DurationShort)) +
+                slideInVertically(tween(MotionTokens.PageSlideDuration, easing = MotionTokens.EasingStandard)) { it / 4 },
+            exit = fadeOut(tween(MotionTokens.DurationShort)) +
+                slideOutVertically(tween(MotionTokens.PageSlideDuration, easing = MotionTokens.EasingStandard)) { it / 4 }
         ) {
             AppViewport(useSystemFontScale = false) {
                 val tokens = ShellEditorialTokens
@@ -121,6 +130,8 @@ internal fun ShellBottomPanel(
                                         onPlayPauseClick = onPlayPauseClick,
                                         onSkipNextClick = onSkipNextClick,
                                         onMiniPlayerClick = onMiniPlayerClick,
+                                        modifier = miniPlayerModifier,
+                                        coverModifier = miniCoverModifier,
                                     )
                                     Box(Modifier.height(tokens.RowGap))
                                 }

@@ -37,6 +37,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.library.PlaylistKi
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.LocalShellBottomPadding
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.AppViewport
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.components.rememberTrackReorderState
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.LocalPagesCovered
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.DeletePlaylistDialog
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.LibraryEmptyState
 import com.androidexpert35.audiophilemusicplayer.presentation.screen.library.components.PlaylistDetailActionRow
@@ -135,7 +136,7 @@ private fun PlaylistOverviewContent(
         onEvent(PlaylistOverviewUiEvent.CloseSearch)
     }
 
-    BackHandler(enabled = isSearchActive, onBack = closeSearch)
+    BackHandler(enabled = isSearchActive && !LocalPagesCovered.current, onBack = closeSearch)
 
     Box(
         modifier = Modifier

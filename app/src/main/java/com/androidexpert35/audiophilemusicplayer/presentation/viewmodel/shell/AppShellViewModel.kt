@@ -74,16 +74,13 @@ class AppShellViewModel @Inject constructor(
     private var transportJob: Job? = null
 
     /**
-     * Authoritative source of truth for the player overlay visibility.
+     * Authoritative source of truth for the layers above the pages.
      *
      * Kept as a [MutableStateFlow] (not inside [AppShellUiModel] directly) so
      * it can be combined with domain flows without losing its value on every
      * playback or route emission.
      */
-    private val _isPlayerOpen = MutableStateFlow(false)
-
-    /** True while the equalizer covers the player that opened it. */
-    private var returnsToPlayer = false
+    private val overlay = MutableStateFlow(ShellOverlay.None)
 
     /**
      * Single shared subscription to the playback engine state.
@@ -107,16 +104,18 @@ class AppShellViewModel @Inject constructor(
             is AppShellUiEvent.SkipNext -> executePlaybackCommand { skipNextUseCase() }
             // Open the full-screen overlay; no navigation — the player is an overlay
             // above the NavHost so the library stays in composition behind it.
-            is AppShellUiEvent.MiniPlayerClicked -> _isPlayerOpen.value = true
-            is AppShellUiEvent.ClosePlayer -> dismissPlayer()
+            is AppShellUiEvent.MiniPlayerClicked -> openPlayer()
+            is AppShellUiEvent.ClosePlayer -> overlay.value = ShellOverlay.None
             is AppShellUiEvent.OpenEqualizerFromPlayer -> openEqualizerFromPlayer()
+            is AppShellUiEvent.CloseEqualizerOverPlayer ->
+                overlay.compareAndSet(ShellOverlay.PlayerAndEqualizer, ShellOverlay.Player)
             is AppShellUiEvent.BottomNavDestinationSelected -> {
                 // Player-flagged destinations open the now-playing overlay instead of
                 // navigating; all other destinations use standard route navigation.
                 // Tapping the tab that is already open is reported to its screen instead of
                 // navigating again (the Search page answers by opening the keyboard).
                 if (event.destination.isPlayerDestination) {
-                    _isPlayerOpen.value = true
+                    openPlayer()
                 } else if (navigationManager.currentRoute.value == event.destination.route) {
                     emitEffect(AppShellUiEffect.DestinationReselected(event.destination))
                 } else {
@@ -142,17 +141,12 @@ class AppShellViewModel @Inject constructor(
     private fun observeShellState() {
         // Auto-close the overlay whenever the nav back-stack changes so that
         // navigating to Album / Artist from within the player dismisses it cleanly.
-        // Leaving an equalizer that was opened from the player returns to the player.
         // A recreated activity reports no route before restoring the same one: that is not
-        // a navigation, so it must neither close the player nor forget where to return.
+        // a navigation, so it must not close the player.
         navigationManager.currentRoute
             .filterNotNull()
             .distinctUntilChanged()
-            .onEach { route ->
-                val isOnEqualizer = route == AppRoutes.SettingsEqualizer.route
-                _isPlayerOpen.value = returnsToPlayer && !isOnEqualizer
-                if (!isOnEqualizer) returnsToPlayer = false
-            }
+            .onEach { overlay.value = ShellOverlay.None }
             .launchIn(viewModelScope)
 
         // Count only tracks that genuinely reach PLAYING. A restored paused item or
@@ -180,36 +174,38 @@ class AppShellViewModel @Inject constructor(
                     old.durationMs == new.durationMs
             },
             navigationManager.currentRoute,
-            _isPlayerOpen
-        ) { playbackState, route, isPlayerOpen ->
+            overlay
+        ) { playbackState, route, overlay ->
             AppShellUiModel(
                 playbackState = playbackState,
                 currentRoute = route,
-                isPlayerOpen = isPlayerOpen
+                isPlayerOpen = overlay != ShellOverlay.None,
+                isEqualizerOverPlayer = overlay == ShellOverlay.PlayerAndEqualizer
             )
         }
             .onEach { model -> updateUiData(model) }
             .launchIn(viewModelScope)
     }
 
-    /** Closes the player for good: a player the listener dismissed must not come back by itself. */
-    private fun dismissPlayer() {
-        returnsToPlayer = false
-        _isPlayerOpen.value = false
+    /** Opens the player, leaving an equalizer already above it in place. */
+    private fun openPlayer() {
+        overlay.compareAndSet(ShellOverlay.None, ShellOverlay.Player)
     }
 
     /**
-     * Shows the equalizer in place of the player. When the player was opened on top of the
-     * equalizer, closing the player is enough: the equalizer is already behind it.
+     * Shows the equalizer above the player, which stays where it is. When the player was opened
+     * on top of the equalizer page, closing the player is enough: the page is already behind it.
      */
     private fun openEqualizerFromPlayer() {
-        if (navigationManager.currentRoute.value == AppRoutes.SettingsEqualizer.route) {
-            dismissPlayer()
+        overlay.value = if (navigationManager.currentRoute.value == AppRoutes.SettingsEqualizer.route) {
+            ShellOverlay.None
         } else {
-            returnsToPlayer = true
-            navigateToRoute(AppRoutes.SettingsEqualizer.route)
+            ShellOverlay.PlayerAndEqualizer
         }
     }
+
+    /** Layers above the pages, from none to the deepest stack. */
+    private enum class ShellOverlay { None, Player, PlayerAndEqualizer }
 
     /**
      * Toggles between play and pause based on the current playback status.

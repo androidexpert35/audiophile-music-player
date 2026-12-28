@@ -312,14 +312,35 @@ scaled density and the snackbar remains in the original density, outside the vie
 
 - ViewModels navigate **only** via `NavigationManager` (from `BaseViewModel`):
   `navigateToRoute`, `navigateUp`, `popBackStack`, `navigateAndClearBackstackTo`.
-- `CoreUiNavigator` bridges `NavigationCommand`s to the `NavController`; the outer
-  `AppNavigator` retains ownership of the app shell and persistent player layer.
+- CoreUI's `NavigationCommandBridge` turns `NavigationCommand`s into `NavController` calls. The
+  app hosts its own `NavHost` in `AppNavigator` because `CoreUiNavigator` cannot customise page
+  transitions; `AppNavigator` retains ownership of the app shell and persistent player layer.
 - Routes and arguments are defined with CoreUI typed primitives in `AppRoutes`.
 - ⚠️ **The player is an overlay, not a nav destination.** Library, Search, and
   `MainActivity` request it through `PlayerOverlayManager`; never synthesize a player
   route or mutate the navigation back stack.
 - ❌ Never touch `NavController` from a ViewModel or call `navController.navigate()`
   from arbitrary composables.
+
+### Motion system (`screen/common/motion/`)
+
+One gesture moves one surface, and the direction says where the listener is going.
+
+- **Pages** (`PageMotion`): going deeper slides in from the right over a dimmed, slightly
+  shifted page and Back mirrors it, following the finger; tabs and onboarding fade; nothing
+  moves while the player covers the pages. Register pages with `page(...)` in
+  `AppNavigationGraph`, not CoreUI's `destination(...)`, or covers cannot travel to them.
+- **Layers above the pages** (player, and the equalizer opened from it): each has exactly one
+  `OverlayMotionState.hidden`, written by the finger, predictive Back and the settle spring.
+  ❌ Never add a second offset or animation to a layer. Read `hidden` only in draw/layout.
+- **Album covers** (`AlbumCoverFlight`): a cover that opens an album uses
+  `rememberAlbumCoverDeparture`; only the touched one becomes a shared element. The album hero
+  is drawn before the album loads so the cover has a place to land.
+- **Player cover** (`PlayerCoverFlight`): a transformed copy follows the player's position
+  between the mini player and the full player; the two resting covers hide meanwhile.
+- An overlay registers its Back handler only while open, so it wins over the page below.
+  A page with its own `BackHandler` also disables it while `LocalPagesCovered` is true.
+- An overlay with ViewModels of its own keeps them in `OverlayViewModels`, cleared on close.
 
 ### Launch graph gate (startup cost)
 
@@ -481,8 +502,8 @@ in immediately.
   `Type`); use them instead of magic values.
 - **Sheet motion.** The player overlay and every modal sheet (queue, lyrics, audio details)
   share one calm, no-bounce slide spring (`MotionTokens.PlayerSlideStiffness`).
-  `PlayerBottomSheet` lets the overlay's `translationY` spring in `AppNavigator` alone carry
-  a dismissed sheet away (never a second spring on the drag offset) and dismisses only on a
+  `PlayerBottomSheet` drives the player's single `OverlayMotionState` (see Motion system),
+  keeps the finger's speed on release and dismisses only on a
   deliberate flick (`MotionTokens.SwipeDismissVelocityThreshold`) or a drag past
   `MotionTokens.SwipeDismissDistanceFraction` of the screen; a short drag settles back with
   `PlayerSnapBackStiffness`. Modal sheets use `SmoothModalBottomSheet`
@@ -527,7 +548,8 @@ every measurement lives in `PlayerLayoutTokens`. Everything sits directly on
   resolved through `GetArtistImageUseCase` and kept out of `PlayerUiModel`), Quality check
   (lossless PCM files only) and Equalizer (always there; its state comes from
   `PlayerViewModel.equalizerFlow`). Equalizer goes through `AppShellUiEvent.OpenEqualizerFromPlayer`:
-  the shell closes the overlay, opens the route and reopens the player when that route is left.
+  the shell shows `EqualizerScreen` as a layer above the player, which stays open underneath
+  (`AppShellUiModel.isEqualizerOverPlayer`). From Settings the equalizer is an ordinary page.
 - `PlayerArtworkCarousel` (swipe to skip, tap for the album). It is the only flexible
   element: a square that takes the leftover height, so short screens and large font
   scales shrink the artwork before any text or control. Spare height opens above the

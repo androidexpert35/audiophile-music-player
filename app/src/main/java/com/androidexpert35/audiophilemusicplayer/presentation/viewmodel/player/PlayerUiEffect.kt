@@ -20,4 +20,7 @@ sealed interface PlayerUiEffect {
      * @property track The newly active track.
      */
     data class TrackChanged(val track: Track) : PlayerUiEffect
+
+    /** A page was opened from the player, which must leave to reveal it. */
+    data object LeftForPage : PlayerUiEffect
 }

@@ -31,11 +31,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.androidexpert35.audiophilemusicplayer.R
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Album
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.AlbumCoverOrigin
+import com.androidexpert35.audiophilemusicplayer.presentation.screen.common.motion.albumCoverInFlight
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileArtworkHairline
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.AudiophileMusicPlayerTheme
 import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
@@ -43,20 +46,34 @@ import com.androidexpert35.audiophilemusicplayer.presentation.theme.MotionTokens
 /**
  * Center the album artwork and present the release and artist in the Editorial hierarchy.
  *
- * @param album Album displayed by the screen.
+ * The cover is drawn from the first frame, before the album is loaded, so the one the listener
+ * touched has a place to land.
+ *
+ * @param album Album displayed by the screen, or `null` while it loads.
+ * @param arrival Cover that opened this page and travels to the hero, when there is one.
  * @param onArtistClick Opens the corresponding artist.
  * @param modifier Optional modifier for the hero.
  */
 @Composable
 internal fun AlbumEditorialHero(
-    album: Album,
+    album: Album?,
+    arrival: AlbumCoverOrigin?,
     onArtistClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val artwork = album.remoteArtUrl ?: album.artUri
+    val artwork = album?.let { it.remoteArtUrl ?: it.artUri } ?: arrival?.artwork
     val request = remember(context, artwork) {
-        ImageRequest.Builder(context).data(artwork).crossfade(MotionTokens.DurationMedium).build()
+        // The smaller copy already on screen stands in while the full size is decoded.
+        val shown = artwork?.let { source ->
+            SingletonImageLoader.get(context).memoryCache?.let { cache ->
+                val key = source.toString()
+                // Coil may append "-<last modified>" to the source of a local file.
+                cache.keys.firstOrNull { it.key == key || it.key.startsWith("$key-") }
+            }
+        }
+        ImageRequest.Builder(context).data(artwork).placeholderMemoryCacheKey(shown)
+            .crossfade(if (shown == null) MotionTokens.DurationMedium else 0).build()
     }
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -64,7 +81,7 @@ internal fun AlbumEditorialHero(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.size(240.dp).shadow(24.dp, shape)
+            modifier = Modifier.albumCoverInFlight(arrival?.key, 18.dp).size(240.dp).shadow(24.dp, shape)
                 .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(1.dp, AudiophileArtworkHairline, shape),
             contentAlignment = Alignment.Center,
@@ -77,11 +94,12 @@ internal fun AlbumEditorialHero(
             )
             AsyncImage(
                 model = request,
-                contentDescription = stringResource(R.string.cd_album_art, album.title),
+                contentDescription = album?.let { stringResource(R.string.cd_album_art, it.title) },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        if (album == null) return@Column
         Spacer(Modifier.height(22.dp))
         Text(
             text = if (album.year > 0) stringResource(R.string.album_editorial_year, album.year)
@@ -117,6 +135,6 @@ internal fun AlbumEditorialHero(
 @Composable
 private fun AlbumEditorialHeroPreview() {
     AudiophileMusicPlayerTheme {
-        AlbumEditorialHero(Album(id = 1L, title = "Night Sessions", artistName = "Aria Lenz", artUri = null, trackCount = 9, year = 2024), {})
+        AlbumEditorialHero(Album(id = 1L, title = "Night Sessions", artistName = "Aria Lenz", artUri = null, trackCount = 9, year = 2024), arrival = null, onArtistClick = {})
     }
 }

@@ -295,12 +295,12 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Dismisses the player sheet first so contextual destinations replace it instead
-     * of stacking behind the modal player dialog in the back stack.
+     * Opens a page under the player, then lets the player leave to reveal it. The player is an
+     * overlay, so the page the listener came from stays in the back stack.
      */
     private fun navigateAwayFromPlayer(route: String) {
-        popBackStack()
         navigateToRoute(route)
+        emitEffect(PlayerUiEffect.LeftForPage)
     }
 
     /**

@@ -15,11 +15,14 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackS
  *   correct bottom-nav item and to decide mini-player visibility.
  * @property isPlayerOpen Whether the full-screen now-playing overlay is visible.
  *   Managed exclusively by the shell ViewModel — never driven by navigation.
+ * @property isEqualizerOverPlayer Whether the equalizer opened from the player covers it; the
+ *   player stays open underneath.
  */
 @Immutable
 data class AppShellUiModel(
     val playbackState: PlaybackState = PlaybackState.IDLE,
     val currentRoute: String? = null,
-    val isPlayerOpen: Boolean = false
+    val isPlayerOpen: Boolean = false,
+    val isEqualizerOverPlayer: Boolean = false
 )
 
