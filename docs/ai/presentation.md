@@ -341,6 +341,8 @@ One gesture moves one surface, and the direction says where the listener is goin
 - An overlay registers its Back handler only while open, so it wins over the page below.
   A page with its own `BackHandler` also disables it while `LocalPagesCovered` is true.
 - An overlay with ViewModels of its own keeps them in `OverlayViewModels`, cleared on close.
+- `app/src/main/baseline-prof.txt` precompiles the UI code, so the first opening of a page does not
+  stutter. Measure smoothness on a release build: debug builds are slower by design.
 
 ### Launch graph gate (startup cost)
 
