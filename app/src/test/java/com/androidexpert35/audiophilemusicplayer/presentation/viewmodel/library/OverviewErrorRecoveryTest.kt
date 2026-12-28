@@ -8,6 +8,8 @@ import com.androidexpert35.audiophilemusicplayer.domain.model.audio.AudioFormat
 import com.androidexpert35.audiophilemusicplayer.domain.model.playback.PlaybackState
 import com.androidexpert35.audiophilemusicplayer.domain.model.track.Track
 import com.androidexpert35.audiophilemusicplayer.domain.model.common.LibraryResourceError
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.Playlist
+import com.androidexpert35.audiophilemusicplayer.domain.model.library.PlaylistKind
 import com.androidexpert35.audiophilemusicplayer.domain.repository.SessionDiagnosticsRepository
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetAlbumsUseCase
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.GetArtistImageUseCase
@@ -27,6 +29,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -69,12 +72,19 @@ class OverviewErrorRecoveryTest {
         dateAdded = 0L
     )
 
+    private val playlist = Playlist(
+        id = "road-trip.m3u",
+        name = "Road Trip",
+        trackUris = listOf(track.uri),
+        kind = PlaylistKind.STANDARD
+    )
+
     @Before
     fun stubSources() {
         mockkObject(CoreUiStringProvider)
         every { CoreUiStringProvider.get(any()) } returns "Unknown"
         every { observePlaybackStateUseCase.invoke() } returns flowOf(PlaybackState.IDLE)
-        every { observePlaylistsUseCase.invoke() } returns flowOf(emptyList())
+        every { observePlaylistsUseCase.invoke() } returns flowOf(listOf(playlist))
         every { observeMostPlayedTracksUseCase.invoke(any(), any()) } returns flowOf(listOf(track))
         coEvery { getAlbumsUseCase.invoke() } returns Resource.Success(emptyList())
         coEvery { getArtistImageUseCase.invoke(ARTIST) } returns Resource.Success(IMAGE_URL)
@@ -125,6 +135,7 @@ class OverviewErrorRecoveryTest {
         val failed = viewModel.uiState.value
         assertEquals(UIStatus.ERROR, failed.status)
         assertNotNull(failed.error)
+        verify { diagnostics.record(LibraryResourceError.STORAGE_UNAVAILABLE) }
 
         requireNotNull(failed.error?.retryAction).invoke()
         advanceUntilIdle()
@@ -145,7 +156,7 @@ class OverviewErrorRecoveryTest {
     fun `given playlist load fails when retried then the playlist is published`() = runTest {
         val viewModel = playlistViewModel()
 
-        viewModel.onEvent(PlaylistOverviewUiEvent.Initialize("road-trip.m3u"))
+        viewModel.onEvent(PlaylistOverviewUiEvent.Initialize(playlist.id))
         advanceUntilIdle()
 
         val failed = viewModel.uiState.value
@@ -156,6 +167,7 @@ class OverviewErrorRecoveryTest {
 
         assertEquals(UIStatus.SUCCESS, viewModel.uiState.value.status)
         assertNull(viewModel.uiState.value.error)
+        assertEquals(listOf(track), viewModel.uiState.value.data?.tracks)
         coVerify(exactly = 2) { getTracksUseCase.invoke() }
     }
 

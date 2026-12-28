@@ -43,6 +43,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -225,9 +226,15 @@ class LibraryViewModelTest {
         val statuses = mutableListOf<UIStatus>()
         backgroundScope.launch { viewModel.uiState.collect { statuses += it.status } }
         var calls = 0
+        var firstCancelled = false
         coEvery { getTracksUseCase.invoke() } coAnswers {
             if (++calls == 1) {
-                delay(500)
+                try {
+                    delay(500)
+                } catch (cancelled: CancellationException) {
+                    firstCancelled = true
+                    throw cancelled
+                }
                 Resource.Error(LibraryResourceError.SCAN_FAILED)
             } else {
                 delay(100)
@@ -241,6 +248,7 @@ class LibraryViewModelTest {
         advanceUntilIdle()
 
         assertEquals(2, calls)
+        assertTrue(firstCancelled)
         assertEquals(newTracks, viewModel.uiState.value.data?.tracks)
         assertEquals(UIStatus.SUCCESS, viewModel.uiState.value.status)
         assertTrue(UIStatus.ERROR !in statuses)
