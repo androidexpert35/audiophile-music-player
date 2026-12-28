@@ -28,12 +28,12 @@ Library baseline:
 
 | Setting | Value |
 |---------|-------|
-| Maven coordinate | `com.tony.coreui:coreui:1.0.5` |
+| Maven coordinate | `com.tony.coreui:coreui:1.1.0` |
 | Package | `com.tony.coreui` |
-| Target/compile SDK | 36 |
+| Compile SDK | 37.2 |
 | Minimum SDK | 29 |
-| Kotlin | 2.3.20 |
-| Compose BOM | 2026.03.01 |
+| Kotlin | 2.4.21 |
+| Compose BOM | 2026.12.00 |
 | Mandatory DI framework | None |
 
 Audiophile consumes the library from GitHub Packages. Repository credentials must stay
@@ -316,6 +316,24 @@ private fun loadAlbum(id: Long) {
 }
 ```
 
+Calls without an `operationKey` share one slot: when they overlap, all of them run but
+**only the latest publishes its result**. Give each independent operation of a screen its
+own key, as `LibraryViewModel` does, or one result is silently lost:
+
+```kotlin
+launchUiStateUpdate(operationKey = "tracks", dataFetchBlock = { ... }, processSuccess = { ... })
+```
+
+A keyed call cancels the previous one with the same key. Pass
+`policy = UiRequestPolicy.SINGLE_FLIGHT` to ignore repeats while it is busy instead.
+`processSuccess` must read the current model when it runs, never a copy taken before the
+fetch. `invokeOnCompletion` runs once, with `false` on `Resource.Error` too, and not at all
+when the call is cancelled or ignored. An overtaken unkeyed call still reports `true` although
+its result was not published.
+
+The base class does not log caught exceptions. Override `diagnostics` for category-only
+events.
+
 Use `executeAsync { ... }` for fire-and-forget work that does not manage `UIState`.
 Use `handleError(...)` for manual error handling outside `launchUiStateUpdate`.
 
@@ -404,6 +422,16 @@ The provided implementation is instantiated by the host:
 ```kotlin
 val navigationManager: NavigationManager = NavigationManagerImpl()
 ```
+
+- `currentRoute` is the confirmed destination **pattern** (`album_overview/{albumId}`), set only once
+  the controller has moved. Going from one album to another does not change it, so never use
+  it to detect that a page was opened: the player closes through `PlayerUiEffect.LeftForPage`.
+- `NavigationCommandBridge` runs commands only while the host is resumed. Up to 32 wait for
+  at most 30 seconds, then they are dropped. Navigation that can start in the background must
+  be kept as state and sent once resumed, as `OnboardingScreen` does when a scan ends.
+- Never collect `navigationCommands` in the app: a collector there can take commands away
+  from the bridge while the host is paused.
+- Opening the exact page already on top is ignored unless `allowRepeatOnSameRoute` is set.
 
 ### Typed routes
 
@@ -537,7 +565,7 @@ Supporting policies:
 ```kotlin
 data class BaseScreenRenderPolicy(
     val applySystemAppearance: Boolean = true,
-    val hideContentOnDefaultLoading: Boolean = true,
+    val hideContentOnDefaultLoading: Boolean = false,
     val keepContentVisibleOnError: Boolean = true
 )
 ```

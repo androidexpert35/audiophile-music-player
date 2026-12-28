@@ -714,6 +714,7 @@ class LibraryViewModel @Inject constructor(
      */
     private fun loadFullLibrary() {
         launchUiStateUpdate(
+            operationKey = "library",
             retryAction = ::loadFullLibrary,
             dataFetchBlock = {
                 // All three queries run concurrently inside a structured coroutineScope.
@@ -760,6 +761,7 @@ class LibraryViewModel @Inject constructor(
      */
     private fun loadTracks() {
         launchUiStateUpdate(
+            operationKey = "tracks",
             retryAction = ::loadTracks,
             dataFetchBlock = { getTracksUseCase() },
             processSuccess = { tracks ->
@@ -778,6 +780,7 @@ class LibraryViewModel @Inject constructor(
      */
     private fun loadAlbums() {
         launchUiStateUpdate(
+            operationKey = "albums",
             retryAction = ::loadAlbums,
             dataFetchBlock = { getAlbumsUseCase() },
             processSuccess = { albums ->
@@ -793,6 +796,7 @@ class LibraryViewModel @Inject constructor(
      */
     private fun loadArtists() {
         launchUiStateUpdate(
+            operationKey = "artists",
             retryAction = ::loadArtists,
             dataFetchBlock = { getArtistsUseCase() },
             processSuccess = { artists ->

@@ -37,6 +37,7 @@ import com.androidexpert35.audiophilemusicplayer.domain.usecase.SetLibraryDispla
 import com.androidexpert35.audiophilemusicplayer.domain.usecase.ToggleLikeSongUseCase
 import com.androidexpert35.audiophilemusicplayer.presentation.navigation.AppRoutes
 import com.tony.coreui.domain.resource.Resource
+import com.tony.coreui.presentation.state.UIStatus
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -162,6 +163,30 @@ class LibraryViewModelTest {
         assertEquals(albums, model?.albums)
         assertEquals(artists, model?.artists)
         assertEquals(LibraryContentType.OVERVIEW, model?.selectedContentType)
+    }
+
+    @Test
+    fun `given partial reloads overlap when all complete then every result reaches the ui model`() = runTest {
+        stubInitialLibrary()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val newTracks = tracks.take(1)
+        val newAlbums = albums.map { it.copy(title = "Kind of Blue (Remastered)") }
+        val newArtists = artists.map { it.copy(trackCount = 1) }
+        coEvery { getTracksUseCase.invoke() } coAnswers { delay(300); Resource.Success(newTracks) }
+        coEvery { getAlbumsUseCase.invoke() } coAnswers { delay(200); Resource.Success(newAlbums) }
+        coEvery { getArtistsUseCase.invoke() } coAnswers { delay(100); Resource.Success(newArtists) }
+
+        viewModel.onEvent(LibraryUiEvent.LoadTracks)
+        viewModel.onEvent(LibraryUiEvent.LoadAlbums)
+        viewModel.onEvent(LibraryUiEvent.LoadArtists)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(newTracks, state.data?.tracks)
+        assertEquals(newAlbums, state.data?.albums)
+        assertEquals(newArtists, state.data?.artists)
+        assertEquals(UIStatus.SUCCESS, state.status)
     }
 
     @Test
